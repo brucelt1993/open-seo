@@ -33,7 +33,7 @@ function PersonalSettings() {
   return (
     <div className="space-y-10">
       <section className="space-y-3">
-        <SectionHeader title="Appearance" />
+        <SectionHeader title={t("settings.appearance.title")} />
         <div className="flex items-center justify-between gap-6">
           <span className="text-sm">{t("common.theme.label")}</span>
           <ThemePreferenceRadio />
@@ -59,9 +59,9 @@ function PersonalSettings() {
         <PrivacySettings />
       ) : (
         <section className="space-y-3">
-          <SectionHeader title="About" />
+          <SectionHeader title={t("settings.about.title")} />
           <div className="flex items-center justify-between gap-6">
-            <span className="text-sm">Version</span>
+            <span className="text-sm">{t("settings.about.version")}</span>
             <span className="font-mono text-sm text-muted-foreground">
               v{version}
             </span>
@@ -77,17 +77,19 @@ function PersonalSettings() {
 // Behind an Every App gateway, which owns the account, the team and the AI
 // connections: say so, link back, and take a move from a self-hosted install.
 function EveryAppSettings() {
+  const { t } = useI18n();
   const { data: account } = useQuery(everyAppAccountQueryOptions());
   return (
     <section className="space-y-3">
-      <SectionHeader title="Every App" />
+      <SectionHeader title={t("settings.everyApp.title")} />
       <div className="space-y-6">
         <div className="flex items-start justify-between gap-6">
           <div>
-            <p className="text-sm">Account and team</p>
+            <p className="text-sm">
+              {t("settings.everyApp.accountAndTeamTitle")}
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Your account, teammates and AI connections are managed on Every
-              App.
+              {t("settings.everyApp.accountAndTeamDescription")}
             </p>
           </div>
           {account?.gatewayUrl ? (
@@ -97,7 +99,7 @@ function EveryAppSettings() {
               nativeButton={false}
               render={<a href={account.gatewayUrl} />}
             >
-              Open Every App
+              {t("settings.everyApp.openButton")}
             </Button>
           ) : null}
         </div>

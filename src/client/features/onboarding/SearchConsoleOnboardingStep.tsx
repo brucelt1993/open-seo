@@ -24,6 +24,7 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import { Button } from "@/client/components/ui/button";
 import { Spinner as SpinnerIcon } from "@/client/components/ui/spinner";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
+import { RichText, useI18n } from "@/client/i18n";
 
 const GRANT_STATUS_KEY = ["gscGrantStatus"];
 
@@ -39,6 +40,7 @@ type NavigationProps = {
 };
 
 export function SearchConsoleOnboardingStep(props: NavigationProps) {
+  const { t } = useI18n();
   const projectsQuery = useQuery(projectsQueryOptions());
   const project = projectsQuery.data?.[0];
 
@@ -46,10 +48,10 @@ export function SearchConsoleOnboardingStep(props: NavigationProps) {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          Connect Google Search Console
+          {t("onboarding.searchConsole.title")}
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          See which Google searches bring people to your site.
+          {t("onboarding.searchConsole.description")}
         </p>
       </div>
 
@@ -60,18 +62,18 @@ export function SearchConsoleOnboardingStep(props: NavigationProps) {
           {projectsQuery.isError ? (
             <QueryError
               error={projectsQuery.error}
-              fallback="Couldn't load your project."
+              fallback={t("onboarding.common.loadProjectError")}
               onRetry={() => void projectsQuery.refetch()}
               isRetrying={projectsQuery.isFetching}
             />
           ) : (
-            <Spinner size="sm" label="Checking…" />
+            <Spinner size="sm" label={t("onboarding.common.checking")} />
           )}
           <WizardFooter
             onBack={props.onBack}
             onSkip={props.onSkip}
-            skipLabel="Skip for now"
-            continueLabel="Save and continue"
+            skipLabel={t("onboarding.wizard.skipForNow")}
+            continueLabel={t("onboarding.wizard.saveAndContinue")}
           />
         </>
       )}
@@ -86,6 +88,7 @@ function GscConnect({
   onBack,
   onSkip,
 }: { projectId: string } & NavigationProps) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const linking = useGoogleLinkPending();
   const [selection, setSelection] =
@@ -162,10 +165,10 @@ function GscConnect({
   return (
     <fieldset disabled={busy} className="min-w-0">
       {connectionQuery.isLoading ? (
-        <Spinner size="sm" label="Checking…" />
+        <Spinner size="sm" label={t("onboarding.common.checking")} />
       ) : connectionQuery.isError && !connection ? (
         <QueryError
-          fallback="Couldn't check your Google connection."
+          fallback={t("onboarding.searchConsole.checkError")}
           onRetry={() => void connectionQuery.refetch()}
           isRetrying={connectionQuery.isFetching}
         />
@@ -175,8 +178,15 @@ function GscConnect({
             <Check className="size-3.5" />
           </span>
           <span className="min-w-0 text-foreground/80">
-            Connected to{" "}
-            <span className="font-mono break-all">{connection?.property}</span>.
+            <RichText
+              id="onboarding.searchConsole.connectedTo"
+              values={{ property: connection?.property ?? "" }}
+              components={{
+                property: (children) => (
+                  <span className="font-mono break-all">{children}</span>
+                ),
+              }}
+            />
           </span>
         </div>
       ) : (
@@ -198,9 +208,11 @@ function GscConnect({
                 <WizardFooter
                   onBack={onBack}
                   onSkip={onSkip}
-                  skipLabel="Skip for now"
+                  skipLabel={t("onboarding.wizard.skipForNow")}
                   continueLabel={
-                    setSiteMutation.isPending ? "Saving…" : "Save and continue"
+                    setSiteMutation.isPending
+                      ? t("common.actions.saving")
+                      : t("onboarding.wizard.saveAndContinue")
                   }
                   continueDisabled={disabled}
                   continueRef={continueRef}
@@ -227,7 +239,9 @@ function GscConnect({
               ) : (
                 <GoogleGlyph className="size-[18px]" />
               )}
-              {linking ? "Opening Google…" : "Connect with Google"}
+              {linking
+                ? t("onboarding.searchConsole.openingGoogle")
+                : t("onboarding.searchConsole.connectGoogle")}
             </Button>
           )}
         </div>
@@ -236,9 +250,13 @@ function GscConnect({
         <WizardFooter
           onBack={onBack}
           onSkip={connected ? undefined : onSkip}
-          skipLabel="Skip for now"
+          skipLabel={t("onboarding.wizard.skipForNow")}
           onContinue={connected ? onNext : undefined}
-          continueLabel={connected ? "Continue" : "Save and continue"}
+          continueLabel={
+            connected
+              ? t("onboarding.wizard.continue")
+              : t("onboarding.wizard.saveAndContinue")
+          }
         />
       )}
     </fieldset>

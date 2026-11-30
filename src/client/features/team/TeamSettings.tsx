@@ -31,6 +31,8 @@ import {
   type Member,
 } from "@/client/features/team/TeamTableRows";
 import { TransferOwnershipModal } from "@/client/features/team/TransferOwnershipModal";
+import { tSync, useI18n } from "@/client/i18n";
+import { getAuthErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, useSession } from "@/lib/auth-client";
 import { hasOrgPermission } from "@/lib/org-permissions";
@@ -51,6 +53,7 @@ function usePendingVariables(mutationKey: string[]) {
 
 // The Organization tab of account settings: who has access to the active org.
 export function TeamSettings() {
+  const { t } = useI18n();
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -76,7 +79,7 @@ export function TeamSettings() {
     mutationFn: (email: string) => sendTeamInvitation({ data: { email } }),
     onSuccess: (result) => {
       captureClientEvent("team:invitation_resend");
-      announceInvitation(result, "Invitation resent");
+      announceInvitation(result, t("settings.team.invitationResent"));
       void refreshTeam();
     },
     onError: (error: Error) => {
@@ -91,12 +94,17 @@ export function TeamSettings() {
         memberIdOrEmail: memberId,
       });
       if (result.error) {
-        throw new Error(result.error.message || "Failed to remove the member");
+        throw new Error(
+          getAuthErrorMessage(
+            result.error,
+            tSync("settings.team.errors.removeMemberFailed"),
+          ),
+        );
       }
     },
     onSuccess: () => {
       captureClientEvent("team:member_remove");
-      toast.success("Member removed");
+      toast.success(t("settings.team.memberRemoved"));
       void refreshTeam();
     },
   });
@@ -109,13 +117,16 @@ export function TeamSettings() {
       });
       if (result.error) {
         throw new Error(
-          result.error.message || "Failed to cancel the invitation",
+          getAuthErrorMessage(
+            result.error,
+            tSync("settings.team.errors.cancelInvitationFailed"),
+          ),
         );
       }
     },
     onSuccess: () => {
       captureClientEvent("team:invitation_cancel");
-      toast.success("Invitation canceled");
+      toast.success(t("settings.team.invitationCanceled"));
       void refreshTeam();
     },
   });
@@ -142,7 +153,7 @@ export function TeamSettings() {
   const loadError = failedQuery ? (
     <QueryError
       error={failedQuery.error}
-      fallback="We couldn't load your team right now."
+      fallback={t("settings.team.loadError")}
       onRetry={() => void failedQuery.refetch()}
       isRetrying={failedQuery.isFetching}
     />
@@ -152,21 +163,20 @@ export function TeamSettings() {
   return (
     <section className="space-y-3">
       <SectionHeader
-        title="Members"
+        title={t("settings.team.title")}
         action={
           canManageTeam ? (
             <Button size="sm" onClick={() => setIsInviteOpen(true)}>
-              Invite teammate
+              {t("settings.team.inviteButton")}
             </Button>
           ) : null
         }
       />
       <p className="text-sm text-muted-foreground">
-        Teammates join as Admins. Admins have full access to each project except
-        for billing.
+        {t("settings.team.description")}
       </p>
       {orgContextQuery.isSuccess && !canManageTeam ? (
-        <PermissionHint action="invite or remove teammates" />
+        <PermissionHint action={t("settings.team.permissionAction")} />
       ) : null}
       {loadError}
 
@@ -177,9 +187,9 @@ export function TeamSettings() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Member</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("settings.team.columns.member")}</TableHead>
+                <TableHead>{t("settings.team.columns.role")}</TableHead>
+                <TableHead>{t("settings.team.columns.status")}</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>

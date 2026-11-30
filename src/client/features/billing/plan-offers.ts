@@ -35,7 +35,3 @@ export const AGENCY_PLAN_OFFER: PlanOffer = {
   priceUsd: 100,
   monthlyCreditsUsd: 120,
 };
-
-export function monthlyCreditsFeature(offer: PlanOffer) {
-  return `Includes $${offer.monthlyCreditsUsd.toFixed(2)} of Usage Credits each month`;
-}

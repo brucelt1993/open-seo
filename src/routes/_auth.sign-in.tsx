@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/client/features/auth/AuthPage";
 import { signUpStatusQueryOptions } from "@/client/features/auth/signUpStatus";
 import { useSocialAuth } from "@/client/features/auth/useSocialAuth";
+import { useI18n } from "@/client/i18n";
+import { getAuthErrorMessage } from "@/client/lib/error-messages";
 import { getFormError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
@@ -26,22 +28,26 @@ import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
 
-const signInSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
-});
-
 const CHATGPT_AUTO_STARTED_KEY = "chatgpt-sign-in-auto-started";
 
 export const Route = createFileRoute("/_auth/sign-in")({
-  head: () => pageHead("Sign in"),
+  head: () => pageHead("nav.signIn"),
   validateSearch: authRedirectSearchSchema,
   component: SignInPage,
 });
 
 function SignInPage() {
+  const { t } = useI18n();
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const signInSchema = useMemo(
+    () =>
+      z.object({
+        email: z.string().trim().email(t("auth.validation.invalidEmail")),
+        password: z.string().min(1, t("auth.validation.passwordRequired")),
+      }),
+    [t],
+  );
   const {
     redirectTo,
     oauthQuery,
@@ -135,14 +141,17 @@ function SignInPage() {
 
         formApi.setErrorMap({
           onSubmit: {
-            form: result.error.message || "We couldn't sign you in.",
+            form: getAuthErrorMessage(
+              result.error,
+              t("auth.signIn.errors.failed"),
+            ),
             fields: {},
           },
         });
       } catch {
         formApi.setErrorMap({
           onSubmit: {
-            form: "Unable to sign in right now. Please try again.",
+            form: t("auth.signIn.errors.unavailable"),
             fields: {},
           },
         });
@@ -152,12 +161,11 @@ function SignInPage() {
 
   return (
     <AuthPageCard
-      title="Sign in"
+      title={t("nav.signIn")}
       footer={
         emailOnly ? (
           <p className="text-sm text-foreground/50">
-            Need an account? Ask an administrator for an invitation. Forgot your
-            password? Ask your server administrator to reset it.
+            {t("auth.signIn.standaloneFooter")}
           </p>
         ) : isHostedMode ? (
           <div
@@ -173,7 +181,7 @@ function SignInPage() {
                 search={getSignInSearch(redirectTo)}
                 className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
               >
-                Forgot password?
+                {t("auth.signIn.forgotPassword")}
               </Link>
             ) : null}
             <Link
@@ -181,7 +189,7 @@ function SignInPage() {
               search={getSignInSearch(redirectTo)}
               className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
             >
-              Create account
+              {t("auth.signIn.createAccount")}
             </Link>
           </div>
         ) : null
@@ -190,7 +198,7 @@ function SignInPage() {
       {!emailFormVisible ? (
         <>
           <AuthMethodChooser
-            googleLabel="Continue with Google"
+            googleLabel={t("auth.methods.continueWithGoogle")}
             disabled={!isHostedMode}
             google={google}
             chatGpt={chatGptEnabled ? chatGpt : undefined}
@@ -204,8 +212,8 @@ function SignInPage() {
             <TermsAgreementNotice
               action={
                 chatGptEnabled
-                  ? "By continuing with Google or ChatGPT"
-                  : "By continuing with Google"
+                  ? t("auth.signIn.termsGoogleAndChatGpt")
+                  : t("auth.signIn.termsGoogle")
               }
             />
           ) : null}
@@ -221,11 +229,11 @@ function SignInPage() {
             <form.AppField name="email">
               {(field) => (
                 <field.TextField
-                  label="Email address"
+                  label={t("auth.fields.emailLabel")}
                   hideLabel
                   className={authInputClassName}
                   type="email"
-                  placeholder="Email address..."
+                  placeholder={t("auth.fields.emailPlaceholder")}
                   autoComplete="email"
                   required
                 />
@@ -234,11 +242,11 @@ function SignInPage() {
             <form.AppField name="password">
               {(field) => (
                 <field.TextField
-                  label="Password"
+                  label={t("auth.fields.passwordLabel")}
                   hideLabel
                   className={authInputClassName}
                   type="password"
-                  placeholder="Password..."
+                  placeholder={t("auth.fields.passwordPlaceholder")}
                   autoComplete="current-password"
                   required
                 />
@@ -264,7 +272,9 @@ function SignInPage() {
                       className={authSubmitClassName}
                       pending={isSubmitting}
                     >
-                      {isSubmitting ? "Signing in..." : "Sign in"}
+                      {isSubmitting
+                        ? t("auth.signIn.submitting")
+                        : t("nav.signIn")}
                     </Button>
                   </>
                 );

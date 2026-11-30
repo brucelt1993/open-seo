@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { queryClient } from "@/client/tanstack-db";
 import {
@@ -26,21 +27,24 @@ import {
   setInvoiceEmails,
 } from "@/serverFunctions/billing";
 
-const dateFormat: Intl.DateTimeFormatOptions = {
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "short",
   year: "numeric",
 };
 
-function formatDate(epochMs: number) {
-  return new Date(epochMs).toLocaleDateString(undefined, dateFormat);
-}
+const INVOICE_STATUS_KEYS = {
+  paid: "billing.invoices.status.paid",
+  open: "billing.invoices.status.open",
+  uncollectible: "billing.invoices.status.uncollectible",
+  void: "billing.invoices.status.void",
+  draft: "billing.invoices.status.draft",
+} as const satisfies Record<string, TranslationKey>;
 
-function formatAmount(total: number, currency: string) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: currency.toUpperCase(),
-  }).format(total);
+function isInvoiceStatusKey(
+  status: string,
+): status is keyof typeof INVOICE_STATUS_KEYS {
+  return Object.hasOwn(INVOICE_STATUS_KEYS, status);
 }
 
 const invoicesQueryOptions = queryOptions({
@@ -69,6 +73,7 @@ function InvoiceEmailsToggle({
 }: {
   invoiceEmailsEnabled: boolean;
 }) {
+  const { t } = useI18n();
   const mutation = useMutation({
     mutationFn: (enabled: boolean) => setInvoiceEmails({ data: { enabled } }),
     // The error shows inline under the switch.
@@ -94,18 +99,17 @@ function InvoiceEmailsToggle({
           onCheckedChange={(enabled) => mutation.mutate(enabled)}
         />
         <FieldLabel htmlFor="billing-invoice-emails">
-          Email me a receipt for each invoice
+          {t("billing.invoices.emailReceiptsLabel")}
         </FieldLabel>
       </div>
       <FieldDescription>
-        Stripe sends the receipt to the billing email on your account after each
-        payment.
+        {t("billing.invoices.emailReceiptsDescription")}
       </FieldDescription>
       {mutation.isError ? (
         <p role="alert" className="text-sm text-destructive">
           {getStandardErrorMessage(
             mutation.error,
-            "We couldn't save this setting. Please try again.",
+            t("billing.invoices.saveSettingError"),
           )}
         </p>
       ) : null}
@@ -114,6 +118,7 @@ function InvoiceEmailsToggle({
 }
 
 function InvoiceTable() {
+  const { t, formatDate, formatNumber } = useI18n();
   const invoicesQuery = useQuery(invoicesQueryOptions);
 
   if (invoicesQuery.isPending) {
@@ -130,7 +135,7 @@ function InvoiceTable() {
     return (
       <QueryError
         error={invoicesQuery.error}
-        fallback="We couldn't load your invoices. Please try again."
+        fallback={t("billing.invoices.loadError")}
         onRetry={() => void invoicesQuery.refetch()}
         isRetrying={invoicesQuery.isFetching}
       />
@@ -144,8 +149,8 @@ function InvoiceTable() {
       <EmptyState
         variant="plain"
         icon={ReceiptText}
-        title="No invoices yet"
-        description="Invoices for your plan and credit purchases show up here."
+        title={t("billing.invoices.emptyTitle")}
+        description={t("billing.invoices.emptyDescription")}
       />
     );
   }
@@ -155,59 +160,75 @@ function InvoiceTable() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Invoice</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Billing period</TableHead>
-            <TableHead>Amount</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>{t("billing.invoices.columns.invoice")}</TableHead>
+            <TableHead>{t("billing.invoices.columns.date")}</TableHead>
+            <TableHead>{t("billing.invoices.columns.period")}</TableHead>
+            <TableHead>{t("billing.invoices.columns.amount")}</TableHead>
+            <TableHead>{t("billing.invoices.columns.status")}</TableHead>
             <TableHead>
-              <span className="sr-only">Download</span>
+              <span className="sr-only">
+                {t("billing.invoices.columns.download")}
+              </span>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {invoices.map((invoice) => (
-            <TableRow key={invoice.id}>
-              <TableCell className="font-medium">
-                {invoice.number ?? "—"}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {formatDate(invoice.createdAt)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {invoice.periodStart !== null && invoice.periodEnd !== null
-                  ? `${formatDate(invoice.periodStart)} – ${formatDate(invoice.periodEnd)}`
-                  : "—"}
-              </TableCell>
-              <TableCell className="tabular-nums">
-                {formatAmount(invoice.total, invoice.currency)}
-              </TableCell>
-              <TableCell className="capitalize">{invoice.status}</TableCell>
-              <TableCell className="text-right">
-                {invoice.pdfUrl ? (
-                  <a
-                    href={invoice.pdfUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                    aria-label={`Download ${invoice.number ?? "invoice"} PDF`}
-                  >
-                    <Download />
-                    PDF
-                  </a>
-                ) : null}
-              </TableCell>
-            </TableRow>
-          ))}
+          {invoices.map((invoice) => {
+            const normalizedStatus = invoice.status.toLowerCase();
+            const statusKey = isInvoiceStatusKey(normalizedStatus)
+              ? INVOICE_STATUS_KEYS[normalizedStatus]
+              : undefined;
+            return (
+              <TableRow key={invoice.id}>
+                <TableCell className="font-medium">
+                  {invoice.number ?? "—"}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {formatDate(invoice.createdAt, DATE_FORMAT)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {invoice.periodStart !== null && invoice.periodEnd !== null
+                    ? `${formatDate(invoice.periodStart, DATE_FORMAT)} – ${formatDate(invoice.periodEnd, DATE_FORMAT)}`
+                    : "—"}
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  {formatNumber(invoice.total, {
+                    style: "currency",
+                    currency: invoice.currency.toUpperCase(),
+                  })}
+                </TableCell>
+                <TableCell className={statusKey ? undefined : "capitalize"}>
+                  {statusKey ? t(statusKey) : invoice.status}
+                </TableCell>
+                <TableCell className="text-right">
+                  {invoice.pdfUrl ? (
+                    <a
+                      href={invoice.pdfUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                      })}
+                      aria-label={t("billing.invoices.downloadAriaLabel", {
+                        invoice:
+                          invoice.number ??
+                          t("billing.invoices.invoiceFallback"),
+                      })}
+                    >
+                      <Download />
+                      {t("billing.invoices.pdfButton")}
+                    </a>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
       {hasMore ? (
         <p className="text-xs text-muted-foreground">
-          Showing your newest invoices. Find older invoices under Manage
-          subscription.
+          {t("billing.invoices.hasMore")}
         </p>
       ) : null}
     </div>

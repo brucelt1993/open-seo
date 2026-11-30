@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/client/components/ui/button";
+import { RichText, useI18n } from "@/client/i18n";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { useSession } from "@/lib/auth-client";
 import { acceptTermsUpdate } from "@/serverFunctions/terms";
@@ -14,39 +15,53 @@ import {
 // Asks existing users to affirmatively accept updated Terms. It never blocks
 // the app: a user who doesn't accept stays on their prior agreement.
 export function TermsUpdateBanner() {
+  const { t, formatDate } = useI18n();
   const { data: session, refetch } = useSession();
   const acceptMutation = useMutation({
     mutationFn: () => acceptTermsUpdate(),
     // The session is served from a signed cookie cache, so bypass it to pick
     // up the new acceptance and hide the banner.
     onSuccess: () => refetch({ query: { disableCookieCache: true } }),
-    onError: () => toast.error("We couldn't record your acceptance."),
+    onError: () => toast.error(t("auth.terms.acceptFailed")),
   });
 
   if (!session || session.user.termsAcceptedVersion === CURRENT_TERMS_VERSION) {
     return null;
   }
 
+  const effectiveDate = formatDate(CURRENT_TERMS_EFFECTIVE_DATE, {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
   return (
     <AppBanner variant="info">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span>
-          We&rsquo;ve updated our{" "}
-          <a href={TERMS_URL} target="_blank" rel="noreferrer">
-            Terms
-          </a>{" "}
-          and{" "}
-          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-            Privacy Policy
-          </a>{" "}
-          (effective {CURRENT_TERMS_EFFECTIVE_DATE}). Please review and accept.
+          <RichText
+            id="auth.terms.bannerText"
+            values={{ date: effectiveDate }}
+            components={{
+              terms: (children) => (
+                <a href={TERMS_URL} target="_blank" rel="noreferrer">
+                  {children}
+                </a>
+              ),
+              privacy: (children) => (
+                <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+                  {children}
+                </a>
+              ),
+            }}
+          />
         </span>
         <Button
           size="sm"
           pending={acceptMutation.isPending}
           onClick={() => acceptMutation.mutate()}
         >
-          Accept
+          {t("auth.terms.accept")}
         </Button>
       </div>
     </AppBanner>

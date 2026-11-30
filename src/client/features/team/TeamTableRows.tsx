@@ -5,18 +5,26 @@ import { RowActionsMenu } from "@/client/components/RowActionsMenu";
 import { Badge } from "@/client/components/ui/badge";
 import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
 import { TableCell, TableRow } from "@/client/components/ui/table";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import { hasOrgPermission } from "@/lib/org-permissions";
 
-const ROLE_LABELS: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-};
+const ROLE_LABEL_KEYS = {
+  owner: "settings.team.roles.owner",
+  admin: "settings.team.roles.admin",
+  member: "settings.team.roles.member",
+} as const satisfies Record<string, TranslationKey>;
 
-function formatRole(role: string) {
+function isKnownRole(role: string): role is keyof typeof ROLE_LABEL_KEYS {
+  return Object.hasOwn(ROLE_LABEL_KEYS, role);
+}
+
+function formatRole(role: string, t: ReturnType<typeof useI18n>["t"]) {
   return role
     .split(",")
-    .map((name) => ROLE_LABELS[name.trim()] ?? name.trim())
+    .map((name) => {
+      const trimmed = name.trim();
+      return isKnownRole(trimmed) ? t(ROLE_LABEL_KEYS[trimmed]) : trimmed;
+    })
     .join(", ");
 }
 
@@ -51,6 +59,7 @@ export function MemberRow({
   onRemove: () => void;
   onTransferOwnership: () => void;
 }) {
+  const { t } = useI18n();
   const memberIsOwner = hasOrgPermission(member.role, {
     billing: ["manage"],
   });
@@ -67,7 +76,9 @@ export function MemberRow({
         <p className="truncate font-medium" data-ph-mask>
           {member.user.name || member.user.email}
           {isSelf ? (
-            <span className="font-normal text-muted-foreground"> (you)</span>
+            <span className="font-normal text-muted-foreground">
+              {t("settings.team.youSuffix")}
+            </span>
           ) : null}
         </p>
         <p className="truncate text-xs text-muted-foreground" data-ph-mask>
@@ -75,16 +86,20 @@ export function MemberRow({
         </p>
       </TableCell>
       <TableCell>
-        <Badge variant="secondary">{formatRole(member.role)}</Badge>
+        <Badge variant="secondary">{formatRole(member.role, t)}</Badge>
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">Active</TableCell>
+      <TableCell className="text-xs text-muted-foreground">
+        {t("settings.team.statusActive")}
+      </TableCell>
       <TableCell>
         {canRemove ? (
-          <RowActionsMenu label={`Actions for ${member.user.email}`}>
+          <RowActionsMenu
+            label={t("settings.common.actionsFor", { name: member.user.email })}
+          >
             {canTransferOwnership ? (
               <DropdownMenuItem onClick={onTransferOwnership}>
                 <Crown />
-                Transfer ownership
+                {t("settings.team.transferOwnership")}
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem
@@ -93,14 +108,16 @@ export function MemberRow({
               onClick={() => setIsConfirmingRemove(true)}
             >
               <Trash2 />
-              Remove member
+              {t("settings.team.removeMember")}
             </DropdownMenuItem>
           </RowActionsMenu>
         ) : null}
         {isConfirmingRemove ? (
           <ConfirmDialog
-            title={`Remove ${member.user.email} from this organization?`}
-            confirmLabel="Remove member"
+            title={t("settings.team.removeConfirmTitle", {
+              email: member.user.email,
+            })}
+            confirmLabel={t("settings.team.removeMember")}
             destructive
             onClose={() => setIsConfirmingRemove(false)}
             onConfirm={() => {
@@ -108,8 +125,7 @@ export function MemberRow({
               onRemove();
             }}
           >
-            They lose access immediately. Search Console and Google Analytics
-            connections made with their Google account are disconnected.
+            {t("settings.team.removeConfirmBody")}
           </ConfirmDialog>
         ) : null}
       </TableCell>
@@ -132,6 +148,7 @@ export function InvitationRow({
   onResend: () => void;
   onCancel: () => void;
 }) {
+  const { t, formatDate } = useI18n();
   return (
     <TableRow>
       <TableCell className="max-w-[280px]">
@@ -141,21 +158,24 @@ export function InvitationRow({
       </TableCell>
       <TableCell>
         <Badge variant="secondary">
-          {formatRole(invitation.role ?? "member")}
+          {formatRole(invitation.role ?? "member", t)}
         </Badge>
       </TableCell>
       <TableCell className="text-xs text-muted-foreground">
-        Invited &middot; expires{" "}
-        {new Date(invitation.expiresAt).toLocaleDateString()}
+        {t("settings.team.invitedExpires", {
+          date: formatDate(invitation.expiresAt),
+        })}
       </TableCell>
       <TableCell>
         {canManageTeam ? (
           <RowActionsMenu
-            label={`Actions for the invitation to ${invitation.email}`}
+            label={t("settings.team.invitationActions", {
+              email: invitation.email,
+            })}
           >
             <DropdownMenuItem disabled={isResending} onClick={onResend}>
               <Send />
-              Resend invitation
+              {t("settings.team.resendInvitation")}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
@@ -163,7 +183,7 @@ export function InvitationRow({
               onClick={onCancel}
             >
               <Trash2 />
-              Cancel invitation
+              {t("settings.team.cancelInvitation")}
             </DropdownMenuItem>
           </RowActionsMenu>
         ) : null}

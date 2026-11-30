@@ -12,10 +12,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
+import { useI18n } from "@/client/i18n";
 import { signOutAndRedirect } from "@/lib/auth-client";
 
 // Shared account menu for onboarding and standalone plan pages.
 export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
+  const { t } = useI18n();
   if (!email) return null;
 
   return (
@@ -26,7 +28,7 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Open account menu"
+              aria-label={t("nav.openAccountMenu")}
             />
           }
         >
@@ -39,7 +41,7 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuItem render={<Link to="/settings" />}>
-            <Settings className="size-4" /> Settings
+            <Settings className="size-4" /> {t("nav.settings")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <ThemePreferenceDropdownItems />
@@ -50,7 +52,7 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
             variant="destructive"
             onClick={() => signOutAndRedirect()}
           >
-            Sign out
+            {t("nav.signOut")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

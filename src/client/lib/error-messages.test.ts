@@ -66,5 +66,17 @@ describe("getStandardErrorMessage", () => {
     expect(
       getAuthErrorMessage({ code: "KEY_NOT_FOUND" }, "Fallback message"),
     ).toBe(zhCnMessages["errors.auth.apiKeyNotFound"]);
+    expect(
+      getAuthErrorMessage(
+        { code: "USER_NOT_MEMBER_OF_ORGANIZATION" },
+        "Fallback message",
+      ),
+    ).toBe(zhCnMessages["errors.auth.notOrganizationMember"]);
+    expect(
+      getAuthErrorMessage(
+        { code: "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER" },
+        "Fallback message",
+      ),
+    ).toBe(zhCnMessages["errors.auth.notAllowedToRemoveMember"]);
   });
 });

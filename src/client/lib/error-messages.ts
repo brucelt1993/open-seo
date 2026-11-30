@@ -130,6 +130,7 @@ const AUTH_ERROR_KEYS = {
   ORGANIZATION_SLUG_ALREADY_TAKEN: "errors.auth.organizationSlugTaken",
   ORGANIZATION_NOT_FOUND: "errors.auth.organizationNotFound",
   USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION: "errors.auth.notOrganizationMember",
+  USER_NOT_MEMBER_OF_ORGANIZATION: "errors.auth.notOrganizationMember",
   YOU_ARE_NOT_A_MEMBER_OF_THIS_ORGANIZATION:
     "errors.auth.notOrganizationMember",
   USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION:

@@ -8,6 +8,7 @@ import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
 import { PageLoading } from "@/client/components/Spinner";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedShellLayout() {
+  const { t } = useI18n();
   const authGate = useHostedAuthRouteGuard();
   const isOAuthConsent = Boolean(
     useMatch({ from: "/_authenticated/oauth-consent", shouldThrow: false }),
@@ -29,8 +31,8 @@ function AuthenticatedShellLayout() {
     return (
       <AuthPageShell>
         <AuthPageCard
-          title="Not available"
-          helperText="This page isn't available right now."
+          title={t("auth.authenticated.unavailableTitle")}
+          helperText={t("auth.authenticated.unavailableHelper")}
         >
           <Button
             nativeButton={false}
@@ -38,7 +40,7 @@ function AuthenticatedShellLayout() {
             variant="secondary"
             className="w-full"
           >
-            Back to OpenSEO
+            {t("auth.links.backToOpenSeo")}
           </Button>
         </AuthPageCard>
       </AuthPageShell>

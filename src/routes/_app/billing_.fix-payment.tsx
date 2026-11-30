@@ -18,6 +18,7 @@ import { QueryError } from "@/client/components/QueryState";
 import { SkeletonPage } from "@/client/components/SkeletonPresets";
 import { Spinner } from "@/client/components/Spinner";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 const SUPPORT_EMAIL = "support@openseo.so";
@@ -31,7 +32,7 @@ const CHECKING_POLL_MS = 1000;
 // one problem, one fix. The Stripe portal both saves the new card as the
 // default and lets the customer pay the open invoice, so it is the only action.
 export const Route = createFileRoute("/_app/billing_/fix-payment")({
-  head: () => pageHead("Billing"),
+  head: () => pageHead("nav.billing"),
   // The loader fills the module-scoped query client, so keep it out of server
   // requests: one worker isolate must not cache another account's billing.
   ssr: false,
@@ -51,6 +52,7 @@ export const Route = createFileRoute("/_app/billing_/fix-payment")({
 });
 
 function FixPaymentPage() {
+  const { t } = useI18n();
   const { returned } = Route.useSearch();
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,12 +124,7 @@ function FixPaymentPage() {
       );
     } catch (err) {
       captureClientError(err, { context: "fix_payment_open_portal" });
-      setError(
-        getStandardErrorMessage(
-          err,
-          "We couldn't open the billing portal. Please try again.",
-        ),
-      );
+      setError(getStandardErrorMessage(err, t("billing.summary.portalError")));
       setIsOpeningPortal(false);
     }
   }
@@ -139,10 +136,10 @@ function FixPaymentPage() {
   // A failed refetch keeps the loaded page; only a failed first read stops.
   if (!isLoaded) {
     return (
-      <Page title="Billing unavailable">
+      <Page title={t("billing.subscribe.unavailableTitle")}>
         <QueryError
           cause={accountQuery.error}
-          fallback="We couldn't load your billing details right now. Please try again."
+          fallback={t("billing.summary.loadError")}
           onRetry={() => void accountQuery.refetch()}
           isRetrying={accountQuery.isFetching}
         />
@@ -152,11 +149,10 @@ function FixPaymentPage() {
 
   if (isChecking) {
     return (
-      <Page title="Checking your payment…">
+      <Page title={t("billing.fixPayment.checkingTitle")}>
         <Spinner />
         <p className="text-sm text-muted-foreground">
-          Stripe is retrying the charge with your updated card. This usually
-          takes a few seconds.
+          {t("billing.fixPayment.checkingDescription")}
         </p>
       </Page>
     );
@@ -164,16 +160,24 @@ function FixPaymentPage() {
 
   if (!isPastDue) {
     return (
-      <Page title={returned ? "You're all set" : "Your billing is up to date"}>
+      <Page
+        title={t(
+          returned
+            ? "billing.fixPayment.allSetTitle"
+            : "billing.fixPayment.upToDateTitle",
+        )}
+      >
         <p className="text-sm text-muted-foreground">
-          {returned
-            ? "The payment went through and your subscription is active again."
-            : "There's nothing outstanding on your account."}{" "}
+          {t(
+            returned
+              ? "billing.fixPayment.paidThrough"
+              : "billing.fixPayment.nothingOutstanding",
+          )}{" "}
           <Link
             to={BILLING_ROUTE}
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            Back to billing
+            {t("billing.fixPayment.backToBilling")}
           </Link>
         </p>
       </Page>
@@ -182,29 +186,36 @@ function FixPaymentPage() {
 
   if (!canManageBilling) {
     return (
-      <Page title="Fix your payment">
+      <Page title={t("billing.fixPayment.title")}>
         <p className="text-sm text-muted-foreground">
-          A payment for this organization didn&rsquo;t go through. Only the
-          organization owner can update the card, so please ask them to visit
-          this page.
+          {t("billing.fixPayment.memberNotice")}
         </p>
       </Page>
     );
   }
 
   return (
-    <Page title={returned ? "Still showing as unpaid" : "Fix your payment"}>
+    <Page
+      title={t(
+        returned
+          ? "billing.fixPayment.stillUnpaidTitle"
+          : "billing.fixPayment.title",
+      )}
+    >
       <p className="text-sm text-muted-foreground">
-        {returned
-          ? "Your subscription is still marked past due. Stripe can take a few minutes to retry the charge. If you added a new card but the invoice is still listed as open in the portal, you can pay it there directly."
-          : "Your last payment didn't go through. This usually means the card expired or the bank declined the charge. Nothing has been turned off yet."}
+        {t(
+          returned
+            ? "billing.fixPayment.stillUnpaidDescription"
+            : "billing.fixPayment.pastDueDescription",
+        )}
       </p>
 
       <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-sm font-semibold">Update your payment method</p>
+        <p className="text-sm font-semibold">
+          {t("billing.fixPayment.updateCardTitle")}
+        </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Add a working card in the billing portal. It becomes your default for
-          future renewals, and the open invoice can be paid on the same screen.
+          {t("billing.fixPayment.updateCardDescription")}
         </p>
         <Button
           size="sm"
@@ -212,7 +223,9 @@ function FixPaymentPage() {
           pending={isOpeningPortal}
           onClick={() => void openPortal()}
         >
-          {isOpeningPortal ? "Opening Stripe..." : "Open billing portal"}
+          {isOpeningPortal
+            ? t("billing.autoReload.openingStripe")
+            : t("billing.fixPayment.openPortal")}
         </Button>
       </div>
 
@@ -226,15 +239,18 @@ function FixPaymentPage() {
 }
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="mx-auto box-content max-w-7xl space-y-5 px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div>
-        <p className="text-sm font-medium text-muted-foreground">Billing</p>
+        <p className="text-sm font-medium text-muted-foreground">
+          {t("nav.billing")}
+        </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>
       </div>
       {children}
       <p className="text-xs text-muted-foreground">
-        Something look wrong? Email {SUPPORT_EMAIL}.
+        {t("billing.fixPayment.footer", { email: SUPPORT_EMAIL })}
       </p>
     </div>
   );

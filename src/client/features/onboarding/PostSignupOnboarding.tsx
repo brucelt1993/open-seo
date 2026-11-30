@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
+import { AgentSetup } from "@/client/features/ai-mcp/AgentSetup";
+import { useI18n } from "@/client/i18n";
 import { OnboardingCard } from "./OnboardingCard";
 import { ONBOARDING_STEPS } from "./onboardingModel";
 import { WebsiteOnboardingStep } from "./WebsiteOnboardingStep";
-import { AgentSetup } from "@/client/features/ai-mcp/AgentSetup";
 import { SearchConsoleOnboardingStep } from "./SearchConsoleOnboardingStep";
 import { AnalyticsOnboardingStep } from "./AnalyticsOnboardingStep";
 
@@ -30,16 +31,17 @@ export function PostSignupOnboarding({
   accountMenu,
   suggestedDomain,
 }: PostSignupOnboardingProps) {
+  const { t } = useI18n();
   return (
     <>
       {accountMenu}
       <OnboardingCard
         step={step + 1}
         steps={[
-          "Website",
-          "Google Search Console",
-          "Preferences",
-          "Agent setup",
+          t("onboarding.steps.website"),
+          t("onboarding.steps.searchConsole"),
+          t("onboarding.steps.preferences"),
+          t("nav.agentSetup"),
         ]}
         onStepChange={onStepChange}
         disabled={isSaving}

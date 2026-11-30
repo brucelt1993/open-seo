@@ -7,11 +7,12 @@ import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
 } from "@/client/features/auth/TurnstileWidget";
+import { RichText, useI18n } from "@/client/i18n";
 import { getSignInHref, OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/connect")({
-  head: () => pageHead("Connect"),
+  head: () => pageHead("auth.connect.pageTitle"),
   // Reads the authorize params from window.location, which only the browser
   // has; the page has nothing worth server-rendering anyway.
   ssr: false,
@@ -34,6 +35,7 @@ const GIVE_UP_AFTER_MS = 20_000;
  * history, so the back button can't replay it into a second guest.
  */
 function ConnectPage() {
+  const { t } = useI18n();
   const query = window.location.search.slice(1);
   const signInHref = getSignInHref(`${OAUTH_AUTHORIZE_PATH}?${query}`);
   const started = useRef(false);
@@ -68,14 +70,20 @@ function ConnectPage() {
   return (
     <AuthPageShell>
       <AuthPageCard
-        title="Connecting OpenSEO"
-        helperText="This takes a few seconds. You'll go back to your AI app when it's done."
+        title={t("auth.connect.title")}
+        helperText={t("auth.connect.helper")}
         footer={
           <p className="text-center text-sm text-muted-foreground">
-            Already have an OpenSEO account?{" "}
-            <a href={signInHref} className="underline">
-              Sign in
-            </a>
+            <RichText
+              id="auth.connect.footer"
+              components={{
+                link: (children) => (
+                  <a href={signInHref} className="underline">
+                    {children}
+                  </a>
+                ),
+              }}
+            />
           </p>
         }
       >

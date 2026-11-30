@@ -17,23 +17,65 @@ import {
 } from "@/client/components/ui/chart";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { useBillingUsage } from "@/client/features/billing/useBillingUsage";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 
 // Usage events carry a project from Nov 1, 2026. Until that day leaves the
 // 30-day window, older usage still shows as Workspace.
 const PROJECT_USAGE_COMPLETE_AT = Date.parse("2026-12-02T00:00:00Z");
 
-const chartConfig = {
-  usd: { label: "Usage", color: "var(--chart-1)" },
-} satisfies ChartConfig;
+const FEATURE_LABEL_KEYS = {
+  "Keyword Research": "nav.keywordResearch",
+  "Domain Overview": "nav.domainOverview",
+  Backlinks: "nav.backlinks",
+  "Site Audit": "nav.siteAudit",
+  "Rank Tracking": "nav.rankTracking",
+  "Local SEO": "nav.localSeo",
+  "AI Citations": "billing.usage.feature.aiCitations",
+  "AI Prompt Responses": "billing.usage.feature.aiPromptResponses",
+  "AI Search": "billing.usage.feature.aiSearch",
+  Onboarding: "billing.usage.feature.onboarding",
+  "SAM Agent": "billing.usage.feature.samAgent",
+  Other: "billing.usage.other",
+} as const satisfies Record<string, TranslationKey>;
+
+function isKnownFeatureLabel(
+  label: string,
+): label is keyof typeof FEATURE_LABEL_KEYS {
+  return Object.hasOwn(FEATURE_LABEL_KEYS, label);
+}
+
+const ARCHIVED_SUFFIX = " (archived)";
+
+function translateFeatureLabel(
+  label: string,
+  t: ReturnType<typeof useI18n>["t"],
+): string {
+  return isKnownFeatureLabel(label) ? t(FEATURE_LABEL_KEYS[label]) : label;
+}
+
+function translateProjectLabel(
+  label: string,
+  t: ReturnType<typeof useI18n>["t"],
+): string {
+  if (label === "Workspace") return t("billing.usage.workspace");
+  if (label === "Other") return t("billing.usage.other");
+  if (label.endsWith(ARCHIVED_SUFFIX)) {
+    return t("billing.usage.archivedProject", {
+      name: label.slice(0, -ARCHIVED_SUFFIX.length),
+    });
+  }
+  return label;
+}
 
 /** The billing Usage tab: the last 30 days by day, feature and project. */
 export function BillingUsage() {
+  const { t } = useI18n();
   const usageQuery = useBillingUsage();
 
   return (
     <QueryState
       query={usageQuery}
-      errorFallback="Failed to load usage"
+      errorFallback={t("billing.usage.loadError")}
       loading={<UsageSkeleton />}
     >
       {(usage) => <UsageReport usage={usage} />}
@@ -42,6 +84,7 @@ export function BillingUsage() {
 }
 
 function UsageReport({ usage }: { usage: BillingUsageData }) {
+  const { t } = useI18n();
   const totalUsd = usage.days.reduce((sum, day) => sum + day.usd, 0);
 
   // Every section would be empty, so one empty state stands for all three.
@@ -50,8 +93,8 @@ function UsageReport({ usage }: { usage: BillingUsageData }) {
       <EmptyState
         variant="plain"
         icon={ChartColumn}
-        title="No usage recorded yet"
-        description="What you spend over the last 30 days shows up here, by day, feature and project."
+        title={t("billing.usage.emptyTitle")}
+        description={t("billing.usage.emptyDescription")}
       />
     );
   }
@@ -61,7 +104,7 @@ function UsageReport({ usage }: { usage: BillingUsageData }) {
       <section className="space-y-4">
         <div>
           <p className="text-xs text-muted-foreground">
-            Spent in the last 30 days
+            {t("billing.usage.totalLabel")}
           </p>
           <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
             ${totalUsd.toFixed(2)}
@@ -74,20 +117,39 @@ function UsageReport({ usage }: { usage: BillingUsageData }) {
         <Alert>
           <Info />
           <AlertDescription>
-            Project tracking started Nov 1, so earlier usage shows as Workspace.
+            {t("billing.usage.projectTrackingNotice")}
           </AlertDescription>
         </Alert>
       ) : null}
 
       <div className="grid gap-8 md:grid-cols-2">
-        <Breakdown title="Usage by feature" rows={usage.features} />
-        <Breakdown title="Usage by project" rows={usage.projects} />
+        <Breakdown
+          title={t("billing.usage.byFeature")}
+          rows={usage.features.map((row) => ({
+            ...row,
+            label: translateFeatureLabel(row.label, t),
+          }))}
+        />
+        <Breakdown
+          title={t("billing.usage.byProject")}
+          rows={usage.projects.map((row) => ({
+            ...row,
+            label: translateProjectLabel(row.label, t),
+          }))}
+        />
       </div>
     </div>
   );
 }
 
 function UsageChart({ days }: { days: BillingUsageData["days"] }) {
+  const { t, formatDate } = useI18n();
+  const chartConfig = {
+    usd: { label: t("billing.usage.seriesLabel"), color: "var(--chart-1)" },
+  } satisfies ChartConfig;
+  const formatShortDate = (timestamp: number) =>
+    formatDate(timestamp, { month: "short", day: "numeric" });
+
   return (
     <div className="h-40 w-full min-w-0">
       <ChartContainer config={chartConfig} className="h-full">
@@ -176,13 +238,6 @@ function UsageSkeleton() {
       </div>
     </div>
   );
-}
-
-function formatShortDate(timestamp: number) {
-  return new Date(timestamp).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
 }
 
 function formatUsdAxis(value: number) {

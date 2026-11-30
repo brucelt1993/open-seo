@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import { RichText, useI18n } from "@/client/i18n";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { transferOwnership } from "@/serverFunctions/organization";
@@ -29,13 +30,14 @@ export function TransferOwnershipModal({
   onClose: () => void;
   onTransferred: () => void;
 }) {
+  const { t } = useI18n();
   const displayName = member.user.name || member.user.email;
 
   const transferMutation = useMutation({
     mutationFn: () => transferOwnership({ data: { memberId: member.id } }),
     onSuccess: () => {
       captureClientEvent("team:ownership_transfer");
-      toast.success(`${displayName} is now the owner`);
+      toast.success(t("settings.team.transfer.success", { name: displayName }));
       onTransferred();
       onClose();
     },
@@ -43,8 +45,8 @@ export function TransferOwnershipModal({
       const teamChanged = isTeamChangedError(error);
       toast.error(
         teamChanged
-          ? "Your team changed while this was open. Ownership didn't change."
-          : "We couldn't transfer ownership. Ownership didn't change.",
+          ? t("settings.team.transfer.errors.teamChanged")
+          : t("settings.team.transfer.errors.generic"),
       );
       // Refresh either way so the list and the caller's role are current.
       onTransferred();
@@ -64,17 +66,22 @@ export function TransferOwnershipModal({
     >
       <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Transfer ownership?</DialogTitle>
+          <DialogTitle>{t("settings.team.transfer.title")}</DialogTitle>
           <DialogDescription>
-            <span className="font-medium text-foreground" data-ph-mask>
-              {displayName}
-            </span>{" "}
-            becomes the owner of this organization and manages its billing. You
-            become an Admin and keep full access to each project.
+            <RichText
+              id="settings.team.transfer.description"
+              values={{ name: displayName }}
+              components={{
+                member: (children) => (
+                  <span className="font-medium text-foreground" data-ph-mask>
+                    {children}
+                  </span>
+                ),
+              }}
+            />
           </DialogDescription>
           <DialogDescription>
-            Projects, data, and the subscription stay with the organization.
-            Only the new owner can transfer ownership again.
+            {t("settings.team.transfer.note")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -83,13 +90,13 @@ export function TransferOwnershipModal({
             onClick={onClose}
             disabled={transferMutation.isPending}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             onClick={() => transferMutation.mutate()}
             pending={transferMutation.isPending}
           >
-            Transfer ownership
+            {t("settings.team.transfer.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -28,8 +28,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
-
-const formatDate = (value: string) => new Date(value).toLocaleDateString();
+import { useI18n } from "@/client/i18n";
 
 /**
  * Shopify crawler-access signatures saved on this project. The audit crawler
@@ -37,6 +36,7 @@ const formatDate = (value: string) => new Date(value).toLocaleDateString();
  * the same host pick them up too.
  */
 export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
+  const { t, formatDate } = useI18n();
   const queryClient = useQueryClient();
   const [isAdding, setIsAdding] = useState(false);
 
@@ -52,7 +52,7 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
       await queryClient.invalidateQueries({
         queryKey: crawlerCredentialsQueryKey,
       });
-      toast.success("Crawler access removed");
+      toast.success(t("settings.crawlerAccess.removed"));
     },
   });
 
@@ -70,17 +70,16 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
             size="sm"
             onClick={() => setIsAdding((value) => !value)}
           >
-            {isAdding ? "Cancel" : "Connect"}
+            {isAdding
+              ? t("common.actions.cancel")
+              : t("settings.crawlerAccess.connect")}
           </Button>
         </CardAction>
       </CardHeader>
       {isAdding ? (
         <CardContent className="space-y-4">
           <p className="text-muted-foreground">
-            Let the audit crawler through Shopify. Paste the signature you
-            created in Shopify admin under Online Store &rarr; Preferences
-            &rarr; Crawler access. Every audit of that domain in your
-            organization sends it with each request.
+            {t("settings.crawlerAccess.description")}
           </p>
           <CrawlerAccessForm
             projectId={projectId}
@@ -93,17 +92,25 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
         <CardContent>
           {credentialsQuery.isError ? (
             <p className="text-sm text-destructive">
-              We couldn't load your crawler access.
+              {t("settings.crawlerAccess.loadError")}
             </p>
           ) : credentials.length > 0 ? (
             <TableCard>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Domain</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Added</TableHead>
-                    <TableHead>Expires</TableHead>
+                    <TableHead>
+                      {t("settings.crawlerAccess.columns.domain")}
+                    </TableHead>
+                    <TableHead>
+                      {t("settings.crawlerAccess.columns.type")}
+                    </TableHead>
+                    <TableHead>
+                      {t("settings.crawlerAccess.columns.added")}
+                    </TableHead>
+                    <TableHead>
+                      {t("settings.crawlerAccess.columns.expires")}
+                    </TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -114,7 +121,7 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                         {credential.host}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        Shopify signature
+                        {t("settings.crawlerAccess.shopifySignature")}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {formatDate(credential.createdAt)}
@@ -122,16 +129,21 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
                       <TableCell className="text-muted-foreground">
                         {credential.expiresAt
                           ? formatDate(credential.expiresAt)
-                          : "Unknown"}
+                          : t("settings.crawlerAccess.unknown")}
                         {isCrawlerAccessExpired(credential.expiresAt) && (
-                          <span className="ml-2 text-destructive">Expired</span>
+                          <span className="ml-2 text-destructive">
+                            {t("settings.crawlerAccess.expired")}
+                          </span>
                         )}
                       </TableCell>
                       <TableCell>
                         <Button
                           variant="ghost"
                           size="icon-xs"
-                          aria-label={`Remove crawler access for ${credential.host}`}
+                          aria-label={t(
+                            "settings.crawlerAccess.removeAriaLabel",
+                            { host: credential.host },
+                          )}
                           disabled={deleteMutation.isPending}
                           onClick={() => deleteMutation.mutate(credential.id)}
                         >

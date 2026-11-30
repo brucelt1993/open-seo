@@ -5,14 +5,16 @@ import { Button } from "@/client/components/ui/button";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { RichText, useI18n } from "@/client/i18n";
 import { clearLastProjectId } from "@/client/lib/active-project";
+import { getAuthErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/accept-invitation/$id")({
-  head: () => pageHead("Accept invitation"),
+  head: () => pageHead("auth.acceptInvitation.pageTitle"),
   beforeLoad: () => {
     if (!usesBetterAuthClient()) {
       throw notFound();
@@ -42,14 +44,13 @@ function AcceptInvitationPage() {
 // logged-out visitor gets a generic shell — no invitation details are
 // exposed pre-auth by design.
 function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
+  const { t } = useI18n();
   const redirect = `/accept-invitation/${invitationId}`;
 
   return (
-    <AuthPageCard title="You&rsquo;re invited">
+    <AuthPageCard title={t("auth.acceptInvitation.invitedTitle")}>
       <p className="text-sm text-muted-foreground">
-        You&rsquo;ve been invited to join an organization on OpenSEO. Sign in
-        with the email address that received the invitation, or create an
-        account with it, to accept.
+        {t("auth.acceptInvitation.invitedBody")}
       </p>
       <div className="space-y-2">
         <Button
@@ -58,7 +59,7 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
           variant="secondary"
           className="w-full"
         >
-          Create account
+          {t("auth.signIn.createAccount")}
         </Button>
         <Button
           nativeButton={false}
@@ -66,7 +67,7 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
           variant="ghost"
           className="w-full"
         >
-          Sign in
+          {t("nav.signIn")}
         </Button>
       </div>
     </AuthPageCard>
@@ -80,6 +81,7 @@ function InvitationCard({
   invitationId: string;
   userEmail: string;
 }) {
+  const { t } = useI18n();
   const [pendingAction, setPendingAction] = useState<
     "accept" | "decline" | null
   >(null);
@@ -93,7 +95,12 @@ function InvitationCard({
         query: { id: invitationId },
       });
       if (result.error) {
-        throw new Error(result.error.message || "Invitation not found");
+        throw new Error(
+          getAuthErrorMessage(
+            result.error,
+            t("auth.acceptInvitation.errors.notFound"),
+          ),
+        );
       }
       return result.data;
     },
@@ -109,7 +116,10 @@ function InvitationCard({
       });
       if (accepted.error) {
         setActionError(
-          accepted.error.message || "We couldn't accept the invitation.",
+          getAuthErrorMessage(
+            accepted.error,
+            t("auth.acceptInvitation.errors.acceptFailed"),
+          ),
         );
         setPendingAction(null);
         return;
@@ -130,7 +140,7 @@ function InvitationCard({
       clearLastProjectId();
       window.location.assign("/");
     } catch {
-      setActionError("We couldn't accept the invitation. Please try again.");
+      setActionError(t("auth.acceptInvitation.errors.acceptUnavailable"));
       setPendingAction(null);
     }
   }
@@ -144,7 +154,10 @@ function InvitationCard({
       });
       if (result.error) {
         setActionError(
-          result.error.message || "We couldn't decline the invitation.",
+          getAuthErrorMessage(
+            result.error,
+            t("auth.acceptInvitation.errors.declineFailed"),
+          ),
         );
         setPendingAction(null);
         return;
@@ -152,14 +165,14 @@ function InvitationCard({
       captureClientEvent("team:invitation_decline");
       setDeclined(true);
     } catch {
-      setActionError("We couldn't decline the invitation. Please try again.");
+      setActionError(t("auth.acceptInvitation.errors.declineUnavailable"));
       setPendingAction(null);
     }
   }
 
   if (invitationQuery.isPending) {
     return (
-      <AuthPageCard title="Checking invitation...">
+      <AuthPageCard title={t("auth.acceptInvitation.checkingTitle")}>
         <div className="flex justify-center py-4">
           <Spinner />
         </div>
@@ -169,18 +182,22 @@ function InvitationCard({
 
   if (invitationQuery.isError) {
     return (
-      <AuthPageCard title="Invitation unavailable">
+      <AuthPageCard title={t("auth.acceptInvitation.unavailableTitle")}>
         <p className="text-sm text-muted-foreground">
-          This invitation may have expired, been canceled, or belong to a
-          different email address. You&rsquo;re signed in as{" "}
-          <span className="font-medium" data-ph-mask>
-            {userEmail}
-          </span>
-          .
+          <RichText
+            id="auth.acceptInvitation.unavailableCurrentAccount"
+            values={{ email: userEmail }}
+            components={{
+              email: (children) => (
+                <span className="font-medium" data-ph-mask>
+                  {children}
+                </span>
+              ),
+            }}
+          />
         </p>
         <p className="text-sm text-muted-foreground">
-          If the invitation was sent to another address, sign out and sign back
-          in with that email. Otherwise ask your teammate to send a new invite.
+          {t("auth.acceptInvitation.unavailableHint")}
         </p>
         <div className="space-y-2">
           <Button
@@ -193,7 +210,7 @@ function InvitationCard({
               signOutAndRedirect();
             }}
           >
-            Use a different account
+            {t("auth.acceptInvitation.useDifferentAccount")}
           </Button>
           <Button
             nativeButton={false}
@@ -201,7 +218,7 @@ function InvitationCard({
             variant="ghost"
             className="w-full"
           >
-            Go to dashboard
+            {t("auth.acceptInvitation.goToDashboard")}
           </Button>
         </div>
       </AuthPageCard>
@@ -210,13 +227,19 @@ function InvitationCard({
 
   if (declined) {
     return (
-      <AuthPageCard title="Invitation declined">
+      <AuthPageCard title={t("auth.acceptInvitation.declinedTitle")}>
         <p className="text-sm text-muted-foreground">
-          You declined the invitation to join{" "}
-          <span className="font-medium">
-            {invitationQuery.data.organizationName}
-          </span>
-          .
+          <RichText
+            id="auth.acceptInvitation.declinedBody"
+            values={{
+              organizationName: invitationQuery.data.organizationName,
+            }}
+            components={{
+              org: (children) => (
+                <span className="font-medium">{children}</span>
+              ),
+            }}
+          />
         </p>
         <Button
           nativeButton={false}
@@ -224,23 +247,30 @@ function InvitationCard({
           variant="ghost"
           className="w-full"
         >
-          Go to dashboard
+          {t("auth.acceptInvitation.goToDashboard")}
         </Button>
       </AuthPageCard>
     );
   }
 
   return (
-    <AuthPageCard title="Join organization">
+    <AuthPageCard title={t("auth.acceptInvitation.joinTitle")}>
       <p className="text-sm text-muted-foreground">
-        <span className="font-medium" data-ph-mask>
-          {invitationQuery.data.inviterEmail}
-        </span>{" "}
-        invited you to join{" "}
-        <span className="font-medium">
-          {invitationQuery.data.organizationName}
-        </span>{" "}
-        on OpenSEO.
+        <RichText
+          id="auth.acceptInvitation.joinBody"
+          values={{
+            inviterEmail: invitationQuery.data.inviterEmail,
+            organizationName: invitationQuery.data.organizationName,
+          }}
+          components={{
+            inviter: (children) => (
+              <span className="font-medium" data-ph-mask>
+                {children}
+              </span>
+            ),
+            org: (children) => <span className="font-medium">{children}</span>,
+          }}
+        />
       </p>
       {actionError ? (
         <Alert variant="destructive">
@@ -256,7 +286,9 @@ function InvitationCard({
           disabled={pendingAction !== null}
           onClick={() => void handleAccept()}
         >
-          {pendingAction === "accept" ? "Joining..." : "Accept invitation"}
+          {pendingAction === "accept"
+            ? t("auth.acceptInvitation.accepting")
+            : t("auth.acceptInvitation.accept")}
         </Button>
         <Button
           type="button"
@@ -266,7 +298,9 @@ function InvitationCard({
           disabled={pendingAction !== null}
           onClick={() => void handleDecline()}
         >
-          {pendingAction === "decline" ? "Declining..." : "Decline"}
+          {pendingAction === "decline"
+            ? t("auth.acceptInvitation.declining")
+            : t("auth.acceptInvitation.decline")}
         </Button>
       </div>
     </AuthPageCard>

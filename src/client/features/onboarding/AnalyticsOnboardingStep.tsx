@@ -9,6 +9,7 @@ import {
   usePrivacyChoices,
 } from "@/client/components/PrivacyChoices";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
+import { RichText, useI18n } from "@/client/i18n";
 import { useSession } from "@/lib/auth-client";
 import { setProductUpdatesOptIn } from "@/serverFunctions/product-updates";
 import type { PrivacyChoices } from "@/shared/privacy-choices";
@@ -24,6 +25,7 @@ export function AnalyticsOnboardingStep({
   onBack: () => void;
   onNext: () => void;
 }) {
+  const { t } = useI18n();
   const choices = usePrivacyChoices();
   const { data: session, refetch } = useSession();
   // Unset until the user flips a switch.
@@ -48,10 +50,7 @@ export function AnalyticsOnboardingStep({
       await refetch({ query: { disableCookieCache: true } });
     },
     // A failed email sync shouldn't trap anyone in onboarding.
-    onError: () =>
-      toast.error(
-        "We couldn't save your email choice. You can change it in Settings.",
-      ),
+    onError: () => toast.error(t("onboarding.analytics.saveEmailError")),
     onSettled: onNext,
   });
 
@@ -64,45 +63,50 @@ export function AnalyticsOnboardingStep({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          Help make OpenSEO better
+          {t("onboarding.analytics.title")}
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          You can change these anytime in Settings. See our{" "}
-          <a
-            href={PRIVACY_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground underline underline-offset-2"
-          >
-            Privacy Policy
-          </a>
-          .
+          <RichText
+            id="onboarding.analytics.description"
+            components={{
+              privacy: (children) => (
+                <a
+                  href={PRIVACY_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-foreground underline underline-offset-2"
+                >
+                  {children}
+                </a>
+              ),
+            }}
+          />
         </p>
       </div>
       <div className="flex items-start justify-between gap-6">
         <div>
-          <p className="text-sm">Usage analytics</p>
+          <p className="text-sm">{t("onboarding.analytics.usageTitle")}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Share usage analytics and session replays to help improve OpenSEO.
+            {t("onboarding.analytics.usageDescription")}
           </p>
         </div>
         <Switch
           checked={analyticsOn}
           onCheckedChange={setAnalytics}
-          aria-label="Share usage analytics"
+          aria-label={t("onboarding.analytics.usageAriaLabel")}
         />
       </div>
       <div className="flex items-start justify-between gap-6">
         <div>
-          <p className="text-sm">Product updates</p>
+          <p className="text-sm">{t("onboarding.analytics.updatesTitle")}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Occasional emails about new features and tips. Unsubscribe anytime.
+            {t("onboarding.analytics.updatesDescription")}
           </p>
         </div>
         <Switch
           checked={productUpdatesOn}
           onCheckedChange={setProductUpdates}
-          aria-label="Get product update emails"
+          aria-label={t("onboarding.analytics.updatesAriaLabel")}
         />
       </div>
       <WizardFooter
@@ -119,7 +123,7 @@ export function AnalyticsOnboardingStep({
               })
             }
           >
-            Continue
+            {t("onboarding.wizard.continue")}
             <ArrowRight className="size-4" />
           </Button>
         }

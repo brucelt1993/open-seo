@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { z } from "zod";
 import { LanguageCompactToggle } from "@/client/components/LanguagePreferenceControl";
 import { Button } from "@/client/components/ui/button";
+import { RichText, useI18n } from "@/client/i18n";
 import {
   getCurrentAuthRedirect,
   getOAuthSignedQuery,
@@ -64,25 +65,32 @@ const termsLinkClassName =
 export function TermsAgreementNotice({ action }: { action: string }) {
   return (
     <p className="text-center text-sm leading-relaxed text-muted-foreground">
-      {action}, you agree to our{" "}
-      <a
-        href={TERMS_URL}
-        target="_blank"
-        rel="noreferrer"
-        className={termsLinkClassName}
-      >
-        Terms
-      </a>{" "}
-      and{" "}
-      <a
-        href={PRIVACY_URL}
-        target="_blank"
-        rel="noreferrer"
-        className={termsLinkClassName}
-      >
-        Privacy Policy
-      </a>
-      .
+      <RichText
+        id="auth.terms.agreement"
+        values={{ action }}
+        components={{
+          terms: (children) => (
+            <a
+              href={TERMS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className={termsLinkClassName}
+            >
+              {children}
+            </a>
+          ),
+          privacy: (children) => (
+            <a
+              href={PRIVACY_URL}
+              target="_blank"
+              rel="noreferrer"
+              className={termsLinkClassName}
+            >
+              {children}
+            </a>
+          ),
+        }}
+      />
     </p>
   );
 }
@@ -91,7 +99,7 @@ type SocialAuth = ReturnType<typeof useSocialAuth>;
 
 export function AuthMethodChooser({
   googleLabel,
-  emailLabel = "Continue with email",
+  emailLabel,
   disabled,
   google,
   chatGpt,
@@ -105,6 +113,8 @@ export function AuthMethodChooser({
   chatGpt?: SocialAuth;
   onContinueWithEmail: () => void;
 }) {
+  const { t } = useI18n();
+  const resolvedEmailLabel = emailLabel ?? t("auth.methods.continueWithEmail");
   const anyBusy = google.isStarting || chatGpt?.isStarting;
   // Google's button is white and ChatGPT's black in both themes, so the two
   // read as different providers at a glance. Both are formats their owners
@@ -126,7 +136,7 @@ export function AuthMethodChooser({
         disabled={disabled || anyBusy}
       >
         <GoogleLogo />
-        {google.isStarting ? "Opening Google..." : googleLabel}
+        {google.isStarting ? t("auth.methods.openingGoogle") : googleLabel}
       </Button>
 
       {chatGpt ? (
@@ -145,7 +155,9 @@ export function AuthMethodChooser({
           data-oai-siwc-button-client={CHATGPT_CLIENT_ID}
         >
           <ChatGptLogo />
-          {chatGpt.isStarting ? "Opening ChatGPT..." : "Continue with ChatGPT"}
+          {chatGpt.isStarting
+            ? t("auth.methods.openingChatGpt")
+            : t("auth.methods.continueWithChatGpt")}
         </Button>
       ) : null}
 
@@ -154,7 +166,7 @@ export function AuthMethodChooser({
         className="flex items-center gap-3 py-1 text-xs text-muted-foreground"
       >
         <span className="h-px flex-1 bg-border" />
-        or
+        {t("auth.methods.or")}
         <span className="h-px flex-1 bg-border" />
       </div>
 
@@ -165,7 +177,7 @@ export function AuthMethodChooser({
         onClick={onContinueWithEmail}
         disabled={disabled || anyBusy}
       >
-        {emailLabel}
+        {resolvedEmailLabel}
       </Button>
     </div>
   );

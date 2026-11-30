@@ -5,6 +5,7 @@ import { Button } from "@/client/components/ui/button";
 import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { queryClient } from "@/client/tanstack-db";
@@ -43,6 +44,7 @@ export function GetCreditsButton() {
 }
 
 function useCreditsOffer(surface: "card" | "button") {
+  const { t } = useI18n();
   const {
     accountQuery,
     isFreePlan,
@@ -71,48 +73,75 @@ function useCreditsOffer(surface: "card" | "button") {
   if (!accountQuery.data) {
     message = getStandardErrorMessage(new Error("INSUFFICIENT_CREDITS"));
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Go to Billing" />
+      <CreditsButton
+        link={<Link to={BILLING_ROUTE} />}
+        label={t("billing.insufficientCredits.goToBilling")}
+      />
     );
   } else if (isFreePlan) {
-    message = `You don't have enough credits for this. Upgrade to get $${BASE_PLAN_OFFER.monthlyCreditsUsd} of credits every month.`;
+    message = t("billing.insufficientCredits.free", {
+      amount: BASE_PLAN_OFFER.monthlyCreditsUsd,
+    });
     action = (
       <CreditsButton
         link={<Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />}
-        label="Upgrade plan"
+        label={t("billing.insufficientCredits.upgradePlan")}
       />
     );
   } else if (autoReloadState === "on" && isOutOfCredits && autoReload) {
     // The refused call is what told Autumn to reload; the credits are coming.
     // A balance that is not out means this is an old refusal (a scheduled
     // run's stored skip reason), so it gets the general copy below.
-    message = `You're out of credits. Auto-reload is adding $${autoReload.amountUsd} now, so try again in a moment.`;
+    message = t("billing.insufficientCredits.autoReloading", {
+      amount: autoReload.amountUsd,
+    });
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Go to Billing" />
+      <CreditsButton
+        link={<Link to={BILLING_ROUTE} />}
+        label={t("billing.insufficientCredits.goToBilling")}
+      />
     );
   } else if (autoReloadState === "card_failed") {
-    message =
-      "You're out of credits and auto-reload couldn't charge your card. Update your card to keep going.";
+    message = t("billing.insufficientCredits.cardFailed");
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Update card" />
+      <CreditsButton
+        link={<Link to={BILLING_ROUTE} />}
+        label={t("billing.insufficientCredits.updateCard")}
+      />
     );
   } else if (autoReloadState === "failed") {
-    message =
-      "You're out of credits and auto-reload couldn't buy more. Buy credits to keep going.";
+    message = t("billing.insufficientCredits.autoReloadFailed");
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Buy credits" />
+      <CreditsButton
+        link={<Link to={BILLING_ROUTE} />}
+        label={t("billing.insufficientCredits.buyCredits")}
+      />
     );
   } else if (autoReloadState === "budget_spent" && autoReload) {
     // Buying credits would not help: the budget counts those too.
-    message = `You've hit your $${autoReload.monthlyLimitUsd} monthly auto-reload budget, so credits are paused${refillDate ? ` until ${refillDate}` : ""}. Raise it to keep going.`;
+    message = refillDate
+      ? t("billing.insufficientCredits.budgetSpentUntil", {
+          limit: autoReload.monthlyLimitUsd,
+          date: refillDate,
+        })
+      : t("billing.insufficientCredits.budgetSpent", {
+          limit: autoReload.monthlyLimitUsd,
+        });
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Raise budget" />
+      <CreditsButton
+        link={<Link to={BILLING_ROUTE} />}
+        label={t("billing.insufficientCredits.raiseBudget")}
+      />
     );
   } else {
     message = refillDate
-      ? `You don't have enough credits for this. Buy more, or wait for your monthly refill on ${refillDate}. Auto-reload can buy them for you next time.`
-      : "You don't have enough credits for this. Buy more to keep going. Auto-reload can buy them for you next time.";
+      ? t("billing.insufficientCredits.paidWithDate", { date: refillDate })
+      : t("billing.insufficientCredits.paid");
     action = (
-      <CreditsButton link={<Link to={BILLING_ROUTE} />} label="Buy credits" />
+      <CreditsButton
+        link={<Link to={BILLING_ROUTE} />}
+        label={t("billing.insufficientCredits.buyCredits")}
+      />
     );
   }
 

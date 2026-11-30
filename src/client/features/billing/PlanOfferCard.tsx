@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { cn } from "cn";
-import {
-  monthlyCreditsFeature,
-  type PlanOffer,
-} from "@/client/features/billing/plan-offers";
+import { getLocalizedPlanName } from "@/client/features/billing/billingPlanDisplay";
+import type { PlanOffer } from "@/client/features/billing/plan-offers";
 import { Card, CardContent } from "@/client/components/ui/card";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
+import { RichText, useI18n } from "@/client/i18n";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 
 // Shared card for the full-page checkout screens (/subscribe). Callers
@@ -32,6 +31,14 @@ export function PlanOfferCard({
   highlighted?: boolean;
   children: ReactNode;
 }) {
+  const { t, formatNumber } = useI18n();
+  const planName = getLocalizedPlanName(offer.planId, offer.name, t);
+  const periodLabel = t(
+    period === "year"
+      ? "billing.plans.period.year"
+      : "billing.plans.period.month",
+  );
+
   return (
     <Card
       size="lg"
@@ -40,7 +47,7 @@ export function PlanOfferCard({
       <CardContent className="flex flex-1 flex-col gap-6">
         <div className="space-y-4">
           <div className="space-y-1">
-            <h2 className="text-base font-semibold">{offer.name}</h2>
+            <h2 className="text-base font-semibold">{planName}</h2>
             {description ? (
               <p className="text-sm text-muted-foreground">{description}</p>
             ) : null}
@@ -50,12 +57,16 @@ export function PlanOfferCard({
           <div className="space-y-1">
             <p className="flex items-baseline gap-1">
               <span className="text-3xl font-semibold tracking-tight tabular-nums">
-                ${priceUsd.toLocaleString()}
+                ${formatNumber(priceUsd)}
               </span>
-              <span className="text-sm text-muted-foreground">/{period}</span>
+              <span className="text-sm text-muted-foreground">
+                /{periodLabel}
+              </span>
             </p>
             <p className="text-sm text-muted-foreground">
-              {monthlyCreditsFeature(offer)}
+              {t("billing.plans.monthlyCredits", {
+                amount: offer.monthlyCreditsUsd.toFixed(2),
+              })}
             </p>
           </div>
         </div>
@@ -83,18 +94,26 @@ export const PLAN_FOOTER_LINK_CLASS =
   "underline underline-offset-2 transition-colors hover:text-foreground";
 
 export function PlanGuarantee() {
+  const { t } = useI18n();
   return (
     <p className="text-center text-xs text-muted-foreground">
-      <Tooltip>
-        <TooltipTrigger className={cn(PLAN_FOOTER_LINK_CLASS, "cursor-help")}>
-          30-day money-back guarantee
-        </TooltipTrigger>
-        <TooltipContent>
-          Not for you yet? Email {SUPPORT_EMAIL} within 30 days of your charge
-          and we'll refund your subscription.
-        </TooltipContent>
-      </Tooltip>
-      . Cancel anytime. Powered by Stripe.
+      <RichText
+        id="billing.plans.guarantee"
+        components={{
+          guarantee: (children) => (
+            <Tooltip>
+              <TooltipTrigger
+                className={cn(PLAN_FOOTER_LINK_CLASS, "cursor-help")}
+              >
+                {children}
+              </TooltipTrigger>
+              <TooltipContent>
+                {t("billing.plans.guaranteeTooltip", { email: SUPPORT_EMAIL })}
+              </TooltipContent>
+            </Tooltip>
+          ),
+        }}
+      />
     </p>
   );
 }
