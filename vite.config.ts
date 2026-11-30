@@ -35,6 +35,7 @@ export default defineConfig(
         test: {
           environment: "node",
           include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+          setupFiles: ["./src/client/i18n/testSetup.ts"],
           restoreMocks: true,
           clearMocks: true,
           server: {

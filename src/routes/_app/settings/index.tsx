@@ -3,8 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiKeySettings } from "@/client/features/settings/ApiKeySettings";
 import { SectionHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
+import { LanguagePreferenceRadio } from "@/client/components/LanguagePreferenceControl";
 import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
 import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSetting";
+import { useI18n } from "@/client/i18n";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { ImportFromSelfHosted } from "@/client/features/every-app/ImportFromSelfHosted";
 import { MoveToEveryAppSettings } from "@/client/features/every-app/MoveToEveryAppSettings";
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/_app/settings/")({
 });
 
 function PersonalSettings() {
+  const { t } = useI18n();
   const isHosted = isHostedClientAuthMode();
   // API keys need Better Auth accounts (hosted or the standalone Docker
   // edition); the analytics choices only exist on hosted.
@@ -32,8 +35,12 @@ function PersonalSettings() {
       <section className="space-y-3">
         <SectionHeader title="Appearance" />
         <div className="flex items-center justify-between gap-6">
-          <span className="text-sm">Theme</span>
+          <span className="text-sm">{t("common.theme.label")}</span>
           <ThemePreferenceRadio />
+        </div>
+        <div className="flex items-center justify-between gap-6">
+          <span className="text-sm">{t("common.language.label")}</span>
+          <LanguagePreferenceRadio />
         </div>
         <DistanceUnitSetting />
       </section>

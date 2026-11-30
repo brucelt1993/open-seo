@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "@/client/i18n";
 import {
   Table,
   TableBody,
@@ -15,13 +16,20 @@ export function MetricsTable({
   rows: { label: ReactNode; value: ReactNode; change?: ReactNode }[];
   showChange?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Metric</TableHead>
-          <TableHead className="text-right">Value</TableHead>
-          {showChange && <TableHead className="text-right">Change</TableHead>}
+          <TableHead>{t("common.metricsTable.metric")}</TableHead>
+          <TableHead className="text-right">
+            {t("common.metricsTable.value")}
+          </TableHead>
+          {showChange && (
+            <TableHead className="text-right">
+              {t("common.metricsTable.change")}
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>

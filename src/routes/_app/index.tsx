@@ -5,8 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { getLastProjectId } from "@/client/lib/active-project";
 import {
   getErrorCode,
-  UNEXPECTED_ERROR_MESSAGE,
+  getUnexpectedErrorMessage,
 } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/i18n";
 import { AuthErrorCard } from "@/client/components/AuthErrorCard";
 import { QueryError } from "@/client/components/QueryState";
 import { DashboardSkeleton } from "@/client/features/dashboard/DashboardPage";
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_app/")({
 
 function IndexRedirect() {
   const navigate = useNavigate();
+  useLocale();
 
   // Open the remembered project at once instead of waiting on the project
   // list. localStorage is untrusted, but the project layout checks access and,
@@ -69,7 +71,7 @@ function IndexRedirect() {
           <StatusScreen>
             <QueryError
               error={error}
-              fallback={UNEXPECTED_ERROR_MESSAGE}
+              fallback={getUnexpectedErrorMessage()}
               onRetry={() => void refetch()}
               isRetrying={isFetching}
             />

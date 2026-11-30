@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
+import { RichText, useI18n } from "@/client/i18n";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -22,39 +23,42 @@ function SeoApiStatusBanners({
   seoApiKeyStatusError: boolean;
 }) {
   const icon = <AlertTriangle className="size-4 shrink-0" />;
-  const helpLink = (
-    <Link
-      {...dataforseoHelpLinkOptions}
-      className="font-medium text-primary underline-offset-4 hover:underline"
-    >
-      help page
-    </Link>
-  );
+  const components = {
+    code: (children: ReactNode) => <code>{children}</code>,
+    link: (children: ReactNode) => (
+      <Link
+        {...dataforseoHelpLinkOptions}
+        className="font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {children}
+      </Link>
+    ),
+  };
+
   return (
     <>
       {shouldShowSeoApiWarning ? (
         <AppBanner variant="warning" icon={icon}>
           {isEveryAppClientAuthMode() ? (
-            <>
-              DataForSEO isn&apos;t set up on your Every App gateway yet. An
-              owner or admin sets it with{" "}
-              <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
-              <code>TREG_API_TOKEN</code> to use treg instead. Steps on the{" "}
-              {helpLink}.
-            </>
+            <RichText
+              id="nav.banner.seoSetupEveryApp"
+              components={components}
+            />
           ) : (
-            <>
-              Setup needed: add your DataForSEO API key to use OpenSEO features.
-              See the quick steps on the {helpLink}.
-            </>
+            <RichText
+              id="nav.banner.seoSetupDirect"
+              components={{ link: components.link }}
+            />
           )}
         </AppBanner>
       ) : null}
 
       {seoApiKeyStatusError ? (
         <AppBanner variant="info" icon={icon}>
-          We could not verify your DataForSEO setup. If features are not
-          working, check the setup steps on the {helpLink}.
+          <RichText
+            id="nav.banner.seoVerifyFailed"
+            components={{ link: components.link }}
+          />
         </AppBanner>
       ) : null}
     </>
@@ -76,32 +80,39 @@ function LegacyDockerBanner() {
   }
   return (
     <AppBanner variant="info" icon={<Info className="size-4 shrink-0" />}>
-      A new OpenSEO Docker setup starts in seconds and supports accounts. This
-      image keeps getting updates, and moving keeps your data.{" "}
-      <a
-        href={DOCKER_MOVE_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="font-medium text-primary underline-offset-4 hover:underline"
-      >
-        How to move
-      </a>{" "}
-      ·{" "}
-      <button
-        type="button"
-        className="font-medium text-primary underline-offset-4 hover:underline"
-        onClick={() => {
-          localStorage.setItem(DOCKER_MOVE_DISMISSED_KEY, "1");
-          setDismissed(true);
+      <RichText
+        id="nav.banner.legacyDocker"
+        components={{
+          link: (children) => (
+            <a
+              href={DOCKER_MOVE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {children}
+            </a>
+          ),
+          dismiss: (children) => (
+            <button
+              type="button"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+              onClick={() => {
+                localStorage.setItem(DOCKER_MOVE_DISMISSED_KEY, "1");
+                setDismissed(true);
+              }}
+            >
+              {children}
+            </button>
+          ),
         }}
-      >
-        Dismiss
-      </button>
+      />
     </AppBanner>
   );
 }
 
 function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const everyApp = isEveryAppClientAuthMode();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -112,32 +123,35 @@ function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
           </div>
           <div className="space-y-2">
             <DialogTitle>
-              {everyApp
-                ? "DataForSEO isn't set up yet"
-                : "One quick setup step"}
+              {t(
+                everyApp
+                  ? "nav.seoSetupModal.titleEveryApp"
+                  : "nav.seoSetupModal.titleDirect",
+              )}
             </DialogTitle>
             <DialogDescription>
               {everyApp ? (
-                <>
-                  An owner or admin sets it on your Every App gateway with{" "}
-                  <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or{" "}
-                  <code>TREG_API_TOKEN</code> to use treg instead.
-                </>
+                <RichText
+                  id="nav.seoSetupModal.descriptionEveryApp"
+                  components={{
+                    code: (children) => <code>{children}</code>,
+                  }}
+                />
               ) : (
-                "Add your DataForSEO API key to start using OpenSEO."
+                t("nav.seoSetupModal.descriptionDirect")
               )}
             </DialogDescription>
           </div>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Dismiss
+            {t("common.actions.dismiss")}
           </Button>
           <Button
             nativeButton={false}
             render={<Link {...dataforseoHelpLinkOptions} onClick={onClose} />}
           >
-            Open setup guide
+            {t("nav.seoSetupModal.openGuide")}
             <ExternalLink className="size-4" />
           </Button>
         </DialogFooter>

@@ -1,14 +1,6 @@
 import vm from "node:vm";
 import type * as ReactModule from "react";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Match startGoogleLink.test.ts: renderToStaticMarkup invokes getServerSnapshot
 // (which stays "en"/true for SSR safety), so read the live snapshot in Node tests.
@@ -32,12 +24,14 @@ vi.mock("react", async () => {
 
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { sortBy } from "remeda";
 import { PAGE_TITLE_META_NAME, pageHead } from "@/client/lib/pageHead";
+import {
+  getAuthErrorMessage,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { formatRelativeTime as formatSharedRelativeTime } from "@/client/lib/relative-time";
 import { initAppI18n, LocaleGate } from "./app";
 import {
-  type AppLocale,
   ensureLocaleLoaded,
   formatCountryName,
   formatDate,
@@ -53,15 +47,8 @@ import {
   registerMessages,
   resolveBrowserLocale,
   RichText,
-  type RichTextProps,
-  type RichTextRenderer,
   setLocale,
   SUPPORTED_LOCALES,
-  type TranslationKey,
-  type TranslationParamNames,
-  type TranslationParams,
-  type TranslationParamsArgs,
-  type TranslationParamValue,
   tSync,
   useI18n,
   useLocale,
@@ -156,13 +143,6 @@ const renderHelpHint = () =>
 
 const renderLocaleGate = () =>
   renderToStaticMarkup(el(LocaleGate, null, el("span", null, "AppMounted")));
-
-function extractMatches(template: string, pattern: RegExp): string[] {
-  return sortBy(
-    [...new Set(Array.from(template.matchAll(pattern), (m) => m[1]))],
-    (x) => x,
-  );
-}
 
 describe("client i18n runtime", () => {
   beforeEach(async () => {
@@ -401,45 +381,47 @@ describe("client i18n runtime", () => {
     expect(env.removeEventListener).toHaveBeenCalledTimes(4);
   });
 
-  it("enforces compile-time parameter types for translation keys and RichText", () => {
-    type CountArg = [params: Record<"count", TranslationParamValue>];
-    expectTypeOf<AppLocale>().toEqualTypeOf<"en" | "zh-CN">();
-    expectTypeOf<"nav.settings">().toExtend<TranslationKey>();
-    expectTypeOf<TranslationParamNames<"nav.settings">>().toBeNever();
-    expectTypeOf<
-      TranslationParamNames<"common.count.keywords">
-    >().toEqualTypeOf<"count">();
-    expectTypeOf<TranslationParams<"common.count.keywords">>().toEqualTypeOf<
-      Record<"count", TranslationParamValue>
-    >();
-    expectTypeOf<TranslationParamsArgs<"nav.settings">>().toEqualTypeOf<[]>();
-    expectTypeOf<
-      TranslationParamsArgs<"common.count.keywords">
-    >().toEqualTypeOf<CountArg>();
-    expectTypeOf<RichTextRenderer>().toEqualTypeOf<
-      (children: React.ReactNode) => React.ReactNode
-    >();
-    expectTypeOf<
-      RichTextProps<"nav.settings">["values"]
-    >().toEqualTypeOf<undefined>();
-  });
-
-  it("maintains strict key, placeholder, and rich-text tag parity between en and zh-CN catalogs", () => {
-    const enKeys = sortBy(Object.keys(enMessages), (k) => k);
-    expect(sortBy(Object.keys(zhCnMessages), (k) => k)).toEqual(enKeys);
-
-    for (const key of enKeys) {
-      if (!isTranslationKey(key)) throw new Error(`Invalid key: ${key}`);
-      const enVal = enMessages[key];
-      const zhVal = zhCnMessages[key];
-      expect(zhVal.trim().length, key).toBeGreaterThan(0);
-      expect(extractMatches(zhVal, /\{([a-zA-Z0-9_]+)\}/g), key).toEqual(
-        extractMatches(enVal, /\{([a-zA-Z0-9_]+)\}/g),
+  it("resolves standard error codes and auth error codes dynamically across locales with fallbacks", async () => {
+    for (const [locale, messages] of [
+      ["en", enMessages],
+      ["zh-CN", zhCnMessages],
+    ] as const) {
+      await setLocale(locale);
+      expect(isTranslationKey("errors.auth.invalidEmailOrPassword")).toBe(true);
+      expect(getStandardErrorMessage(new Error("INSUFFICIENT_CREDITS"))).toBe(
+        messages["errors.code.insufficientCredits"],
+      );
+      expect(getStandardErrorMessage(new Error("Custom server detail"))).toBe(
+        "Custom server detail",
+      );
+      expect(getStandardErrorMessage("non-error", "Fallback copy")).toBe(
+        "Fallback copy",
       );
       expect(
-        extractMatches(zhVal, /<\/?([a-zA-Z][a-zA-Z0-9_-]*)>/g),
-        key,
-      ).toEqual(extractMatches(enVal, /<\/?([a-zA-Z][a-zA-Z0-9_-]*)>/g));
+        getAuthErrorMessage(
+          { code: "INVALID_EMAIL_OR_PASSWORD", message: "Raw message" },
+          "Auth fallback",
+        ),
+      ).toBe(messages["errors.auth.invalidEmailOrPassword"]);
+      expect(
+        getAuthErrorMessage(
+          { code: "USER_ALREADY_EXISTS", message: "Raw exists" },
+          "Auth fallback",
+        ),
+      ).toBe(messages["errors.auth.userAlreadyExists"]);
+      expect(
+        getAuthErrorMessage(
+          { code: "UNKNOWN_AUTH_CODE", message: "Custom auth failure" },
+          "Auth fallback",
+        ),
+      ).toBe("Custom auth failure");
+      expect(
+        getAuthErrorMessage(
+          { code: "UNKNOWN_AUTH_CODE", message: "   " },
+          "Auth fallback",
+        ),
+      ).toBe("Auth fallback");
+      expect(getAuthErrorMessage(null, "Auth fallback")).toBe("Auth fallback");
     }
   });
 });

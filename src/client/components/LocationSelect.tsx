@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Search } from "lucide-react";
+import { getCountryOptionLabel } from "@/client/components/CountryCombobox";
 import { CountryFlag } from "@/client/components/CountryFlag";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -15,6 +16,7 @@ import {
   ComboboxTrigger,
 } from "@/client/components/ui/combobox";
 import { InputGroupAddon } from "@/client/components/ui/input-group";
+import { useI18n } from "@/client/i18n";
 import { LOCATION_OPTIONS } from "@/shared/keyword-locations";
 
 type LocationOption = (typeof LOCATION_OPTIONS)[number];
@@ -34,13 +36,20 @@ const POPULAR_LOCATION_CODES = new Set([
   2036, 2076, 2124, 2250, 2276, 2356, 2528, 2724, 2826, 2840,
 ]);
 
-function matches(option: LocationOption, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return (
-    option.label.toLowerCase().includes(needle) ||
-    option.shortLabel.toLowerCase().includes(needle)
-  );
+function useLocationOptionMatcher() {
+  const { locale, t, formatCountryName } = useI18n();
+  const getLabel = (option: LocationOption) =>
+    getCountryOptionLabel(option, locale, formatCountryName);
+  const matches = (option: LocationOption, query: string): boolean => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return true;
+    return (
+      option.label.toLowerCase().includes(needle) ||
+      option.shortLabel.toLowerCase().includes(needle) ||
+      getLabel(option).toLowerCase().includes(needle)
+    );
+  };
+  return { t, getLabel, matches };
 }
 
 /** Searchable country picker: type to filter the country list. */
@@ -50,13 +59,14 @@ export function LocationSelect({
   options = LOCATION_OPTIONS,
   className = "w-full",
 }: Props) {
+  const { t, getLabel, matches } = useLocationOptionMatcher();
   const selected = options.find((option) => option.code === value) ?? null;
 
   return (
     <Combobox
       items={options}
       value={selected}
-      itemToStringLabel={(option) => option.label}
+      itemToStringLabel={getLabel}
       autoHighlight
       filter={matches}
       onValueChange={(option) => {
@@ -65,15 +75,15 @@ export function LocationSelect({
     >
       <ComboboxInput
         className={className}
-        placeholder="Select country"
-        aria-label="Country"
+        placeholder={t("common.country.selectPlaceholder")}
+        aria-label={t("common.country.ariaLabel")}
       />
       <ComboboxContent>
-        <ComboboxEmpty>No countries match.</ComboboxEmpty>
+        <ComboboxEmpty>{t("common.country.noMatches")}</ComboboxEmpty>
         <ComboboxList>
           {(option: LocationOption) => (
             <ComboboxItem key={option.code} value={option}>
-              {option.label}
+              {getLabel(option)}
             </ComboboxItem>
           )}
         </ComboboxList>
@@ -82,17 +92,21 @@ export function LocationSelect({
   );
 }
 
-function groupLocationOptions(selected: LocationOption | null) {
+function groupLocationOptions(
+  selected: LocationOption | null,
+  popularLabel: string,
+  allCountriesLabel: string,
+) {
   const rest = LOCATION_OPTIONS.filter((option) => option !== selected);
   const groups: LocationGroup[] = [
     // The selected country needs no heading: it sits first with its check.
     { value: "", items: selected ? [selected] : [] },
     {
-      value: "Popular",
+      value: popularLabel,
       items: rest.filter((option) => POPULAR_LOCATION_CODES.has(option.code)),
     },
     {
-      value: "All countries",
+      value: allCountriesLabel,
       items: rest.filter((option) => !POPULAR_LOCATION_CODES.has(option.code)),
     },
   ];
@@ -104,16 +118,24 @@ export function LocationChipSelect({
   value,
   onChange,
 }: Pick<Props, "value" | "onChange">) {
+  const { t, getLabel, matches } = useLocationOptionMatcher();
   const selected =
     LOCATION_OPTIONS.find((option) => option.code === value) ?? null;
-  const groups = useMemo(() => groupLocationOptions(selected), [selected]);
-  const label = selected?.label ?? "Select country";
+  const popularLabel = t("common.country.popular");
+  const allCountriesLabel = t("common.country.all");
+  const groups = useMemo(
+    () => groupLocationOptions(selected, popularLabel, allCountriesLabel),
+    [selected, popularLabel, allCountriesLabel],
+  );
+  const label = selected
+    ? getLabel(selected)
+    : t("common.country.selectPlaceholder");
 
   return (
     <Combobox
       items={groups}
       value={selected}
-      itemToStringLabel={(option: LocationOption) => option.label}
+      itemToStringLabel={getLabel}
       autoHighlight
       filter={matches}
       onValueChange={(option: LocationOption | null) => {
@@ -121,7 +143,7 @@ export function LocationChipSelect({
       }}
     >
       <ComboboxTrigger
-        aria-label={`Country: ${label}`}
+        aria-label={t("common.country.chipAriaLabel", { country: label })}
         render={<Button variant="outline" className="font-normal" />}
       >
         <CountryFlag locationCode={value} />
@@ -130,14 +152,14 @@ export function LocationChipSelect({
       <ComboboxContent className="w-64">
         <ComboboxInput
           showTrigger={false}
-          placeholder="Search"
-          aria-label="Search countries"
+          placeholder={t("common.actions.search")}
+          aria-label={t("common.country.searchPlaceholder")}
         >
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
         </ComboboxInput>
-        <ComboboxEmpty>No countries match.</ComboboxEmpty>
+        <ComboboxEmpty>{t("common.country.noMatches")}</ComboboxEmpty>
         <ComboboxList>
           {(group: LocationGroup) => (
             <ComboboxGroup key={group.value} items={group.items}>
@@ -148,7 +170,7 @@ export function LocationChipSelect({
                 {(option: LocationOption) => (
                   <ComboboxItem key={option.code} value={option}>
                     <CountryFlag locationCode={option.code} />
-                    {option.label}
+                    {getLabel(option)}
                   </ComboboxItem>
                 )}
               </ComboboxCollection>

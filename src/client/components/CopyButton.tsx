@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
 import { useCopy } from "@/client/hooks/useCopy";
+import { useI18n } from "@/client/i18n";
 
 type ButtonProps = ComponentProps<typeof Button>;
 
@@ -12,7 +13,7 @@ type ButtonProps = ComponentProps<typeof Button>;
 export function CopyButton({
   value,
   successMessage,
-  label = "Copy",
+  label,
   onCopy,
   variant = "outline",
   size = "xs",
@@ -26,7 +27,9 @@ export function CopyButton({
   size?: ButtonProps["size"];
   className?: string;
 }) {
+  const { t } = useI18n();
   const { copied, copy } = useCopy();
+  const resolvedLabel = label ?? t("common.actions.copy");
   const iconOnly = size?.startsWith("icon") ?? false;
   const Icon = copied ? Check : Copy;
 
@@ -36,7 +39,7 @@ export function CopyButton({
       variant={variant}
       size={size}
       className={className}
-      aria-label={iconOnly ? label : undefined}
+      aria-label={iconOnly ? resolvedLabel : undefined}
       onClick={() => {
         void copy(value, successMessage).then((ok) => {
           if (ok) onCopy?.();
@@ -48,7 +51,7 @@ export function CopyButton({
         className={copied && variant !== "default" ? "text-success" : undefined}
         aria-hidden
       />
-      {iconOnly ? null : copied ? "Copied" : label}
+      {iconOnly ? null : copied ? t("common.actions.copied") : resolvedLabel}
     </Button>
   );
 }

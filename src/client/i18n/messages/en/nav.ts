@@ -31,4 +31,23 @@ export const navEn = {
   "nav.signOut": "Sign out",
   "nav.account": "Account",
   "nav.backToEveryApp": "Back to Every App",
+  "nav.mainNavigation": "Main navigation",
+  "nav.openAccountMenu": "Open account menu",
+  "nav.organization": "Organization",
+  "nav.toggleSidebar": "Toggle sidebar",
+  "nav.banner.seoSetupEveryApp":
+    "DataForSEO isn't set up on your Every App gateway yet. An owner or admin sets it with <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or <code>TREG_API_TOKEN</code> to use treg instead. Steps on the <link>help page</link>.",
+  "nav.banner.seoSetupDirect":
+    "Setup needed: add your DataForSEO API key to use OpenSEO features. See the quick steps on the <link>help page</link>.",
+  "nav.banner.seoVerifyFailed":
+    "We could not verify your DataForSEO setup. If features are not working, check the setup steps on the <link>help page</link>.",
+  "nav.banner.legacyDocker":
+    "A new OpenSEO Docker setup starts in seconds and supports accounts. This image keeps getting updates, and moving keeps your data. <link>How to move</link> · <dismiss>Dismiss</dismiss>",
+  "nav.seoSetupModal.titleEveryApp": "DataForSEO isn't set up yet",
+  "nav.seoSetupModal.titleDirect": "One quick setup step",
+  "nav.seoSetupModal.descriptionEveryApp":
+    "An owner or admin sets it on your Every App gateway with <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code>, or <code>TREG_API_TOKEN</code> to use treg instead.",
+  "nav.seoSetupModal.descriptionDirect":
+    "Add your DataForSEO API key to start using OpenSEO.",
+  "nav.seoSetupModal.openGuide": "Open setup guide",
 } as const;

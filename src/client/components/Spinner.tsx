@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Spinner as SpinnerIcon } from "@/client/components/ui/spinner";
+import { useI18n } from "@/client/i18n";
 
 /** A loading indicator with an optional visible label, e.g. "Checking…". */
 export function Spinner({
@@ -11,6 +12,7 @@ export function Spinner({
   label?: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <span
       className={cn(
@@ -20,7 +22,7 @@ export function Spinner({
     >
       {/* The icon is the status element, so it carries the label for screen readers. */}
       <SpinnerIcon
-        aria-label={label ?? "Loading"}
+        aria-label={label ?? t("common.status.loading")}
         className={size === "sm" ? "size-4" : "size-6"}
       />
       {label ? <span aria-hidden>{label}</span> : null}

@@ -6,6 +6,7 @@ import {
 } from "@/client/lib/error-messages";
 import { ErrorState } from "@/client/components/ErrorState";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
+import { useI18n } from "@/client/i18n";
 import { SkeletonCard } from "./SkeletonPresets";
 
 /**
@@ -36,6 +37,7 @@ export function QueryError({
   variant?: "inline" | "card" | "page";
   title?: string;
 }) {
+  useI18n();
   if (getErrorCode(error ?? cause) === "INSUFFICIENT_CREDITS") {
     return <InsufficientCreditsError variant={variant} title={title} />;
   }

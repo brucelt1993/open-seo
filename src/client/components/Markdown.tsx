@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useI18n } from "@/client/i18n";
 import { safeHttpUrl } from "@/shared/safe-url";
 
 type Props = {
@@ -130,9 +131,14 @@ export const MARKDOWN_COMPONENTS = {
   td: ({ children }: { children?: ReactNode }) => (
     <td className="px-2 py-1.5 align-top">{children}</td>
   ),
-  img: ({ src, alt }: ComponentPropsWithoutRef<"img">) => (
-    <SafeAnchor href={typeof src === "string" ? src : undefined}>
-      {alt || "image"}
-    </SafeAnchor>
-  ),
+  img: MarkdownImage,
 };
+
+function MarkdownImage({ src, alt }: ComponentPropsWithoutRef<"img">) {
+  const { t } = useI18n();
+  return (
+    <SafeAnchor href={typeof src === "string" ? src : undefined}>
+      {alt || t("common.markdown.imageAlt")}
+    </SafeAnchor>
+  );
+}

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { tSync } from "@/client/i18n";
 import {
   identifyAnalyticsUser,
   resetAnalyticsUser,
@@ -95,7 +96,7 @@ export async function updatePrivacyChoices(
   const result = await authClient.updateUser({
     analyticsOptedOut: !next.analytics,
   });
-  if (result.error) toast.error("We couldn't save your analytics setting.");
+  if (result.error) toast.error(tSync("common.errors.saveAnalyticsFailed"));
 }
 
 /** Starts and stops PostHog to match the current choices. */

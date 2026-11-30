@@ -26,7 +26,12 @@ import {
   SamChatListSkeleton,
   SamSidebarPanel,
 } from "@/client/features/sam/SamSidebarPanel";
+import {
+  LanguageCompactToggle,
+  LanguagePreferenceRadio,
+} from "@/client/components/LanguagePreferenceControl";
 import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
+import { useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import {
@@ -130,6 +135,7 @@ export function Sidebar({
   /** The session is confirmed, so the sidebar's own data can load. */
   ready: boolean;
 }) {
+  const { t } = useI18n();
   // Until a project is known, show the project nav as rows without links, so
   // the sidebar has its full shape from the first paint instead of growing
   // once projects load. The placeholder rows never render these links.
@@ -178,23 +184,23 @@ export function Sidebar({
           )
         ) : (
           <nav
-            aria-label="Main navigation"
+            aria-label={t("nav.mainNavigation")}
             aria-busy={navPlaceholder || undefined}
           >
             {navGroups.map((group) => (
-              <SidebarGroup key={group.label} className="py-1">
+              <SidebarGroup key={group.labelKey} className="py-1">
                 <SidebarGroupLabel className="h-7 uppercase tracking-wider">
-                  {group.label}
+                  {t(group.labelKey)}
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {group.items.map((item) => {
-                      const { icon, label, ...linkProps } = item;
+                      const { icon, labelKey, ...linkProps } = item;
                       return (
                         <SidebarNavLink
                           key={linkProps.to}
                           icon={icon}
-                          label={label}
+                          label={t(labelKey)}
                           linkProps={linkProps}
                           placeholder={navPlaceholder}
                         />
@@ -222,13 +228,14 @@ const everyApp = isEveryAppClientAuthMode();
  * keeps its height while the gateway's URL loads so the header doesn't jump.
  */
 function EveryAppLink() {
+  const { t } = useI18n();
   const accountQuery = useQuery(everyAppAccountQueryOptions());
   const gatewayUrl = accountQuery.data?.gatewayUrl;
   if (!accountQuery.isPending && !gatewayUrl) return null;
   return (
     <a
       href={gatewayUrl ?? undefined}
-      aria-label="Back to Every App"
+      aria-label={t("nav.backToEveryApp")}
       className={cn(
         "mb-1 inline-flex h-7 w-fit items-center gap-0.5 rounded-md pl-0.5 pr-2 text-sm text-sidebar-foreground/60 transition-colors hover:text-sidebar-foreground",
         accountQuery.isPending && "invisible",
@@ -240,7 +247,35 @@ function EveryAppLink() {
   );
 }
 
+function SettingsFooterRow() {
+  const { t } = useI18n();
+  const { setOpenMobile } = useSidebar();
+  return (
+    <SidebarMenuItem className="flex items-center gap-1">
+      <Link
+        to="/settings"
+        activeOptions={{ exact: false, includeSearch: false }}
+        onClick={() => setOpenMobile(false)}
+        className="min-w-0 flex-1"
+      >
+        {({ isActive }) => (
+          <SidebarMenuButton
+            render={<span />}
+            isActive={isActive}
+            className={navButtonClass}
+          >
+            <Settings className="size-4" />
+            <span>{t("nav.settings")}</span>
+          </SidebarMenuButton>
+        )}
+      </Link>
+      <LanguageCompactToggle className="h-8 shrink-0 px-2 text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground" />
+    </SidebarMenuItem>
+  );
+}
+
 function AccountFooter({ ready }: { ready: boolean }) {
+  const { t } = useI18n();
   const { data: session } = useSession();
   const { setOpenMobile } = useSidebar();
   const everyAppAccountQuery = useQuery({
@@ -280,15 +315,11 @@ function AccountFooter({ ready }: { ready: boolean }) {
       <SidebarMenu>
         <SidebarNavLink
           icon={CircleHelp}
-          label="Help & Community"
+          label={t("nav.helpCommunity")}
           linkProps={{ to: "/support" }}
         />
         {everyApp ? (
-          <SidebarNavLink
-            icon={Settings}
-            label="Settings"
-            linkProps={{ to: "/settings" }}
-          />
+          <SettingsFooterRow />
         ) : email ? (
           <SidebarMenuItem>
             <DropdownMenu>
@@ -296,7 +327,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
                 render={
                   <SidebarMenuButton
                     className={navButtonClass}
-                    aria-label="Open account menu"
+                    aria-label={t("nav.openAccountMenu")}
                   />
                 }
               >
@@ -311,7 +342,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
                     <DropdownMenuGroup>
                       <DropdownMenuLabel className="flex items-center gap-1.5">
                         <ArrowLeftRight className="size-3" />
-                        Organization
+                        {t("nav.organization")}
                       </DropdownMenuLabel>
                       {organizations.map((organization) => (
                         <DropdownMenuItem
@@ -342,7 +373,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
                   }
                 >
                   <Settings className="size-4" />
-                  Settings
+                  {t("nav.settings")}
                 </DropdownMenuItem>
                 {isHostedClientAuthMode() ? (
                   <DropdownMenuItem
@@ -354,13 +385,23 @@ function AccountFooter({ ready }: { ready: boolean }) {
                     }
                   >
                     <CreditCard className="size-4" />
-                    Billing
+                    {t("nav.billing")}
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>Theme</DropdownMenuLabel>
+                  <DropdownMenuLabel>
+                    {t("common.theme.label")}
+                  </DropdownMenuLabel>
                   <div className="px-1 pb-1">
                     <ThemePreferenceRadio />
+                  </div>
+                </DropdownMenuGroup>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>
+                    {t("common.language.label")}
+                  </DropdownMenuLabel>
+                  <div className="px-1 pb-1">
+                    <LanguagePreferenceRadio />
                   </div>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
@@ -369,17 +410,13 @@ function AccountFooter({ ready }: { ready: boolean }) {
                   onClick={() => signOutAndRedirect()}
                 >
                   <LogOut className="size-4" />
-                  Sign out
+                  {t("nav.signOut")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
         ) : ready ? (
-          <SidebarNavLink
-            icon={Settings}
-            label="Settings"
-            linkProps={{ to: "/settings" }}
-          />
+          <SettingsFooterRow />
         ) : (
           // The account row's slot while the session loads.
           <SidebarMenuItem>

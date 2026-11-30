@@ -9,6 +9,8 @@
     "src/standalone-server.ts",
     // Separately bundled MCP App, served as an inline HTML resource.
     "src/client/widgets/main.tsx",
+    // Vitest setup file referenced inside mode === "test" in vite.config.ts.
+    "src/client/i18n/testSetup.ts",
     // Every App manifest and Worker, read by the everyapp CLI and the
     // Cloudflare Vite plugin 2.x (AUTH_MODE=everyapp)
     "everyapp.config.ts",

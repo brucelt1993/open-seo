@@ -18,6 +18,8 @@ export const errorsEn = {
     "Your bank needs more time or a confirmation for this charge. Check your balance in a minute; if nothing arrived, buy your first top-up with the Buy credits button, then turn on auto-reload.",
   "errors.code.auditRenderingSelfhost":
     "JavaScript rendering is not configured on this deployment. Ask your administrator to enable a renderer.",
+  "errors.code.auditRenderingEveryApp":
+    "JavaScript rendering isn't set up on your Every App gateway yet. An owner or admin sets it with pnpm everyapp secret set CONTEXT_API_KEY.",
   "errors.code.forbidden": "You do not have access to this resource.",
   "errors.code.notFound": "The requested resource was not found.",
   "errors.code.auditCapacityReached":
@@ -47,4 +49,65 @@ export const errorsEn = {
   "errors.code.conflict": "This request conflicts with existing data.",
   "errors.dataforseo.helpHint":
     "Verify <code>DATAFORSEO_API_KEY</code> in the <link>DataForSEO setup guide</link>.",
+  "errors.auth.invalidEmailOrPassword": "Invalid email or password.",
+  "errors.auth.userAlreadyExists": "An account with this email already exists.",
+  "errors.auth.invalidToken": "Invalid or expired token.",
+  "errors.auth.tokenExpired": "This link or token has expired.",
+  "errors.auth.emailNotVerified": "Email not verified.",
+  "errors.auth.emailAlreadyVerified": "Email is already verified.",
+  "errors.auth.emailMismatch": "Email does not match your account.",
+  "errors.auth.invalidEmail": "Invalid email address.",
+  "errors.auth.invalidPassword": "Invalid password.",
+  "errors.auth.passwordTooShort": "Password is too short.",
+  "errors.auth.passwordTooLong": "Password is too long.",
+  "errors.auth.userNotFound": "User not found.",
+  "errors.auth.failedToCreateUser": "Failed to create user.",
+  "errors.auth.failedToCreateSession": "Failed to create session.",
+  "errors.auth.failedToUpdateUser": "Failed to update user.",
+  "errors.auth.sessionExpired": "Session expired. Please sign in again.",
+  "errors.auth.sessionNotFresh":
+    "Please sign in again to complete this action.",
+  "errors.auth.credentialAccountNotFound":
+    "Password login is not enabled for this account.",
+  "errors.auth.accountAlreadyLinked": "This account is already linked.",
+  "errors.auth.rateLimited": "Too many requests. Please wait and try again.",
+  "errors.auth.organizationAlreadyExists": "Organization already exists.",
+  "errors.auth.organizationSlugTaken": "Organization slug is already taken.",
+  "errors.auth.organizationNotFound": "Organization not found.",
+  "errors.auth.notOrganizationMember":
+    "You are not a member of this organization.",
+  "errors.auth.alreadyOrganizationMember":
+    "User is already a member of this organization.",
+  "errors.auth.alreadyInvited": "User is already invited to this organization.",
+  "errors.auth.invitationNotFound": "Invitation not found.",
+  "errors.auth.invitationExpired": "This invitation has expired.",
+  "errors.auth.notInvitationRecipient":
+    "This invitation belongs to a different email address.",
+  "errors.auth.invitationEmailVerificationRequired":
+    "Verify your email before handling this invitation.",
+  "errors.auth.notAllowedToInvite":
+    "You do not have permission to invite members to this organization.",
+  "errors.auth.notAllowedToRemoveMember":
+    "You do not have permission to remove this member.",
+  "errors.auth.notAllowedToCancelInvitation":
+    "You do not have permission to cancel this invitation.",
+  "errors.auth.notAllowedToUpdateOrganization":
+    "You do not have permission to update this organization.",
+  "errors.auth.notAllowedToDeleteOrganization":
+    "You do not have permission to delete this organization.",
+  "errors.auth.cannotLeaveWithoutOwner":
+    "Transfer ownership before leaving this organization.",
+  "errors.auth.memberNotFound": "Member not found.",
+  "errors.auth.invitationLimitReached": "Invitation limit reached.",
+  "errors.auth.membershipLimitReached":
+    "Organization membership limit reached.",
+  "errors.auth.invalidApiKey": "Invalid API key.",
+  "errors.auth.apiKeyNotFound": "API key not found.",
+  "errors.auth.apiKeyDisabled": "API key is disabled.",
+  "errors.auth.apiKeyExpired": "API key has expired.",
+  "errors.auth.apiKeyNameRequired": "API key name is required.",
+  "errors.auth.apiKeyNameInvalidLength": "API key name length is invalid.",
+  "errors.auth.failedToUpdateApiKey": "Failed to update API key.",
+  "errors.auth.insufficientApiKeyPermissions":
+    "You do not have permission to manage API keys.",
 } as const;

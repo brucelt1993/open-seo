@@ -19,7 +19,7 @@ import {
   useRankTrackingColumns,
 } from "./RankTrackingColumns";
 import { useSetKeywordPinned } from "./useSetKeywordPinned";
-import { exportRankTracking } from "./RankTrackingTableParts";
+import { exportRankTracking } from "./RankTrackingExport";
 import {
   KeywordTrendModal,
   type KeywordTrendTarget,

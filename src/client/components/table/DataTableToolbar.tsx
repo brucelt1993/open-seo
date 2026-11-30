@@ -1,5 +1,6 @@
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { useI18n } from "@/client/i18n";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
@@ -73,13 +74,19 @@ export function DataTableFilterToggle({
   activeCount: number;
   onToggle: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <Button variant="outline" size="sm" aria-expanded={open} onClick={onToggle}>
       <SlidersHorizontal data-icon="inline-start" />
-      Filters
+      {t("common.table.filters")}
       {activeCount > 0 ? (
-        <Badge size="sm" aria-label={`${activeCount} active`}>
-          {activeCount}
+        <Badge
+          size="sm"
+          aria-label={t("common.table.activeFilters", {
+            count: formatNumber(activeCount),
+          })}
+        >
+          {formatNumber(activeCount)}
         </Badge>
       ) : null}
     </Button>
@@ -95,13 +102,20 @@ export function DataTableFilterPanel({
   onReset: () => void;
   children: ReactNode;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <div className="space-y-3 border-b border-border bg-foreground/[0.02] px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">Refine results</p>
+          <p className="text-sm font-semibold">
+            {t("common.table.refineResults")}
+          </p>
           {activeCount > 0 ? (
-            <Badge size="sm">{activeCount} active</Badge>
+            <Badge size="sm">
+              {t("common.table.activeFilters", {
+                count: formatNumber(activeCount),
+              })}
+            </Badge>
           ) : null}
         </div>
         <Button
@@ -111,7 +125,7 @@ export function DataTableFilterPanel({
           disabled={activeCount === 0}
         >
           <RotateCcw data-icon="inline-start" />
-          Clear all
+          {t("common.table.clearAll")}
         </Button>
       </div>
       {children}
@@ -152,20 +166,21 @@ export function DataTableRangeFilter({
   min: ComponentProps<typeof Input>;
   max: ComponentProps<typeof Input>;
 }) {
+  const { t } = useI18n();
   return (
     <DataTableFilterGroup label={label}>
       <div className="grid grid-cols-2 gap-2">
         <Input
           type="number"
-          placeholder="Min"
-          aria-label={`${label} min`}
+          placeholder={t("common.table.min")}
+          aria-label={t("common.table.rangeMinAriaLabel", { label })}
           className="h-7"
           {...min}
         />
         <Input
           type="number"
-          placeholder="Max"
-          aria-label={`${label} max`}
+          placeholder={t("common.table.max")}
+          aria-label={t("common.table.rangeMaxAriaLabel", { label })}
           className="h-7"
           {...max}
         />

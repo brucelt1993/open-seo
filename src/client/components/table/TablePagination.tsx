@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+import { useI18n } from "@/client/i18n/core";
 import { Button } from "@/client/components/ui/button";
 import {
   Select,
@@ -53,6 +54,7 @@ export function TablePagination<TSize extends number>({
   onPageSizeChange,
   renderPageButton = PageButton,
 }: Props<TSize>) {
+  const { t, formatNumber } = useI18n();
   const totalPages =
     pageRange?.pageCount ??
     (totalCount != null ? Math.max(1, Math.ceil(totalCount / pageSize)) : null);
@@ -68,19 +70,36 @@ export function TablePagination<TSize extends number>({
     if (isOutOfRange && !isLoading) onPageChange(currentPage);
   }, [currentPage, isLoading, isOutOfRange, onPageChange]);
 
+  const rowsPerPageLabel = t("widgets.pagination.rowsPerPage");
+  const rangeText = formatRange({
+    page: currentPage,
+    pageSize,
+    totalCount,
+    pageRange,
+    t,
+    formatNumber,
+  });
+  const pageText =
+    totalPages != null
+      ? t("widgets.pagination.pageOf", {
+          page: formatNumber(currentPage),
+          totalPages: formatNumber(totalPages),
+        })
+      : t("widgets.pagination.page", {
+          page: formatNumber(currentPage),
+        });
+
   return (
     <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
-        <span className="whitespace-nowrap">
-          {formatRange(currentPage, pageSize, totalCount, pageRange)}
-        </span>
+        <span className="whitespace-nowrap">{rangeText}</span>
         {isLoading ? <Spinner className="size-3.5" /> : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {pageSizes && onPageSizeChange ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="whitespace-nowrap">Rows per page</span>
+            <span className="whitespace-nowrap">{rowsPerPageLabel}</span>
             <Select
               value={pageSize}
               onValueChange={(value) => {
@@ -91,7 +110,7 @@ export function TablePagination<TSize extends number>({
               <SelectTrigger
                 size="sm"
                 className="w-20"
-                aria-label="Rows per page"
+                aria-label={rowsPerPageLabel}
               >
                 <SelectValue />
               </SelectTrigger>
@@ -108,14 +127,13 @@ export function TablePagination<TSize extends number>({
 
         <div className="flex items-center gap-2">
           <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-            Page {currentPage.toLocaleString()}
-            {totalPages != null ? ` of ${totalPages.toLocaleString()}` : ""}
+            {pageText}
           </span>
           <div className="flex items-center gap-1">
             {renderPageButton({
               page: currentPage - 1,
               disabled: !canGoPrev || isLoading,
-              label: "Previous page",
+              label: t("widgets.pagination.previousPage"),
               children: <ChevronLeft />,
               onPageChange,
             })}
@@ -133,7 +151,7 @@ export function TablePagination<TSize extends number>({
               renderPageButton({
                 page: currentPage + 1,
                 disabled: !canGoNext || isLoading,
-                label: "Next page",
+                label: t("widgets.pagination.nextPage"),
                 children: <ChevronRight />,
                 onPageChange,
               })
@@ -165,18 +183,34 @@ function PageButton({
   );
 }
 
-function formatRange(
-  page: number,
-  pageSize: number,
-  totalCount: number | null,
-  pageRange: Props<number>["pageRange"],
-) {
+function formatRange({
+  page,
+  pageSize,
+  totalCount,
+  pageRange,
+  t,
+  formatNumber,
+}: {
+  page: number;
+  pageSize: number;
+  totalCount: number | null;
+  pageRange: Props<number>["pageRange"];
+  t: ReturnType<typeof useI18n>["t"];
+  formatNumber: ReturnType<typeof useI18n>["formatNumber"];
+}) {
   if (totalCount === 0) return "0";
   const start = pageRange?.start ?? (page - 1) * pageSize + 1;
   const pageEnd = pageRange?.end ?? start + pageSize - 1;
   if (totalCount == null) {
-    return `${start.toLocaleString()}–${pageEnd.toLocaleString()}`;
+    return t("widgets.pagination.rowsRange", {
+      start: formatNumber(start),
+      end: formatNumber(pageEnd),
+    });
   }
   const end = Math.min(totalCount, pageEnd);
-  return `${start.toLocaleString()}–${end.toLocaleString()} of ${totalCount.toLocaleString()}`;
+  return t("widgets.pagination.rowsRangeTotal", {
+    start: formatNumber(start),
+    end: formatNumber(end),
+    total: formatNumber(totalCount),
+  });
 }

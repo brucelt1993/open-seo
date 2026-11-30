@@ -1,5 +1,6 @@
 import { Download, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { RichText, useI18n } from "@/client/i18n";
 import { Button } from "@/client/components/ui/button";
 import {
   DropdownMenu,
@@ -10,7 +11,7 @@ import {
 
 export function TableBulkActionBar({
   selectedCount,
-  selectedLabel = "selected",
+  selectedLabel,
   actions,
   onClear,
 }: {
@@ -19,27 +20,48 @@ export function TableBulkActionBar({
   actions: ReactNode;
   onClear: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   if (selectedCount === 0) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-4">
       <div
         role="toolbar"
-        aria-label="Bulk actions"
+        aria-label={t("common.table.bulkActions")}
         className="pointer-events-auto flex items-stretch rounded-xl border border-border bg-popover/90 text-popover-foreground shadow-2xl backdrop-blur"
       >
         <div className="flex items-center gap-2 border-r border-border py-2 pr-3 pl-2 text-sm">
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label="Clear selection"
+            aria-label={t("common.table.clearSelection")}
             className="text-muted-foreground"
             onClick={onClear}
           >
             <X />
           </Button>
-          <span className="font-medium tabular-nums">{selectedCount}</span>
-          <span className="text-muted-foreground">{selectedLabel}</span>
+          {selectedLabel ? (
+            <>
+              <span className="font-medium tabular-nums">
+                {formatNumber(selectedCount)}
+              </span>
+              <span className="text-muted-foreground">{selectedLabel}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">
+              <RichText
+                id="common.table.selectedCount"
+                values={{ count: formatNumber(selectedCount) }}
+                components={{
+                  count: (children) => (
+                    <span className="font-medium text-foreground tabular-nums">
+                      {children}
+                    </span>
+                  ),
+                }}
+              />
+            </span>
+          )}
         </div>
         {actions}
       </div>
@@ -90,13 +112,14 @@ export function TableBulkExportMenu({
   }>;
   busy?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="sm" pending={busy} />}
       >
         {busy ? null : <Download data-icon="inline-start" />}
-        Export
+        {t("common.actions.export")}
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end" className="w-52">
         {actions.map((action, index) => (

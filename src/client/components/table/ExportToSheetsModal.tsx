@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { Check, ExternalLink } from "lucide-react";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
@@ -17,6 +18,7 @@ import {
 } from "@/client/lib/exportToSheets";
 
 export function ExportToSheetsModal() {
+  const { t, formatNumber } = useI18n();
   const state = useExportToSheetsModalState();
   // Close any stale modal when the user navigates away mid-flow. Deps must
   // be `[pathname]` only — adding `isOpen` would close the modal the instant
@@ -48,15 +50,22 @@ export function ExportToSheetsModal() {
             <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
               <Check className="size-4" />
             </span>
-            Copied {rowCount} row{rowCount === 1 ? "" : "s"} to your clipboard
+            {t(
+              pluralKey(
+                rowCount,
+                "common.sheetsModal.copiedOne",
+                "common.sheetsModal.copiedOther",
+              ),
+              { count: formatNumber(rowCount) },
+            )}
           </DialogTitle>
           <DialogDescription>
-            Open a new Google Sheet and paste to fill it.
+            {t("common.sheetsModal.description")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button onClick={handleOpenSheet}>
-            Open new Google Sheet
+            {t("common.sheetsModal.openSheet")}
             <ExternalLink data-icon="inline-end" />
           </Button>
         </DialogFooter>

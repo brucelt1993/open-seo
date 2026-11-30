@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Settings, User } from "lucide-react";
+import { LanguagePreferenceDropdownItems } from "@/client/components/LanguagePreferenceControl";
 import { ThemePreferenceDropdownItems } from "@/client/components/ThemePreferenceMenuItems";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -42,6 +43,8 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <ThemePreferenceDropdownItems />
+          <DropdownMenuSeparator />
+          <LanguagePreferenceDropdownItems />
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"

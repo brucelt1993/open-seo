@@ -1,8 +1,10 @@
 import { useEffect, type ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
+import { RichText, useI18n } from "@/client/i18n";
 import {
   getErrorCode,
   getStandardErrorMessage,
+  getUnexpectedErrorMessage,
 } from "@/client/lib/error-messages";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
@@ -38,15 +40,13 @@ export function AuthErrorCard({
   onRetry: () => void;
   fallback: ReactNode;
 }) {
+  useI18n();
   const errorCode = getErrorCode(error);
   if (errorCode !== "AUTH_CONFIG_MISSING" && errorCode !== "UNAUTHENTICATED") {
     return fallback;
   }
 
-  const message = getStandardErrorMessage(
-    error,
-    "Something went wrong. Please try again.",
-  );
+  const message = getStandardErrorMessage(error, getUnexpectedErrorMessage());
   return (
     <div className="flex h-full min-w-0 flex-1 items-center justify-center p-4">
       {errorCode === "AUTH_CONFIG_MISSING" ? (
@@ -58,17 +58,31 @@ export function AuthErrorCard({
   );
 }
 
+const AUTH_MODE_HINT_KEYS: Partial<
+  Record<
+    ReturnType<typeof getClientAuthMode>,
+    | "common.authError.hostedSetupHint"
+    | "common.authError.everyAppSetupHint"
+    | "common.authError.cloudflareSetupHint"
+  >
+> = {
+  hosted: "common.authError.hostedSetupHint",
+  everyapp: "common.authError.everyAppSetupHint",
+  cloudflare_access: "common.authError.cloudflareSetupHint",
+};
+
 function AuthConfigErrorCard({ message, onRetry }: CardProps) {
+  const { t } = useI18n();
   // The hint names the settings of the mode the server actually runs; the
   // alert above already carries the server's exact message.
-  const clientAuthMode = getClientAuthMode();
+  const hintKey = AUTH_MODE_HINT_KEYS[getClientAuthMode()] ?? null;
 
   return (
     <Card className="w-full max-w-2xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ShieldAlert className="size-5 text-destructive" />
-          Authentication setup required
+          {t("common.authError.setupRequiredTitle")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -76,34 +90,20 @@ function AuthConfigErrorCard({ message, onRetry }: CardProps) {
           <AlertDescription>{message}</AlertDescription>
         </Alert>
 
-        {clientAuthMode === "hosted" ? (
+        {hintKey ? (
           <p className="text-muted-foreground">
-            Hosted mode requires{" "}
-            <code className="mx-1">BETTER_AUTH_SECRET</code>
-            (32+ characters), <code className="mx-1">BETTER_AUTH_URL</code>, and
-            Google OAuth credentials on the deployment.
-          </p>
-        ) : null}
-        {clientAuthMode === "everyapp" ? (
-          <p className="text-muted-foreground">
-            OpenSEO runs behind an Every App gateway, which signs people in.
-            Install it with <code className="mx-1">pnpm everyapp install</code>{" "}
-            so it gets the gateway&apos;s identity keys, and open it through the
-            gateway.
-          </p>
-        ) : null}
-        {clientAuthMode === "cloudflare_access" ? (
-          <p className="text-muted-foreground">
-            Cloudflare Access mode requires
-            <code className="mx-1">TEAM_DOMAIN</code> (a full https URL) and
-            <code className="mx-1">POLICY_AUD</code> set on the deployment, with
-            an Access application protecting this hostname.
+            <RichText
+              id={hintKey}
+              components={{
+                code: (children) => <code className="mx-1">{children}</code>,
+              }}
+            />
           </p>
         ) : null}
       </CardContent>
       <CardFooter className="justify-end gap-2">
         <Button variant="ghost" onClick={onRetry}>
-          Try Again
+          {t("common.actions.retry")}
         </Button>
         <Button
           nativeButton={false}
@@ -115,7 +115,7 @@ function AuthConfigErrorCard({ message, onRetry }: CardProps) {
             />
           }
         >
-          Open Setup Guide
+          {t("common.authError.openSetupGuide")}
         </Button>
       </CardFooter>
     </Card>
@@ -123,6 +123,7 @@ function AuthConfigErrorCard({ message, onRetry }: CardProps) {
 }
 
 function UnauthenticatedErrorCard({ message, onRetry }: CardProps) {
+  const { t } = useI18n();
   // A sign-in page exists wherever Better Auth accounts do.
   const hasSignIn = usesBetterAuthClient();
   const signInHref =
@@ -145,17 +146,14 @@ function UnauthenticatedErrorCard({ message, onRetry }: CardProps) {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle>Authentication required</CardTitle>
+        <CardTitle>{t("common.authError.authRequiredTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-muted-foreground">
         <p>{message}</p>
-        <p>
-          This deployment uses external authentication. Refresh your access
-          session, then try again.
-        </p>
+        <p>{t("common.authError.externalAuthHint")}</p>
       </CardContent>
       <CardFooter className="justify-end">
-        <Button onClick={onRetry}>Try Again</Button>
+        <Button onClick={onRetry}>{t("common.actions.retry")}</Button>
       </CardFooter>
     </Card>
   );

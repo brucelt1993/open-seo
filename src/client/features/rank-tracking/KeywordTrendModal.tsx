@@ -35,7 +35,8 @@ import type { RankKeywordHistoryPoint } from "@/serverFunctions/rank-tracking";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { googleSerpUrl } from "@/shared/google-serp-url";
-import { csvChange, DeviceRankCell } from "./RankTrackingTableParts";
+import { csvChange } from "./RankTrackingExport";
+import { DeviceRankCell } from "./RankTrackingTableParts";
 import {
   RankTrendChart,
   TrendEmptyState,

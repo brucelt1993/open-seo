@@ -6,19 +6,19 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/client/components/ui/combobox";
+import { type AppLocale, useI18n } from "@/client/i18n";
 import { LOCATION_OPTIONS } from "@/shared/keyword-locations";
 
 type LocationOption = (typeof LOCATION_OPTIONS)[number];
 
-// Matches the start of the name or of any word in it, so "uni" finds United
-// States, not Tunisia, and "united states" still finds United States.
-function matchesCountry(option: LocationOption, query: string) {
-  const needle = query.trim().toLowerCase();
-  const label = option.label.toLowerCase();
-  return (
-    label.startsWith(needle) ||
-    label.split(/[\s-]+/).some((word) => word.startsWith(needle)) ||
-    option.shortLabel.toLowerCase().startsWith(needle)
+export function getCountryOptionLabel(
+  option: Pick<LocationOption, "label" | "shortLabel">,
+  locale: AppLocale,
+  formatCountryName: (countryCode: string) => string,
+): string {
+  if (locale === "en") return option.label;
+  return formatCountryName(
+    option.shortLabel === "UK" ? "GB" : option.shortLabel,
   );
 }
 
@@ -35,13 +35,35 @@ export function CountryCombobox({
   /** Defaults to the full country list. */
   options?: readonly LocationOption[];
 }) {
+  const { locale, t, formatCountryName } = useI18n();
+  const getLabel = (option: LocationOption) =>
+    getCountryOptionLabel(option, locale, formatCountryName);
+
+  // Matches the start of the English name/words (so "uni" finds United States,
+  // not Tunisia) and also matches localized names when viewing Chinese.
+  const matchesCountry = (option: LocationOption, query: string) => {
+    const needle = query.trim().toLowerCase();
+    const label = option.label.toLowerCase();
+    if (
+      label.startsWith(needle) ||
+      label.split(/[\s-]+/).some((word) => word.startsWith(needle)) ||
+      option.shortLabel.toLowerCase().startsWith(needle)
+    ) {
+      return true;
+    }
+    if (locale !== "en") {
+      return getLabel(option).toLowerCase().includes(needle);
+    }
+    return false;
+  };
+
   const country = options.find((option) => option.code === value) ?? null;
 
   return (
     <Combobox
       items={options}
       value={country}
-      itemToStringLabel={(option) => option.label}
+      itemToStringLabel={getLabel}
       autoHighlight
       filter={matchesCountry}
       onValueChange={(option) => {
@@ -51,14 +73,14 @@ export function CountryCombobox({
       <ComboboxInput
         id={id}
         className="w-full"
-        placeholder="Search countries"
+        placeholder={t("common.country.searchPlaceholder")}
       />
       <ComboboxContent>
-        <ComboboxEmpty>No countries match.</ComboboxEmpty>
+        <ComboboxEmpty>{t("common.country.noMatches")}</ComboboxEmpty>
         <ComboboxList>
           {(option: LocationOption) => (
             <ComboboxItem key={option.code} value={option}>
-              {option.label}
+              {getLabel(option)}
             </ComboboxItem>
           )}
         </ComboboxList>

@@ -20,6 +20,7 @@ import {
 } from "react";
 import { cn } from "cn";
 import { EmptyState } from "@/client/components/EmptyState";
+import { useI18n } from "@/client/i18n/core";
 import { Button } from "@/client/components/ui/button";
 import { Checkbox } from "@/client/components/ui/checkbox";
 import { Skeleton } from "@/client/components/ui/skeleton";
@@ -78,33 +79,42 @@ export function useSelectionAnchor(): MutableRefObject<SelectionAnchor | null> {
 export function makeSelectionColumn<TData>(
   anchorRef: MutableRefObject<SelectionAnchor | null>,
   /** Names each row checkbox for screen readers. */
-  rowLabel: (row: Row<TData>) => string = () => "Select row",
+  rowLabel?: (row: Row<TData>) => string,
 ): ColumnDef<TData> {
   return {
     id: "select",
     size: 32,
     enableSorting: false,
-    header: ({ table }) => (
-      <Checkbox
-        checked={table.getIsAllRowsSelected()}
-        // Some-selected also counts rows that can't be selected.
-        indeterminate={
-          table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()
-        }
-        disabled={!table.getRowModel().rows.some((row) => row.getCanSelect())}
-        onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}
-        aria-label="Select all rows"
-      />
-    ),
+    header: ({ table }) => <SelectAllHeaderCheckbox table={table} />,
     cell: ({ row, table }) => (
       <SelectionCheckbox
         row={row}
         table={table}
         anchorRef={anchorRef}
-        label={rowLabel(row)}
+        label={rowLabel?.(row)}
       />
     ),
   };
+}
+
+function SelectAllHeaderCheckbox<TData>({
+  table,
+}: {
+  table: TanStackTable<TData>;
+}) {
+  const { t } = useI18n();
+  return (
+    <Checkbox
+      checked={table.getIsAllRowsSelected()}
+      // Some-selected also counts rows that can't be selected.
+      indeterminate={
+        table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()
+      }
+      disabled={!table.getRowModel().rows.some((row) => row.getCanSelect())}
+      onCheckedChange={(checked) => table.toggleAllRowsSelected(checked)}
+      aria-label={t("widgets.table.selectAllRows")}
+    />
+  );
 }
 
 function SelectionCheckbox<TData>({
@@ -116,13 +126,14 @@ function SelectionCheckbox<TData>({
   row: Row<TData>;
   table: TanStackTable<TData>;
   anchorRef: MutableRefObject<SelectionAnchor | null>;
-  label: string;
+  label?: string;
 }) {
+  const { t } = useI18n();
   return (
     <Checkbox
       checked={row.getIsSelected()}
       disabled={!row.getCanSelect()}
-      aria-label={label}
+      aria-label={label ?? t("widgets.table.selectRow")}
       // The checkbox is a span, so a shift+click would also select page text.
       onMouseDown={(event) => {
         if (event.shiftKey) event.preventDefault();
@@ -204,6 +215,7 @@ export function DataTable<TData>({
   /** Details shown in a full-width row under an expanded row. */
   renderExpandedRow?: (row: Row<TData>) => ReactNode;
 }) {
+  const { t } = useI18n();
   const columns = table.getVisibleLeafColumns();
   const rows = table.getRowModel().rows;
 
@@ -263,8 +275,8 @@ export function DataTable<TData>({
                     <EmptyState
                       kind="filtered"
                       variant="plain"
-                      title="No rows match these filters"
-                      description="Change or clear the filters to see more rows."
+                      title={t("widgets.table.noFilteredRowsTitle")}
+                      description={t("widgets.table.noFilteredRowsDescription")}
                       action={
                         onClearFilters ? (
                           <Button
@@ -272,7 +284,7 @@ export function DataTable<TData>({
                             size="sm"
                             onClick={onClearFilters}
                           >
-                            Clear filters
+                            {t("widgets.table.clearFilters")}
                           </Button>
                         ) : undefined
                       }

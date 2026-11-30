@@ -33,4 +33,23 @@ export const navZhCn = {
   "nav.signOut": "退出登录",
   "nav.account": "账户",
   "nav.backToEveryApp": "返回 Every App",
+  "nav.mainNavigation": "主导航",
+  "nav.openAccountMenu": "打开账户菜单",
+  "nav.organization": "组织",
+  "nav.toggleSidebar": "切换侧边栏",
+  "nav.banner.seoSetupEveryApp":
+    "你的 Every App 网关尚未配置 DataForSEO。所有者或管理员可运行 <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code> 进行设置，或设置 <code>TREG_API_TOKEN</code> 改用 treg。步骤详见<link>帮助页面</link>。",
+  "nav.banner.seoSetupDirect":
+    "需要完成配置：请添加你的 DataForSEO API Key 以使用 OpenSEO 功能。快速步骤详见<link>帮助页面</link>。",
+  "nav.banner.seoVerifyFailed":
+    "无法验证你的 DataForSEO 配置。如果功能无法正常使用，请在<link>帮助页面</link>查看配置步骤。",
+  "nav.banner.legacyDocker":
+    "新版 OpenSEO Docker 部署可在数秒内启动并支持账户体系。当前镜像仍会持续更新，迁移时也会保留你的数据。<link>迁移指南</link> · <dismiss>暂不提示</dismiss>",
+  "nav.seoSetupModal.titleEveryApp": "尚未配置 DataForSEO",
+  "nav.seoSetupModal.titleDirect": "还差一步快速配置",
+  "nav.seoSetupModal.descriptionEveryApp":
+    "所有者或管理员可在你的 Every App 网关上运行 <code>pnpm everyapp secret set DATAFORSEO_API_KEY</code> 进行设置，或设置 <code>TREG_API_TOKEN</code> 改用 treg。",
+  "nav.seoSetupModal.descriptionDirect":
+    "添加你的 DataForSEO API Key 以开始使用 OpenSEO。",
+  "nav.seoSetupModal.openGuide": "打开配置指南",
 } satisfies Record<keyof typeof navEn, string>;

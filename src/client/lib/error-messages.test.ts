@@ -1,7 +1,35 @@
-import { describe, expect, it } from "vitest";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { registerMessages, setLocale } from "@/client/i18n";
+import { enMessages } from "@/client/i18n/messages/en";
+import { zhCnMessages } from "@/client/i18n/messages/zh-CN";
+import {
+  getAuthErrorMessage,
+  getStandardErrorMessage,
+  getUnexpectedErrorMessage,
+} from "@/client/lib/error-messages";
 
 describe("getStandardErrorMessage", () => {
+  beforeEach(async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("navigator", { languages: ["en-US"], language: "en-US" });
+    vi.stubGlobal("document", { documentElement: { lang: "en" } });
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+        removeItem: (key: string) => void store.delete(key),
+      },
+    });
+    registerMessages("en", enMessages);
+    registerMessages("zh-CN", zhCnMessages);
+    await setLocale("en");
+  });
+
+  afterEach(async () => {
+    await setLocale("en");
+    vi.unstubAllGlobals();
+  });
+
   it("maps known error codes to standard copy", () => {
     expect(getStandardErrorMessage(new Error("PAYMENT_REQUIRED"))).toBe(
       "An active hosted subscription is required before you can use OpenSEO.",
@@ -12,5 +40,31 @@ describe("getStandardErrorMessage", () => {
     expect(
       getStandardErrorMessage(new Error("Something failed: try again")),
     ).toBe("Something failed: try again");
+  });
+
+  it("switches standard, unexpected, and Better Auth error messages dynamically between locales", async () => {
+    await setLocale("zh-CN");
+
+    expect(getStandardErrorMessage(new Error("PAYMENT_REQUIRED"))).toBe(
+      zhCnMessages["errors.code.paymentRequired"],
+    );
+    expect(getUnexpectedErrorMessage()).toBe(
+      zhCnMessages["errors.unexpected.selfhost"],
+    );
+    expect(
+      getAuthErrorMessage(
+        { code: "ORGANIZATION_ALREADY_EXISTS" },
+        "Fallback message",
+      ),
+    ).toBe(zhCnMessages["errors.auth.organizationAlreadyExists"]);
+    expect(
+      getAuthErrorMessage({ code: "INVALID_API_KEY" }, "Fallback message"),
+    ).toBe(zhCnMessages["errors.auth.invalidApiKey"]);
+    expect(
+      getAuthErrorMessage({ code: "RATE_LIMITED" }, "Fallback message"),
+    ).toBe(zhCnMessages["errors.auth.rateLimited"]);
+    expect(
+      getAuthErrorMessage({ code: "KEY_NOT_FOUND" }, "Fallback message"),
+    ).toBe(zhCnMessages["errors.auth.apiKeyNotFound"]);
   });
 });

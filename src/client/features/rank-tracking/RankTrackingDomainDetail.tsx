@@ -25,7 +25,7 @@ import {
   RankTrackingHistoryMatrix,
 } from "./RankTrackingHistoryMatrix";
 import { RankTrackingTableToolbar } from "./RankTrackingTableToolbar";
-import { exportRankTracking } from "./RankTrackingTableParts";
+import { exportRankTracking } from "./RankTrackingExport";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import {
   isScheduledRankTrackingInterval,

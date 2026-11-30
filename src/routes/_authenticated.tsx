@@ -50,7 +50,7 @@ function AuthenticatedShellLayout() {
   }
 
   return (
-    <AuthPageShell>
+    <AuthPageShell showLanguageSwitcher={isOAuthConsent}>
       <Outlet />
     </AuthPageShell>
   );

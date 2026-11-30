@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { z } from "zod";
+import { LanguageCompactToggle } from "@/client/components/LanguagePreferenceControl";
 import { Button } from "@/client/components/ui/button";
 import {
   getCurrentAuthRedirect,
@@ -245,13 +246,24 @@ export function AuthPageCard({
   );
 }
 
-export function AuthPageShell({ children }: { children: React.ReactNode }) {
+export function AuthPageShell({
+  children,
+  showLanguageSwitcher = true,
+}: {
+  children: React.ReactNode;
+  showLanguageSwitcher?: boolean;
+}) {
   return (
     // `h-[100dvh]` + `overflow-y-auto` makes this a scroll container, and the
     // auto-margin child centers when it fits but stays fully reachable (top and
     // bottom) when it's taller than the viewport. Plain `justify-center` clips
     // the overflow with no way to scroll to it.
-    <div className="flex h-[100dvh] flex-col items-center overflow-y-auto bg-background p-4">
+    <div className="relative flex h-[100dvh] flex-col items-center overflow-y-auto bg-background p-4">
+      {showLanguageSwitcher ? (
+        <div className="absolute top-4 right-4 z-10">
+          <LanguageCompactToggle />
+        </div>
+      ) : null}
       <div className="m-auto flex w-full flex-col items-center">{children}</div>
     </div>
   );
