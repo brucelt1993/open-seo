@@ -15,7 +15,7 @@ import {
   PINNED_COLUMN_ID,
   useRankTrackingColumns,
 } from "@/client/features/rank-tracking/RankTrackingColumns";
-import { formatRelativeTime } from "@/client/lib/relative-time";
+import { useI18n } from "@/client/i18n/core";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { WidgetTool, type RankTrackerData } from "@/shared/mcp-contracts";
 import type { WidgetHost } from "./host";
@@ -40,6 +40,7 @@ export function RankTrackerWidget({
   host: WidgetHost;
   data: RankTrackerData;
 }) {
+  const { t } = useI18n();
   // The first call lists the project's trackers; keep the list to switch
   // between them once one is open.
   const [configs] = useState(data.configs ?? []);
@@ -65,7 +66,9 @@ export function RankTrackerWidget({
     return first ? (
       <Skeleton className="h-24" />
     ) : (
-      <p className="text-sm text-muted-foreground">No rank trackers yet.</p>
+      <p className="text-sm text-muted-foreground">
+        {t("widgets.rankTracker.empty")}
+      </p>
     );
   }
   return (
@@ -93,6 +96,7 @@ function TrackerTable({
   configs: Config[];
   onOpen: (trackerId: string) => void;
 }) {
+  const { t, formatNumber, formatRelativeTime } = useI18n();
   const [device, setDevice] = useState<Device>(
     config.devices === "mobile" ? "mobile" : "desktop",
   );
@@ -136,10 +140,16 @@ function TrackerTable({
   return (
     <section className="space-y-3">
       <div>
-        <h1 className="text-2xl font-semibold">Rank Tracking</h1>
+        <h1 className="text-2xl font-semibold">
+          {t("widgets.rankTracker.title")}
+        </h1>
         <p className="break-all text-sm text-muted-foreground">
           {configLabel(config)}
-          {checkedAt ? ` · Checked ${formatRelativeTime(checkedAt)}` : ""}
+          {checkedAt
+            ? ` · ${t("widgets.rankTracker.checked", {
+                time: formatRelativeTime(checkedAt),
+              })}`
+            : ""}
         </p>
       </div>
       {(configs.length > 1 || config.devices === "both") && (
@@ -154,7 +164,7 @@ function TrackerTable({
               onValueChange={(value) => value && onOpen(value)}
             >
               <SelectTrigger
-                aria-label="Rank tracker"
+                aria-label={t("widgets.rankTracker.selectLabel")}
                 className="w-72 max-w-full bg-card"
                 disabled={host.busy}
               >
@@ -177,8 +187,12 @@ function TrackerTable({
               }
             >
               <TabsList>
-                <TabsTrigger value="desktop">Desktop</TabsTrigger>
-                <TabsTrigger value="mobile">Mobile</TabsTrigger>
+                <TabsTrigger value="desktop">
+                  {t("widgets.rankTracker.desktop")}
+                </TabsTrigger>
+                <TabsTrigger value="mobile">
+                  {t("widgets.rankTracker.mobile")}
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           )}
@@ -187,12 +201,15 @@ function TrackerTable({
       <DataTable
         table={table}
         isRefreshing={host.busy}
-        empty={{ title: "No keywords yet" }}
+        empty={{ title: t("widgets.rankTracker.noKeywords") }}
         footer={
           results.rows.length > 0 ? (
             <>
               <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-                {results.rows.length} of {results.totalCount} keywords
+                {t("widgets.rankTracker.countSummary", {
+                  shown: formatNumber(results.rows.length),
+                  total: formatNumber(results.totalCount),
+                })}
               </p>
               {results.rows.length > PAGE_SIZE ? (
                 <TablePagination

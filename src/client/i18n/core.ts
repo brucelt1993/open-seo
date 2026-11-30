@@ -45,16 +45,15 @@ function isAppLocale(value: unknown): value is AppLocale {
   return value === "en" || value === "zh-CN";
 }
 
+function readNavigatorLanguages(): readonly string[] {
+  if (typeof navigator === "undefined") return [];
+  const list: readonly string[] | undefined = navigator.languages;
+  if (list && list.length > 0) return list;
+  return navigator.language ? [navigator.language] : [];
+}
+
 export function resolveBrowserLocale(languages?: readonly string[]): AppLocale {
-  const candidates =
-    languages ??
-    (typeof navigator !== "undefined"
-      ? navigator.languages.length > 0
-        ? navigator.languages
-        : navigator.language
-          ? [navigator.language]
-          : []
-      : []);
+  const candidates = languages ?? readNavigatorLanguages();
 
   for (const rawTag of candidates) {
     const tag = rawTag.trim();

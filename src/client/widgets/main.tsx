@@ -4,6 +4,7 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Skeleton } from "@/client/components/ui/skeleton";
+import { useI18n } from "@/client/i18n/core";
 import { safeHttpUrl } from "@/shared/safe-url";
 import {
   EMBED_PAGE_ELEMENT_ID,
@@ -25,6 +26,7 @@ import { useMcpHost } from "./useMcpHost";
 import { RankTrackerWidget } from "./RankTrackerWidget";
 import { SearchConsoleWidget } from "./SearchConsoleWidget";
 import { SerpWidget } from "./SerpWidget";
+import { initWidgetI18n } from "./widgetI18n";
 // oxlint-disable-next-line import/no-unassigned-import -- Vite emits the widget's app stylesheet.
 import "@/client/styles/app.css";
 // oxlint-disable-next-line import/no-unassigned-import -- Widget document overrides follow the app stylesheet.
@@ -32,6 +34,7 @@ import "./widgets.css";
 
 /** One widget, drawn from its host's latest snapshot, whichever host it is. */
 function WidgetBody({ host }: { host: WidgetHost }) {
+  const { t } = useI18n();
   const snapshot = host.snapshot;
   const tool = snapshot?.context.tool;
   const search =
@@ -56,7 +59,7 @@ function WidgetBody({ host }: { host: WidgetHost }) {
       {!snapshot && !host.error ? (
         <div role="status" aria-busy="true" className="space-y-3">
           <span className="text-sm text-muted-foreground">
-            Loading OpenSEO results…
+            {t("widgets.loading")}
           </span>
           <Skeleton className="h-10" />
           <Skeleton className="h-24" />
@@ -70,8 +73,8 @@ function WidgetBody({ host }: { host: WidgetHost }) {
       ) : snapshot ? (
         <p role="alert">
           {host.conversation
-            ? "Could not read these results. Ask your assistant to run the OpenSEO tool again."
-            : "Could not read these results. Refresh to try again."}
+            ? t("widgets.error.withConversation")
+            : t("widgets.error.withoutConversation")}
         </p>
       ) : null}
       {host.notice && (
@@ -85,6 +88,7 @@ function WidgetBody({ host }: { host: WidgetHost }) {
 
 /** Inside an MCP client's conversation. */
 function McpWidget() {
+  const { t } = useI18n();
   const host = useMcpHost();
   const meta = mcpMetaOutputSchema.safeParse(host.snapshot?.data.meta);
   const appUrl = safeHttpUrl(meta.success ? meta.data.url : undefined);
@@ -98,7 +102,7 @@ function McpWidget() {
             disabled={!host.isConnected || host.busy}
             onClick={() => host.open(appUrl)}
           >
-            Open in OpenSEO
+            {t("widgets.openInOpenSeo")}
             <ExternalLink />
           </Button>
         )}
@@ -125,13 +129,14 @@ function EmbeddedWidget({
 
 /** An embed link's page, framed by another dashboard. */
 function EmbedWidgets({ page }: { page: EmbedPage }) {
+  const { t } = useI18n();
   return (
     <main className="space-y-8 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <span className="font-medium">OpenSEO</span>
         <Button variant="ghost" onClick={() => window.location.reload()}>
           <RefreshCw />
-          Refresh
+          {t("widgets.refresh")}
         </Button>
       </header>
       {page.widgets.map((widget) => (
@@ -140,6 +145,8 @@ function EmbedWidgets({ page }: { page: EmbedPage }) {
     </main>
   );
 }
+
+initWidgetI18n();
 
 const embed = document.getElementById(EMBED_PAGE_ELEMENT_ID)?.textContent;
 

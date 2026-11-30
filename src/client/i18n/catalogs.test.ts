@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type * as React from "react";
 import { sortBy } from "remeda";
@@ -79,21 +79,53 @@ describe("client i18n catalogs", () => {
     }
   });
 
-  it("keeps widget-shared table modules isolated to @/client/i18n/core and widgets.* keys", () => {
-    const widgetSharedFiles = [
+  it("keeps widget and widget-shared modules isolated to @/client/i18n/core and widgets.* keys", () => {
+    const widgetDirFiles = readdirSync(
+      resolve(process.cwd(), "src/client/widgets"),
+    )
+      .filter(
+        (name) =>
+          (name.endsWith(".ts") || name.endsWith(".tsx")) &&
+          !name.endsWith(".test.ts"),
+      )
+      .map((name) => `src/client/widgets/${name}`);
+
+    const widgetIsolatedFiles = [
       "src/client/components/table/DataTable.tsx",
       "src/client/components/table/TablePagination.tsx",
       "src/client/components/table/SortableHeader.tsx",
+      "src/client/features/rank-tracking/RankTrackingColumns.tsx",
       "src/client/features/rank-tracking/RankTrackingTableParts.tsx",
       "src/client/lib/relative-time.ts",
+      ...widgetDirFiles,
     ];
-    for (const relPath of widgetSharedFiles) {
+
+    for (const relPath of widgetIsolatedFiles) {
       const source = readFileSync(resolve(process.cwd(), relPath), "utf8");
       expect(source, relPath).not.toMatch(/from ["']@\/client\/i18n["']/);
       expect(source, relPath).not.toMatch(/from ["']@\/client\/i18n\/app["']/);
-      expect(source, relPath).not.toMatch(/client\/i18n\/messages\//);
-      for (const match of source.matchAll(/\bt\(\s*["']([^"']+)["']/g)) {
+      expect(source, relPath).not.toMatch(/\bimport\s*\(/);
+      if (relPath === "src/client/widgets/widgetI18n.ts") {
+        expect(source, relPath).not.toMatch(
+          /client\/i18n\/messages\/[^"']*index/,
+        );
+      } else {
+        expect(source, relPath).not.toMatch(/client\/i18n\/messages\//);
+      }
+      for (const match of source.matchAll(
+        /\b(?:t|tSync)\(\s*["']([^"']+)["']/g,
+      )) {
         expect(match[1], relPath).toMatch(/^widgets\./);
+        expect(
+          Object.hasOwn(widgetsEn, match[1]),
+          `${relPath}: ${match[1]}`,
+        ).toBe(true);
+      }
+      for (const match of source.matchAll(/["'](widgets\.[^"']+)["']/g)) {
+        expect(
+          Object.hasOwn(widgetsEn, match[1]),
+          `${relPath}: ${match[1]}`,
+        ).toBe(true);
       }
     }
     const rankParts = readFileSync(

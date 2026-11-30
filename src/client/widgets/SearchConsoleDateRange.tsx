@@ -5,6 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
+import { useI18n } from "@/client/i18n/core";
 
 enum DateRange {
   Custom = "custom",
@@ -16,16 +17,6 @@ enum DateRange {
   Last16Months = "last_16_months",
 }
 
-const LABELS: Record<DateRange, string> = {
-  [DateRange.Custom]: "Custom range",
-  [DateRange.Last7Days]: "Last 7 days",
-  [DateRange.Last28Days]: "Last 28 days",
-  [DateRange.Last3Months]: "Last 3 months",
-  [DateRange.Last6Months]: "Last 6 months",
-  [DateRange.Last12Months]: "Last 12 months",
-  [DateRange.Last16Months]: "Last 16 months",
-};
-
 export function SearchConsoleDateRange({
   input,
   disabled,
@@ -35,9 +26,20 @@ export function SearchConsoleDateRange({
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
+  const { t } = useI18n();
+  const labels: Record<DateRange, string> = {
+    [DateRange.Custom]: t("widgets.searchConsole.dateRange.custom"),
+    [DateRange.Last7Days]: t("widgets.searchConsole.dateRange.last7Days"),
+    [DateRange.Last28Days]: t("widgets.searchConsole.dateRange.last28Days"),
+    [DateRange.Last3Months]: t("widgets.searchConsole.dateRange.last3Months"),
+    [DateRange.Last6Months]: t("widgets.searchConsole.dateRange.last6Months"),
+    [DateRange.Last12Months]: t("widgets.searchConsole.dateRange.last12Months"),
+    [DateRange.Last16Months]: t("widgets.searchConsole.dateRange.last16Months"),
+  };
+
   return (
     <Select
-      items={LABELS}
+      items={labels}
       value={
         input.startDate && input.endDate
           ? DateRange.Custom
@@ -50,7 +52,10 @@ export function SearchConsoleDateRange({
         if (value != null) onChange(value);
       }}
     >
-      <SelectTrigger aria-label="Date range" className="w-44 bg-card pr-3">
+      <SelectTrigger
+        aria-label={t("widgets.searchConsole.dateRange.ariaLabel")}
+        className="w-44 bg-card pr-3"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -60,7 +65,7 @@ export function SearchConsoleDateRange({
             value={value}
             disabled={value === DateRange.Custom}
           >
-            {LABELS[value]}
+            {labels[value]}
           </SelectItem>
         ))}
       </SelectContent>
