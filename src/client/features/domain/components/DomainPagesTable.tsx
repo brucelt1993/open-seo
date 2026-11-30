@@ -13,6 +13,7 @@ import {
   toPageSortMode,
   domainSortColumn,
 } from "@/client/features/domain/utils";
+import { useI18n } from "@/client/i18n";
 import type {
   DomainSortMode,
   PageRow,
@@ -37,11 +38,12 @@ export function DomainPagesTable({
   onSortClick,
   ...frame
 }: Props) {
+  const { t, locale } = useI18n();
   const columns = useMemo<ColumnDef<PageRow>[]>(
     () => [
       pageColumnHelper.display({
         id: "page",
-        header: () => "Page",
+        header: () => t("domain.pages.columns.page"),
         cell: ({ row }) => (
           <ExternalUrlCell
             value={row.original.page}
@@ -56,7 +58,7 @@ export function DomainPagesTable({
       pageColumnHelper.accessor("organicTraffic", {
         header: () => (
           <SortableHeader
-            label="Organic Traffic"
+            label={t("domain.pages.columns.organicTraffic")}
             column={domainSortColumn(
               toPageSortMode(sortMode) === "traffic",
               currentSortOrder,
@@ -64,12 +66,12 @@ export function DomainPagesTable({
             )}
           />
         ),
-        cell: ({ getValue }) => formatRounded(getValue()),
+        cell: ({ getValue }) => formatRounded(getValue(), locale),
       }),
       pageColumnHelper.accessor("keywords", {
         header: () => (
           <SortableHeader
-            label="Keywords"
+            label={t("domain.pages.columns.keywords")}
             column={domainSortColumn(
               toPageSortMode(sortMode) === "keywords",
               currentSortOrder,
@@ -77,10 +79,10 @@ export function DomainPagesTable({
             )}
           />
         ),
-        cell: ({ getValue }) => formatNumber(getValue()),
+        cell: ({ getValue }) => formatNumber(getValue(), locale),
       }),
     ],
-    [currentSortOrder, domain, onSortClick, sortMode],
+    [currentSortOrder, domain, locale, onSortClick, sortMode, t],
   );
   // Memoized on purpose: a fresh slice every render defeats TanStack Table's
   // data-keyed memo, so _autoResetPageIndex fires each render and its setState
@@ -93,7 +95,7 @@ export function DomainPagesTable({
   return (
     <DataTable
       table={table}
-      empty={{ title: "No pages match this search." }}
+      empty={{ title: t("domain.pages.empty") }}
       {...frame}
     />
   );

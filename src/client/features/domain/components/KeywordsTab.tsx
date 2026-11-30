@@ -35,6 +35,7 @@ import {
 } from "@/client/features/domain/types";
 import { keywordsToTable } from "@/client/features/domain/utils";
 import type { DomainOverviewRouteState } from "@/client/features/domain/domainRouteState";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { exportRows, type ExportFormat } from "@/client/lib/exportRows";
 import {
   DOMAIN_KEYWORDS_PAGE_SIZES,
@@ -49,25 +50,6 @@ import {
 type SearchUpdate = Partial<DomainSearchParams>;
 
 const EMPTY_KEYWORDS: KeywordRow[] = [];
-const KEYWORD_TEXT_FILTERS = [
-  {
-    key: "include",
-    label: "Include Terms",
-    placeholder: "audit, checker, template",
-  },
-  {
-    key: "exclude",
-    label: "Exclude Terms",
-    placeholder: "jobs, salary, course",
-  },
-] as const;
-const KEYWORD_RANGE_FILTERS = [
-  { title: "Traffic", minKey: "minTraffic", maxKey: "maxTraffic" },
-  { title: "Volume", minKey: "minVol", maxKey: "maxVol" },
-  { title: "CPC (USD)", minKey: "minCpc", maxKey: "maxCpc", step: "0.01" },
-  { title: "Score (KD)", minKey: "minKd", maxKey: "maxKd" },
-  { title: "Rank", minKey: "minRank", maxKey: "maxRank" },
-] as const;
 
 type Props = {
   projectId: string;
@@ -99,6 +81,7 @@ export function KeywordsTab({
   onPageChange,
   onPageSizeChange,
 }: Props) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   const [selectedKeywords, setSelectedKeywords] = useState<Set<string>>(
     new Set(),
@@ -204,11 +187,73 @@ export function KeywordsTab({
     [restoredFilters],
   );
 
-  const exportTable = useMemo(() => keywordsToTable(rows), [rows]);
+  const keywordTextFilters = useMemo(
+    () =>
+      [
+        {
+          key: "include",
+          label: t("keywords.filters.includeTerms"),
+          placeholder: t("keywords.filters.includePlaceholder"),
+        },
+        {
+          key: "exclude",
+          label: t("keywords.filters.excludeTerms"),
+          placeholder: t("keywords.filters.excludePlaceholder"),
+        },
+      ] as const,
+    [t],
+  );
+  const keywordRangeFilters = useMemo(
+    () =>
+      [
+        {
+          title: t("domain.keywords.filters.traffic"),
+          minKey: "minTraffic",
+          maxKey: "maxTraffic",
+        },
+        {
+          title: t("keywords.table.columns.volume"),
+          minKey: "minVol",
+          maxKey: "maxVol",
+        },
+        {
+          title: t("keywords.filters.cpcUsd"),
+          minKey: "minCpc",
+          maxKey: "maxCpc",
+          step: "0.01",
+        },
+        {
+          title: t("domain.keywords.filters.scoreKd"),
+          minKey: "minKd",
+          maxKey: "maxKd",
+        },
+        {
+          title: t("domain.keywords.columns.rank"),
+          minKey: "minRank",
+          maxKey: "maxRank",
+        },
+      ] as const,
+    [t],
+  );
+
+  const exportTable = useMemo(() => keywordsToTable(rows, t), [rows, t]);
   const fileNamePrefix = target.replaceAll("/", "-");
   const selectedExportTable = useMemo(
-    () => keywordsToTable(rows.filter((r) => selectedKeywords.has(r.keyword))),
-    [rows, selectedKeywords],
+    () =>
+      keywordsToTable(
+        rows.filter((r) => selectedKeywords.has(r.keyword)),
+        t,
+      ),
+    [rows, selectedKeywords, t],
+  );
+  const displayCount = totalCount ?? rows.length;
+  const countSummary = t(
+    pluralKey(
+      displayCount,
+      "common.count.keywordsOne",
+      "common.count.keywordsOther",
+    ),
+    { count: formatNumber(displayCount) },
   );
 
   const exportAll = (format: ExportFormat) =>
@@ -240,17 +285,17 @@ export function KeywordsTab({
               onClick={handleSaveKeywords}
               disabled={!canSaveKeywords}
             >
-              Save Keywords
+              {t("domain.keywords.bulk.saveKeywords")}
             </TableBulkActionButton>
             <TableBulkExportMenu
               actions={[
                 {
-                  label: "Export to Sheets",
+                  label: t("common.actions.exportMenuSheets"),
                   icon: <Sheet className="size-4" />,
                   onClick: () => exportSelection("sheets"),
                 },
                 {
-                  label: "Download CSV",
+                  label: t("domain.keywords.bulk.downloadCsv"),
                   icon: <Download className="size-4" />,
                   onClick: () => exportSelection("csv"),
                 },
@@ -276,7 +321,7 @@ export function KeywordsTab({
           query.isError ? (
             <QueryError
               error={query.error}
-              fallback="Failed to load keywords."
+              fallback={t("domain.keywords.loadError")}
               onRetry={() => void query.refetch()}
               isRetrying={isFetching}
             />
@@ -290,17 +335,15 @@ export function KeywordsTab({
               showFilters={showFilters}
               onToggleFilters={() => setShowFilters((prev) => !prev)}
               activeFilterCount={activeFilterCount}
-              countLabel="keywords"
-              totalCount={totalCount}
-              fallbackCount={rows.length}
+              countSummary={countSummary}
               onExport={exportAll}
               filterPanel={
                 <DomainFilterPanel
                   activeFilterCount={activeFilterCount}
                   appliedFilters={restoredFilters}
                   fields={KEYWORD_FILTER_FIELDS}
-                  textFields={KEYWORD_TEXT_FILTERS}
-                  rangeFields={KEYWORD_RANGE_FILTERS}
+                  textFields={keywordTextFilters}
+                  rangeFields={keywordRangeFilters}
                   countConditions={countKeywordFilterConditions}
                   maxConditions={maxConditions}
                   onApply={applyFilters}
@@ -311,8 +354,10 @@ export function KeywordsTab({
               <span className="text-sm text-muted-foreground">
                 ·{" "}
                 {selectedKeywords.size > 0
-                  ? `${selectedKeywords.size} selected`
-                  : "Select keywords to save"}
+                  ? t("common.count.selected", {
+                      count: formatNumber(selectedKeywords.size),
+                    })
+                  : t("domain.keywords.selectHint")}
               </span>
             </DomainTableToolbar>
           </>

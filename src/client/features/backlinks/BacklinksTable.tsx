@@ -5,6 +5,7 @@ import {
   useDataTable,
   type DataTableFrameProps,
 } from "@/client/components/table/DataTable";
+import { useI18n } from "@/client/i18n";
 import {
   buildBacklinksColumns,
   type BacklinksDisplayRow,
@@ -96,16 +97,20 @@ export function BacklinksTable({
   /** Present in the one-per-domain view; null when listing all links. */
   expansion: BacklinksDomainExpansion | null;
 }) {
+  const { t, locale } = useI18n();
   const columns = useMemo(
     () =>
-      buildBacklinksColumns(domainRatings, expansion?.toggleDomain).map(
-        (column) => ({
-          ...column,
-          // Tints a domain's expanded links and its status row.
-          meta: { ...column.meta, cellClassName: tintExpandedRow },
-        }),
-      ),
-    [domainRatings, expansion?.toggleDomain],
+      buildBacklinksColumns(
+        domainRatings,
+        t,
+        locale,
+        expansion?.toggleDomain,
+      ).map((column) => ({
+        ...column,
+        // Tints a domain's expanded links and its status row.
+        meta: { ...column.meta, cellClassName: tintExpandedRow },
+      })),
+    [domainRatings, expansion?.toggleDomain, locale, t],
   );
   const displayRows = useMemo(
     () => buildDisplayRows(rows, expansion),
@@ -123,7 +128,7 @@ export function BacklinksTable({
   return (
     <DataTable
       table={table}
-      empty={{ title: "No backlinks found for this target." }}
+      empty={{ title: t("backlinks.table.empty") }}
       {...frame}
     />
   );

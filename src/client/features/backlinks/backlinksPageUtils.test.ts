@@ -27,23 +27,31 @@ describe("formatCompactDate", () => {
   // `new Date("2026-03-01")` is UTC midnight, which renders as Feb 28 anywhere
   // west of UTC. Comparing against local midnight fails there.
   it("shows the calendar date it was given", () => {
-    expect(formatCompactDate("2026-03-01")).toBe(
-      new Date(2026, 2, 1).toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
+    const opts: Intl.DateTimeFormatOptions = {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    };
+    expect(formatCompactDate("2026-03-01", "en")).toBe(
+      new Date(2026, 2, 1).toLocaleDateString("en", opts),
+    );
+    expect(formatCompactDate("2026-03-01", "zh-CN")).toBe(
+      new Date(2026, 2, 1).toLocaleDateString("zh-CN", opts),
     );
   });
 });
 
 describe("formatMonthLabel", () => {
   it("labels the month it was given", () => {
-    expect(formatMonthLabel("2026-03-01")).toBe(
-      new Date(2026, 2, 1).toLocaleDateString(undefined, {
-        month: "short",
-        year: "2-digit",
-      }),
+    const opts: Intl.DateTimeFormatOptions = {
+      month: "short",
+      year: "2-digit",
+    };
+    expect(formatMonthLabel("2026-03-01", "en")).toBe(
+      new Date(2026, 2, 1).toLocaleDateString("en", opts),
+    );
+    expect(formatMonthLabel("2026-03-01", "zh-CN")).toBe(
+      new Date(2026, 2, 1).toLocaleDateString("zh-CN", opts),
     );
   });
 });

@@ -10,7 +10,8 @@ import type {
   BacklinksSearchState,
   BacklinksTabRows,
 } from "./backlinksPageTypes";
-import { TAB_DESCRIPTIONS } from "./backlinksPageUtils";
+import { TAB_DESCRIPTION_KEYS } from "./backlinksPageUtils";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import {
   BacklinksActionsMenu,
   BacklinksBestLinksMenu,
@@ -34,14 +35,14 @@ import {
 import { TabsTrigger } from "@/client/components/ui/tabs";
 import { exportRows } from "@/client/lib/exportRows";
 
-const BACKLINKS_RESULTS_TABS: Array<{
+const BACKLINKS_RESULTS_TABS = [
+  { tab: "backlinks", labelKey: "backlinks.tabs.backlinks" },
+  { tab: "domains", labelKey: "backlinks.tabs.referringDomains" },
+  { tab: "pages", labelKey: "backlinks.tabs.topPages" },
+] as const satisfies ReadonlyArray<{
   tab: BacklinksSearchState["tab"];
-  label: string;
-}> = [
-  { tab: "backlinks", label: "Backlinks" },
-  { tab: "domains", label: "Referring Domains" },
-  { tab: "pages", label: "Top Pages" },
-];
+  labelKey: TranslationKey;
+}>;
 
 export function BacklinksResultsCard({
   projectId,
@@ -100,6 +101,7 @@ export function BacklinksResultsCard({
   onTabChange: (tab: BacklinksSearchState["tab"]) => void;
   onViewChange: (view: "all" | undefined) => void;
 }) {
+  const { t } = useI18n();
   const {
     ratings: domainRatings,
     isLoading: isLoadingRatings,
@@ -108,8 +110,13 @@ export function BacklinksResultsCard({
   const activeFilterCount = filters[activeTab].activeFilterCount;
   const exportTable = useMemo(
     () =>
-      buildBacklinksTabExport({ tab: activeTab, rows: tabRows, domainRatings }),
-    [activeTab, domainRatings, tabRows],
+      buildBacklinksTabExport({
+        tab: activeTab,
+        rows: tabRows,
+        domainRatings,
+        t,
+      }),
+    [activeTab, domainRatings, t, tabRows],
   );
   // Domains keyed by both tables that the DR column can enrich. Each table
   // holds the currently loaded page, so this changes as the user paginates.
@@ -155,14 +162,14 @@ export function BacklinksResultsCard({
             );
             if (next) onTabChange(next.tab);
           }}
-          description={TAB_DESCRIPTIONS[activeTab]}
+          description={t(TAB_DESCRIPTION_KEYS[activeTab])}
         >
           {BACKLINKS_RESULTS_TABS.filter(
             // Referring domains can't be filtered to a path prefix.
             ({ tab }) => !(scope === "subfolder" && tab === "domains"),
-          ).map(({ label, tab }) => (
+          ).map(({ labelKey, tab }) => (
             <TabsTrigger key={tab} value={tab}>
-              {label}
+              {t(labelKey)}
             </TabsTrigger>
           ))}
         </DataTableTabs>
@@ -171,7 +178,12 @@ export function BacklinksResultsCard({
             <>
               <ExportMenu
                 actions={["sheets", "csv"]}
-                scopes={[{ id: "page", label: "Current page · selected view" }]}
+                scopes={[
+                  {
+                    id: "page",
+                    label: t("backlinks.export.scopeCurrentPage"),
+                  },
+                ]}
                 disabled={exportTable.rows.length === 0}
                 onExport={(format) =>
                   void exportRows({
@@ -216,9 +228,13 @@ export function BacklinksResultsCard({
                   {
                     value: "one",
                     icon: <Rows3 />,
-                    label: "One per domain",
+                    label: t("backlinks.view.onePerDomain"),
                   },
-                  { value: "all", icon: <List />, label: "All links" },
+                  {
+                    value: "all",
+                    icon: <List />,
+                    label: t("backlinks.view.allLinks"),
+                  },
                 ]}
               />
             </>

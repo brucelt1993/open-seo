@@ -1,8 +1,10 @@
 import type { TranslationKey } from "../../types";
 import { authZhCn } from "./auth";
+import { backlinksZhCn } from "./backlinks";
 import { billingZhCn } from "./billing";
 import { commonZhCn } from "./common";
 import { dashboardZhCn } from "./dashboard";
+import { domainZhCn } from "./domain";
 import { errorsZhCn } from "./errors";
 import { helpZhCn } from "./help";
 import { integrationsZhCn } from "./integrations";
@@ -29,4 +31,6 @@ export const zhCnMessages: Record<TranslationKey, string> = {
   ...dashboardZhCn,
   ...keywordsZhCn,
   ...savedKeywordsZhCn,
+  ...domainZhCn,
+  ...backlinksZhCn,
 };

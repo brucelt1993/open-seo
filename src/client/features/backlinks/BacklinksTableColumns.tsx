@@ -6,6 +6,7 @@ import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Spinner } from "@/client/components/ui/spinner";
+import { useI18n, type AppLocale, type tSync } from "@/client/i18n";
 import type { BacklinksRow } from "./backlinksPageTypes";
 import type { BacklinksRowsSortField } from "@/types/schemas/backlinks";
 import {
@@ -51,34 +52,46 @@ function BacklinksSourceLink({
 }
 
 function BacklinkFlags({ row }: { row: BacklinksRow }) {
+  const { t, formatNumber: formatCount } = useI18n();
   return (
     <div className="flex flex-wrap gap-1">
-      {row.isLost ? <Badge variant="destructive">Lost</Badge> : null}
-      {row.isBroken ? <Badge variant="warning">Broken</Badge> : null}
+      {row.isLost ? (
+        <Badge variant="destructive">{t("backlinks.flags.lost")}</Badge>
+      ) : null}
+      {row.isBroken ? (
+        <Badge variant="warning">{t("backlinks.flags.broken")}</Badge>
+      ) : null}
       {row.isDofollow === false ? (
-        <Badge variant="outline">Nofollow</Badge>
+        <Badge variant="outline">
+          {t("dashboard.backlinksTab.linkType.nofollow")}
+        </Badge>
       ) : null}
       {row.linksCount != null && row.linksCount > 1 ? (
-        <Badge variant="outline">{row.linksCount} links</Badge>
+        <Badge variant="outline">
+          {t("backlinks.flags.linksCount", {
+            count: formatCount(row.linksCount),
+          })}
+        </Badge>
       ) : null}
     </div>
   );
 }
 
 function StatusCell({ status }: { status: "loading" | "error" | "empty" }) {
+  const { t } = useI18n();
   if (status === "loading") {
     return (
       <span className="flex items-center gap-2 pl-6 text-sm text-muted-foreground">
         <Spinner className="size-3.5" />
-        Loading links…
+        {t("backlinks.table.expansion.loading")}
       </span>
     );
   }
   return (
     <span className="pl-6 text-sm text-muted-foreground">
       {status === "error"
-        ? "Couldn't load this domain's links."
-        : "No other links from this domain."}
+        ? t("backlinks.table.expansion.error")
+        : t("backlinks.table.expansion.empty")}
     </span>
   );
 }
@@ -90,6 +103,7 @@ function SourceCell({
   displayRow: BacklinksDisplayRow;
   onToggleDomain?: (domain: string) => void;
 }) {
+  const { t } = useI18n();
   if (displayRow.kind === "status") {
     return <StatusCell status={displayRow.status} />;
   }
@@ -115,7 +129,12 @@ function SourceCell({
           variant="ghost"
           size="icon-xs"
           className="-ml-1 shrink-0"
-          aria-label={`${expanded ? "Hide" : "Show"} all links from ${domainLabel}`}
+          aria-label={t(
+            expanded
+              ? "backlinks.table.expansion.hideAriaLabel"
+              : "backlinks.table.expansion.showAriaLabel",
+            { domain: domainLabel },
+          )}
           aria-expanded={expanded}
           onClick={() => onToggleDomain(row.domainFrom ?? "")}
         >
@@ -143,6 +162,8 @@ function linkCell(
 }
 
 function buildBaseColumns(
+  t: typeof tSync,
+  locale: AppLocale,
   onToggleDomain?: (domain: string) => void,
 ): ColumnDef<BacklinksDisplayRow>[] {
   // Sortable column ids ("rank", "domainRank", "spamScore", "firstSeen") map
@@ -152,7 +173,12 @@ function buildBaseColumns(
     {
       id: "source",
       enableSorting: false,
-      header: () => <HelpLabel label="Source" helpText="Page linking to you" />,
+      header: () => (
+        <HelpLabel
+          label={t("backlinks.columns.source")}
+          helpText={t("backlinks.tooltips.source")}
+        />
+      ),
       meta: { headerClassName: "min-w-[200px]" },
       cell: ({ row }) => (
         <SourceCell displayRow={row.original} onToggleDomain={onToggleDomain} />
@@ -162,7 +188,10 @@ function buildBaseColumns(
       id: "target",
       enableSorting: false,
       header: () => (
-        <HelpLabel label="Target" helpText="Destination on your site" />
+        <HelpLabel
+          label={t("backlinks.columns.target")}
+          helpText={t("backlinks.tooltips.target")}
+        />
       ),
       meta: { headerClassName: "min-w-[180px]" },
       cell: linkCell((row) => (
@@ -179,12 +208,17 @@ function buildBaseColumns(
       id: "anchor",
       enableSorting: false,
       header: () => (
-        <HelpLabel label="Anchor" helpText="Text or format of the link" />
+        <HelpLabel
+          label={t("backlinks.columns.anchor")}
+          helpText={t("backlinks.tooltips.anchor")}
+        />
       ),
       meta: { headerClassName: "min-w-[150px]" },
       cell: linkCell((row) => (
         <div className="space-y-0.5 wrap-anywhere">
-          <span className="text-sm">{row.anchor || "No anchor text"}</span>
+          <span className="text-sm">
+            {row.anchor || t("backlinks.table.noAnchorText")}
+          </span>
           {row.itemType ? (
             <div className="text-xs text-muted-foreground">{row.itemType}</div>
           ) : null}
@@ -196,8 +230,8 @@ function buildBaseColumns(
       enableSorting: false,
       header: () => (
         <HelpLabel
-          label="Flags"
-          helpText="Special backlink attributes, such as lost, broken, nofollow, or multiple links from the same source."
+          label={t("backlinks.columns.flags")}
+          helpText={t("backlinks.tooltips.flags")}
         />
       ),
       meta: { headerClassName: "min-w-[110px]" },
@@ -210,15 +244,15 @@ function buildBaseColumns(
       header: ({ column }) => (
         <SortableHeader
           column={column}
-          label="Link"
-          helpText="Authority of the linking page"
+          label={t("backlinks.columns.link")}
+          helpText={t("backlinks.tooltips.link")}
           align="right"
         />
       ),
       sortDescFirst: true,
       cell: linkCell((row) => (
         <div className="text-right tabular-nums text-sm">
-          {formatNumber(row.rank)}
+          {formatNumber(row.rank, locale)}
         </div>
       )),
     },
@@ -229,15 +263,15 @@ function buildBaseColumns(
       header: ({ column }) => (
         <SortableHeader
           column={column}
-          label="DA"
-          helpText="Authority of the linking domain"
+          label={t("backlinks.columns.da")}
+          helpText={t("backlinks.tooltips.da")}
           align="right"
         />
       ),
       sortDescFirst: true,
       cell: linkCell((row) => (
         <div className="text-right tabular-nums text-sm">
-          {formatNumber(row.domainFromRank)}
+          {formatNumber(row.domainFromRank, locale)}
         </div>
       )),
     },
@@ -248,8 +282,8 @@ function buildBaseColumns(
       header: ({ column }) => (
         <SortableHeader
           column={column}
-          label="Spam"
-          helpText="Estimated spam risk for this backlink. Higher scores are more likely to be manipulative or low quality."
+          label={t("backlinks.columns.spam")}
+          helpText={t("backlinks.tooltips.spam")}
           align="right"
         />
       ),
@@ -259,9 +293,9 @@ function buildBaseColumns(
         return (
           <div className="text-right tabular-nums text-sm">
             {value != null ? (
-              Math.round(value)
+              formatNumber(Math.round(value), locale)
             ) : (
-              <span title="Spam score unknown">-</span>
+              <span title={t("backlinks.table.spamUnknown")}>-</span>
             )}
           </div>
         );
@@ -274,17 +308,19 @@ function buildBaseColumns(
       header: ({ column }) => (
         <SortableHeader
           column={column}
-          label="First Seen"
-          helpText="When this link was first discovered by the crawler"
+          label={t("backlinks.columns.firstSeen")}
+          helpText={t("backlinks.tooltips.firstSeen")}
         />
       ),
       sortDescFirst: true,
       cell: linkCell((row) => (
         <div className="whitespace-nowrap text-sm">
-          <div>{formatCompactDate(row.firstSeen)}</div>
+          <div>{formatCompactDate(row.firstSeen, locale)}</div>
           {row.lastSeen ? (
             <div className="text-xs text-muted-foreground">
-              Last {formatCompactDate(row.lastSeen)}
+              {t("backlinks.table.lastSeenDate", {
+                date: formatCompactDate(row.lastSeen, locale),
+              })}
             </div>
           ) : null}
         </div>
@@ -301,9 +337,11 @@ function buildBaseColumns(
  */
 export function buildBacklinksColumns(
   domainRatings: DomainRatings | null,
+  t: typeof tSync,
+  locale: AppLocale,
   onToggleDomain?: (domain: string) => void,
 ): ColumnDef<BacklinksDisplayRow>[] {
-  const baseColumns = buildBaseColumns(onToggleDomain);
+  const baseColumns = buildBaseColumns(t, locale, onToggleDomain);
   if (!domainRatings) return baseColumns;
 
   const ratings = domainRatings;
@@ -313,8 +351,8 @@ export function buildBacklinksColumns(
     header: () => (
       <span className="flex w-full justify-end">
         <HelpLabel
-          label="Ahrefs DR"
-          helpText="Ahrefs Domain Rating (0-100) for the linking domain."
+          label={t("backlinks.actions.ahrefsDr")}
+          helpText={t("backlinks.tooltips.ahrefsDr")}
         />
       </span>
     ),
@@ -323,7 +361,7 @@ export function buildBacklinksColumns(
       const dr = domain ? (ratings[domain] ?? null) : null;
       return (
         <div className="text-right tabular-nums text-sm">
-          {dr == null ? "-" : formatDecimal(dr)}
+          {dr == null ? "-" : formatDecimal(dr, locale)}
         </div>
       );
     }),

@@ -9,6 +9,7 @@ import {
 } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { HelpLabel } from "@/client/components/HelpLabel";
+import { useI18n, type AppLocale, type tSync } from "@/client/i18n";
 import type { ReferringDomainRow } from "./backlinksPageTypes";
 import type { ReferringDomainsSortField } from "@/types/schemas/backlinks";
 import {
@@ -20,119 +21,129 @@ import type { DomainRatings } from "./useAhrefsDomainRatings";
 
 const columnHelper = createColumnHelper<ReferringDomainRow>();
 
-// Column ids map to server-side sort fields; sorting re-queries DataForSEO
-// across all referring domains, not just the loaded page.
-const baseColumns = [
-  columnHelper.accessor("domain", {
-    id: "domain" satisfies ReferringDomainsSortField,
-    meta: { cellClassName: "font-medium break-all" },
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Domain"
-        helpText="The referring site linking to your target."
-      />
-    ),
-    cell: ({ getValue }) => {
-      const domain = getValue();
-      if (!domain) return "-";
-      return (
-        <SafeExternalLink
-          url={getDomainWebsiteHref(domain)}
-          label={domain}
-          className="inline-flex items-center gap-1 break-all text-primary underline-offset-4 hover:underline"
-        />
-      );
-    },
-  }),
-  columnHelper.accessor("backlinks", {
-    id: "backlinks" satisfies ReferringDomainsSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Backlinks"
-        helpText="Total backlinks found from this domain."
-      />
-    ),
-    cell: ({ getValue }) => formatNumber(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("referringPages", {
-    id: "referringPages" satisfies ReferringDomainsSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Referring Pages"
-        helpText="Unique pages on this domain that link to your target."
-      />
-    ),
-    cell: ({ getValue }) => formatNumber(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("rank", {
-    id: "rank" satisfies ReferringDomainsSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Rank"
-        helpText="Authority score for the referring domain."
-      />
-    ),
-    cell: ({ getValue }) => formatNumber(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("spamScore", {
-    id: "spamScore" satisfies ReferringDomainsSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Spam"
-        helpText="Spam risk score for this referring domain."
-      />
-    ),
-    cell: ({ getValue }) => formatDecimal(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("firstSeen", {
-    id: "firstSeen" satisfies ReferringDomainsSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="First Seen"
-        helpText="When this domain was first discovered linking to your target."
-      />
-    ),
-    cell: ({ getValue }) => formatCompactDate(getValue()),
-    sortDescFirst: true,
-  }),
-  columnHelper.accessor("brokenBacklinks", {
-    id: "brokenBacklinks" satisfies ReferringDomainsSortField,
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Issues"
-        helpText="Broken link and broken page counts tied to this domain."
-      />
-    ),
-    cell: ({ row }) => (
-      <div className="text-sm">
-        <div>Broken links: {formatNumber(row.original.brokenBacklinks)}</div>
-        <div className="text-muted-foreground">
-          Broken pages: {formatNumber(row.original.brokenPages)}
-        </div>
-      </div>
-    ),
-    sortDescFirst: true,
-  }),
-];
-
 /**
  * Columns for the referring domains table. When `domainRatings` is provided
  * (the user clicked "Ahrefs DR"), an Ahrefs DR column is inserted after Rank;
  * otherwise it stays hidden. DR is loaded client-side from Ahrefs, so it can't
  * participate in server-side sorting.
  */
-function buildReferringDomainColumns(domainRatings: DomainRatings | null) {
+function buildReferringDomainColumns(
+  domainRatings: DomainRatings | null,
+  t: typeof tSync,
+  locale: AppLocale,
+) {
+  // Column ids map to server-side sort fields; sorting re-queries DataForSEO
+  // across all referring domains, not just the loaded page.
+  const baseColumns = [
+    columnHelper.accessor("domain", {
+      id: "domain" satisfies ReferringDomainsSortField,
+      meta: { cellClassName: "font-medium break-all" },
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("backlinks.columns.domain")}
+          helpText={t("backlinks.tooltips.referringDomain")}
+        />
+      ),
+      cell: ({ getValue }) => {
+        const domain = getValue();
+        if (!domain) return "-";
+        return (
+          <SafeExternalLink
+            url={getDomainWebsiteHref(domain)}
+            label={domain}
+            className="inline-flex items-center gap-1 break-all text-primary underline-offset-4 hover:underline"
+          />
+        );
+      },
+    }),
+    columnHelper.accessor("backlinks", {
+      id: "backlinks" satisfies ReferringDomainsSortField,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("backlinks.columns.backlinks")}
+          helpText={t("backlinks.tooltips.domainBacklinks")}
+        />
+      ),
+      cell: ({ getValue }) => formatNumber(getValue(), locale),
+      sortDescFirst: true,
+    }),
+    columnHelper.accessor("referringPages", {
+      id: "referringPages" satisfies ReferringDomainsSortField,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("backlinks.columns.referringPages")}
+          helpText={t("backlinks.tooltips.domainReferringPages")}
+        />
+      ),
+      cell: ({ getValue }) => formatNumber(getValue(), locale),
+      sortDescFirst: true,
+    }),
+    columnHelper.accessor("rank", {
+      id: "rank" satisfies ReferringDomainsSortField,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("backlinks.columns.rank")}
+          helpText={t("backlinks.tooltips.domainRank")}
+        />
+      ),
+      cell: ({ getValue }) => formatNumber(getValue(), locale),
+      sortDescFirst: true,
+    }),
+    columnHelper.accessor("spamScore", {
+      id: "spamScore" satisfies ReferringDomainsSortField,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("backlinks.columns.spam")}
+          helpText={t("backlinks.tooltips.domainSpam")}
+        />
+      ),
+      cell: ({ getValue }) => formatDecimal(getValue(), locale),
+      sortDescFirst: true,
+    }),
+    columnHelper.accessor("firstSeen", {
+      id: "firstSeen" satisfies ReferringDomainsSortField,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("backlinks.columns.firstSeen")}
+          helpText={t("backlinks.tooltips.domainFirstSeen")}
+        />
+      ),
+      cell: ({ getValue }) => formatCompactDate(getValue(), locale),
+      sortDescFirst: true,
+    }),
+    columnHelper.accessor("brokenBacklinks", {
+      id: "brokenBacklinks" satisfies ReferringDomainsSortField,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("backlinks.columns.issues")}
+          helpText={t("backlinks.tooltips.domainIssues")}
+        />
+      ),
+      cell: ({ row }) => (
+        <div className="text-sm">
+          <div>
+            {t("backlinks.table.brokenLinksCount", {
+              count: formatNumber(row.original.brokenBacklinks, locale),
+            })}
+          </div>
+          <div className="text-muted-foreground">
+            {t("backlinks.table.brokenPagesCount", {
+              count: formatNumber(row.original.brokenPages, locale),
+            })}
+          </div>
+        </div>
+      ),
+      sortDescFirst: true,
+    }),
+  ];
+
   if (!domainRatings) return baseColumns;
 
   const ratings = domainRatings;
@@ -140,14 +151,14 @@ function buildReferringDomainColumns(domainRatings: DomainRatings | null) {
     id: "ahrefsDr",
     header: () => (
       <HelpLabel
-        label="Ahrefs DR"
-        helpText="Ahrefs Domain Rating (0-100) for this referring domain."
+        label={t("backlinks.actions.ahrefsDr")}
+        helpText={t("backlinks.tooltips.referringDomainAhrefsDr")}
       />
     ),
     cell: ({ row }) => {
       const domain = row.original.domain;
       const dr = domain ? (ratings[domain] ?? null) : null;
-      return dr == null ? "-" : formatDecimal(dr);
+      return dr == null ? "-" : formatDecimal(dr, locale);
     },
   });
 
@@ -179,9 +190,10 @@ export function ReferringDomainsTable({
   sorting: SortingState;
   onSortingChange: OnChangeFn<SortingState>;
 }) {
+  const { t, locale } = useI18n();
   const columns = useMemo(
-    () => buildReferringDomainColumns(domainRatings),
-    [domainRatings],
+    () => buildReferringDomainColumns(domainRatings, t, locale),
+    [domainRatings, locale, t],
   );
 
   const table = useDataTable({
@@ -195,7 +207,7 @@ export function ReferringDomainsTable({
   return (
     <DataTable
       table={table}
-      empty={{ title: "No referring domains found for this target." }}
+      empty={{ title: t("backlinks.referringDomains.empty") }}
       {...frame}
     />
   );

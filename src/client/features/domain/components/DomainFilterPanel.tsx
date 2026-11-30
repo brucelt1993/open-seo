@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
+import { useI18n } from "@/client/i18n";
 import { MAX_DATAFORSEO_FILTER_CONDITIONS } from "@/types/schemas/domain";
 
 type FilterValues = Record<string, string>;
@@ -62,6 +63,7 @@ export function DomainFilterPanel<TValues extends FilterValues>({
   onClear,
   renderExtra,
 }: Props<TValues>) {
+  const { t, formatNumber } = useI18n();
   const appliedKey = useMemo(
     () => fields.map((key) => appliedFilters[key]).join("|"),
     [appliedFilters, fields],
@@ -162,19 +164,26 @@ export function DomainFilterPanel<TValues extends FilterValues>({
           <Alert variant="warning">
             <AlertTriangle />
             <AlertDescription className="text-foreground">
-              Too many filter conditions ({meta.conditionCount} of{" "}
-              {maxConditions} max). Remove some terms or ranges before applying.
+              {t("domain.filters.tooManyConditions", {
+                count: formatNumber(meta.conditionCount),
+                max: formatNumber(maxConditions),
+              })}
             </AlertDescription>
           </Alert>
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground tabular-nums">
-              {meta.conditionCount} / {maxConditions} conditions
+              {t("domain.filters.conditionCounter", {
+                count: formatNumber(meta.conditionCount),
+                max: formatNumber(maxConditions),
+              })}
             </span>
             {meta.dirtyCount > 0 ? (
               <Badge size="sm" variant="warning">
-                {meta.dirtyCount} unapplied
+                {t("domain.filters.unappliedCount", {
+                  count: formatNumber(meta.dirtyCount),
+                })}
               </Badge>
             ) : null}
           </div>
@@ -185,7 +194,7 @@ export function DomainFilterPanel<TValues extends FilterValues>({
               onClick={cancelFilterEdits}
               disabled={!meta.isDirty}
             >
-              Cancel
+              {t("common.actions.cancel")}
             </Button>
             <Button
               size="sm"
@@ -193,14 +202,16 @@ export function DomainFilterPanel<TValues extends FilterValues>({
               disabled={!meta.isDirty || meta.overLimit}
               title={
                 meta.overLimit
-                  ? `This scope leaves room for at most ${maxConditions} filter conditions per request`
+                  ? t("domain.filters.scopeLimitTooltip", {
+                      max: formatNumber(maxConditions),
+                    })
                   : undefined
               }
             >
-              Apply filters
+              {t("domain.filters.apply")}
               {meta.isDirty ? (
                 <Badge size="sm" variant="secondary">
-                  {meta.dirtyCount}
+                  {formatNumber(meta.dirtyCount)}
                 </Badge>
               ) : null}
             </Button>

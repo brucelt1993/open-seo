@@ -1,7 +1,9 @@
 import { authEn } from "./auth";
+import { backlinksEn } from "./backlinks";
 import { billingEn } from "./billing";
 import { commonEn } from "./common";
 import { dashboardEn } from "./dashboard";
+import { domainEn } from "./domain";
 import { errorsEn } from "./errors";
 import { helpEn } from "./help";
 import { integrationsEn } from "./integrations";
@@ -28,6 +30,8 @@ export const enMessages = {
   ...dashboardEn,
   ...keywordsEn,
   ...savedKeywordsEn,
+  ...domainEn,
+  ...backlinksEn,
 } as const;
 
 export type EnMessages = typeof enMessages;

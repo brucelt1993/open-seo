@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { formatNumber, pluralKey, tSync } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import type { KeywordRow } from "@/client/features/domain/types";
 
@@ -52,7 +53,16 @@ export function saveSelectedKeywords({
           source_feature: "domain_overview",
           keyword_count: selectedKeywords.size,
         });
-        toast.success(`Saved ${selectedKeywords.size} keywords`);
+        toast.success(
+          tSync(
+            pluralKey(
+              selectedKeywords.size,
+              "keywords.toast.savedOne",
+              "keywords.toast.savedOther",
+            ),
+            { count: formatNumber(selectedKeywords.size) },
+          ),
+        );
       },
     },
   );
