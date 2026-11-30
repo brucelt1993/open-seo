@@ -12,6 +12,7 @@ import {
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import { startGoogleLink } from "@/client/features/integrations/startGoogleLink";
 import { onboardingAnswersQueryOptions } from "@/client/features/onboarding/onboardingModel";
+import { useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getGscGrantStatus } from "@/serverFunctions/gsc";
@@ -34,6 +35,7 @@ export function GscReEngagementModal({
   projectId: string | null;
   suppressed: boolean;
 }) {
+  const { t } = useI18n();
   const hosted = isHostedClientAuthMode();
   const queryClient = useQueryClient();
   const [closed, setClosed] = React.useState(false);
@@ -114,11 +116,10 @@ export function GscReEngagementModal({
       <DialogContent className="sm:max-w-lg" initialFocus={connectRef}>
         <DialogHeader>
           <DialogTitle className="text-lg">
-            Connect Google Search Console
+            {t("integrations.gscNudge.title")}
           </DialogTitle>
           <DialogDescription>
-            Bring your real clicks, impressions, and rankings into OpenSEO and
-            query them from Claude or Codex over MCP. It never uses credits.
+            {t("integrations.gscNudge.description")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -127,14 +128,14 @@ export function GscReEngagementModal({
             className="px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:underline"
             onClick={handleDismiss}
           >
-            Maybe later
+            {t("integrations.gscNudge.maybeLater")}
           </button>
           <Button ref={connectRef} onClick={handleConnect}>
             {/* Google's mark needs a white tile to stay legible on a colored button. */}
             <span className="flex size-6 items-center justify-center rounded bg-white">
               <GoogleGlyph className="size-[16px]" />
             </span>
-            Connect with Google
+            {t("integrations.gscNudge.connect")}
           </Button>
         </DialogFooter>
       </DialogContent>

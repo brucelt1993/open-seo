@@ -1,3 +1,4 @@
+import { useI18n } from "@/client/i18n";
 import {
   ClaudeIcon,
   GrokIcon,
@@ -15,6 +16,7 @@ const AGENTS = [
 ];
 
 export function AgentList() {
+  const { t } = useI18n();
   return (
     <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
       {AGENTS.map(({ name, Icon }) => (
@@ -26,7 +28,9 @@ export function AgentList() {
           {name}
         </li>
       ))}
-      <li className="text-xs text-muted-foreground">or any MCP client</li>
+      <li className="text-xs text-muted-foreground">
+        {t("help.agentSetup.orAnyMcpClient")}
+      </li>
     </ul>
   );
 }

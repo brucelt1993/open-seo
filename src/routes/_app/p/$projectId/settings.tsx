@@ -1,14 +1,16 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { ProjectPageHeader } from "@/client/features/projects/ProjectPageHeader";
 import { SettingsTabs } from "@/client/features/projects/SettingsTabs";
+import { useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/settings")({
-  head: () => pageHead("Project settings"),
+  head: () => pageHead("nav.projectSettings"),
   component: ProjectSettingsLayout,
 });
 
 function ProjectSettingsLayout() {
+  const { t } = useI18n();
   const { projectId } = Route.useParams();
 
   return (
@@ -17,7 +19,7 @@ function ProjectSettingsLayout() {
         <div className="space-y-4">
           <ProjectPageHeader
             projectId={projectId}
-            title="Project settings"
+            title={t("nav.projectSettings")}
             showBackLink
           />
           <SettingsTabs projectId={projectId} />

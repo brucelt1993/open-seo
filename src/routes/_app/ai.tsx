@@ -27,6 +27,7 @@ import {
 } from "@/client/features/ai-mcp/agentSetupPrompt";
 import { CopyButton } from "@/client/components/CopyButton";
 import { AgentList } from "@/client/features/ai-mcp/AgentList";
+import { RichText, useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 const DOCS_URL = "https://openseo.so/docs/agent-setup";
@@ -37,34 +38,19 @@ const LINK_CLASS =
 const MUTED_LINK_CLASS =
   "inline-flex items-center gap-1 text-sm text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground";
 const SKILLS = [
-  ["seo-coach", "Explains where you stand and picks your next step."],
-  [
-    "seo-project-setup",
-    "Saves your goals, competitors, and key pages as shared context.",
-  ],
-  [
-    "seo-audit",
-    "One-page site audit built around a single do-this-week action.",
-  ],
-  [
-    "ai-visibility-audit",
-    "Finds the few changes most likely to get you cited in AI answers.",
-  ],
-  [
-    "ai-prompt-research",
-    "Finds what people ask ChatGPT about your market and who gets cited.",
-  ],
-  ["keyword-research", "Finds keyword opportunities from a few seed topics."],
-  ["keyword-clustering", "Groups keywords by intent and maps them to pages."],
-  ["competitive-landscape", "Maps who wins in your market and why."],
-  [
-    "competitor-analysis",
-    "Studies one competitor's keywords, content, and backlinks.",
-  ],
-  ["link-prospecting", "Finds link prospects and drafts outreach."],
-  ["local-seo", "Audits a Google Business Profile and Maps visibility."],
-  ["seo-report", "Saves any of the above as a report on your Reports page."],
-];
+  ["seo-coach", "help.aiPage.skills.seoCoach"],
+  ["seo-project-setup", "help.aiPage.skills.seoProjectSetup"],
+  ["seo-audit", "help.aiPage.skills.seoAudit"],
+  ["ai-visibility-audit", "help.aiPage.skills.aiVisibilityAudit"],
+  ["ai-prompt-research", "help.aiPage.skills.aiPromptResearch"],
+  ["keyword-research", "help.aiPage.skills.keywordResearch"],
+  ["keyword-clustering", "help.aiPage.skills.keywordClustering"],
+  ["competitive-landscape", "help.aiPage.skills.competitiveLandscape"],
+  ["competitor-analysis", "help.aiPage.skills.competitorAnalysis"],
+  ["link-prospecting", "help.aiPage.skills.linkProspecting"],
+  ["local-seo", "help.aiPage.skills.localSeo"],
+  ["seo-report", "help.aiPage.skills.seoReport"],
+] as const;
 
 const aiSearchSchema = z.object({
   // Active tab. Omitted for the default "setup" tab.
@@ -72,7 +58,7 @@ const aiSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_app/ai")({
-  head: () => pageHead("Agent setup"),
+  head: () => pageHead("nav.agentSetup"),
   validateSearch: aiSearchSchema,
   component: AiPage,
 });
@@ -80,6 +66,7 @@ export const Route = createFileRoute("/_app/ai")({
 const everyApp = getClientAuthMode() === "everyapp";
 
 function AiPage() {
+  const { t } = useI18n();
   const { tab = "setup" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const origin = window.location.origin;
@@ -90,8 +77,8 @@ function AiPage() {
     <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl">
         <PageHeader
-          title="Agent setup"
-          description="The most powerful way to use OpenSEO is through the AI agent you already use. Set it up once, then ask it anything."
+          title={t("nav.agentSetup")}
+          description={t("help.aiPage.description")}
         />
 
         <Tabs
@@ -105,8 +92,12 @@ function AiPage() {
           className="mt-8"
         >
           <TabsList variant="line">
-            <TabsTrigger value="setup">Set up your agent</TabsTrigger>
-            <TabsTrigger value="skills">Skills</TabsTrigger>
+            <TabsTrigger value="setup">
+              {t("help.agentSetup.title")}
+            </TabsTrigger>
+            <TabsTrigger value="skills">
+              {t("help.aiPage.tabs.skills")}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="setup">
             {everyApp ? (
@@ -117,12 +108,10 @@ function AiPage() {
                   <Card size="lg">
                     <CardHeader>
                       <CardTitle>
-                        <h2>Set up your agent</h2>
+                        <h2>{t("help.agentSetup.title")}</h2>
                       </CardTitle>
                       <CardDescription>
-                        Paste the setup prompt into your agent to connect
-                        OpenSEO and install its SEO skills. It will guide you
-                        through any manual steps.
+                        {t("help.aiPage.setupCard.description")}
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -132,8 +121,10 @@ function AiPage() {
                           variant="default"
                           size="lg"
                           value={prompt}
-                          label="Copy setup prompt"
-                          successMessage="Setup prompt copied"
+                          label={t("help.agentSetup.copySetupPrompt")}
+                          successMessage={t(
+                            "help.agentSetup.setupPromptCopied",
+                          )}
                           onCopy={() =>
                             captureClientEvent("mcp:setup_prompt_copy")
                           }
@@ -144,23 +135,28 @@ function AiPage() {
                           rel="noreferrer"
                           className={MUTED_LINK_CLASS}
                         >
-                          Setup instructions
+                          {t("help.aiPage.setupCard.instructions")}
                           <ArrowUpRight className="size-3.5" />
                         </a>
                       </div>
                     </CardContent>
                     <CardFooter className="text-muted-foreground">
                       <p>
-                        Once connected, ask your agent to use{" "}
-                        <a
-                          href={COACH_DOCS_URL}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={LINK_CLASS}
-                        >
-                          SEO Coach
-                        </a>{" "}
-                        to help you choose what to do next.
+                        <RichText
+                          id="help.aiPage.coachFooter"
+                          components={{
+                            link: (children) => (
+                              <a
+                                href={COACH_DOCS_URL}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={LINK_CLASS}
+                              >
+                                {children}
+                              </a>
+                            ),
+                          }}
+                        />
                       </p>
                     </CardFooter>
                   </Card>
@@ -168,12 +164,10 @@ function AiPage() {
                   <Card size="lg">
                     <CardHeader>
                       <CardTitle>
-                        <h2>Update your skills</h2>
+                        <h2>{t("help.aiPage.updateCard.title")}</h2>
                       </CardTitle>
                       <CardDescription>
-                        Already connected? Paste the update prompt into your
-                        agent to get the latest OpenSEO skills while preserving
-                        your connection settings and personal edits.
+                        {t("help.aiPage.updateCard.description")}
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -181,8 +175,10 @@ function AiPage() {
                         variant="default"
                         size="lg"
                         value={agentUpdatePrompt}
-                        label="Copy update prompt"
-                        successMessage="Update prompt copied"
+                        label={t("help.aiPage.updateCard.copyPrompt")}
+                        successMessage={t(
+                          "help.aiPage.updateCard.promptCopied",
+                        )}
                         onCopy={() =>
                           captureClientEvent("mcp:update_prompt_copy")
                         }
@@ -193,7 +189,7 @@ function AiPage() {
                         rel="noreferrer"
                         className={MUTED_LINK_CLASS}
                       >
-                        Update instructions
+                        {t("help.aiPage.updateCard.instructions")}
                         <ArrowUpRight className="size-3.5" />
                       </a>
                     </CardContent>
@@ -204,32 +200,42 @@ function AiPage() {
                   <Alert className="mt-8">
                     <Info />
                     <AlertDescription>
-                      This instance is behind Cloudflare Access, so MCP clients
-                      connect through Managed OAuth on your Access application.
-                      If a client gets a login page instead of connecting, check
-                      that Managed OAuth is on.{" "}
-                      <a
-                        href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#through-cloudflare-access"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium"
-                      >
-                        Setup guide
-                      </a>
+                      <RichText
+                        id="help.aiPage.cloudflareAccessAlert"
+                        components={{
+                          link: (children) => (
+                            <a
+                              href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#through-cloudflare-access"
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-medium"
+                            >
+                              {children}
+                            </a>
+                          ),
+                        }}
+                      />
                     </AlertDescription>
                   </Alert>
                 ) : null}
 
                 <div className="mt-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-5 text-xs text-muted-foreground">
                   <span>
-                    MCP server URL for this instance:{" "}
-                    <code className="font-mono text-foreground/80">
-                      {mcpUrl}
-                    </code>
+                    <RichText
+                      id="help.aiPage.mcpServerUrl"
+                      values={{ url: mcpUrl }}
+                      components={{
+                        code: (children) => (
+                          <code className="font-mono text-foreground/80">
+                            {children}
+                          </code>
+                        ),
+                      }}
+                    />
                   </span>
                   <CopyButton
                     value={mcpUrl}
-                    successMessage="MCP URL copied"
+                    successMessage={t("help.aiPage.mcpUrlCopied")}
                     onCopy={() => captureClientEvent("mcp:setup_url_copy")}
                   />
                 </div>
@@ -240,13 +246,11 @@ function AiPage() {
             <section className="mt-6">
               <p className="text-sm text-muted-foreground">
                 {everyApp
-                  ? "Install them with npx skills add every-app/open-seo."
-                  : "The setup prompt installs these."}{" "}
-                Run one by name when you want a full report instead of a quick
-                answer.
+                  ? t("help.aiPage.skillsIntroEveryApp")
+                  : t("help.aiPage.skillsIntroStandard")}
               </p>
               <ul className="mt-5 space-y-3 text-sm sm:space-y-2">
-                {SKILLS.map(([name, blurb]) => (
+                {SKILLS.map(([name, blurbKey]) => (
                   <li
                     key={name}
                     className="flex flex-col gap-0.5 sm:flex-row sm:gap-3"
@@ -259,7 +263,7 @@ function AiPage() {
                     >
                       /{name}
                     </a>
-                    <span className="text-muted-foreground">{blurb}</span>
+                    <span className="text-muted-foreground">{t(blurbKey)}</span>
                   </li>
                 ))}
               </ul>
@@ -279,17 +283,17 @@ const EVERY_APP_SKILLS_COMMAND = "npx skills add every-app/open-seo";
  * install on their own.
  */
 function EveryAppAgentSetup() {
+  const { t } = useI18n();
   const gatewayUrl = useQuery(everyAppAccountQueryOptions()).data?.gatewayUrl;
   return (
     <div className="mt-6 space-y-5">
       <Card size="lg">
         <CardHeader>
           <CardTitle>
-            <h2>Connect your agent to Every App</h2>
+            <h2>{t("help.aiPage.everyApp.connectTitle")}</h2>
           </CardTitle>
           <CardDescription>
-            Every App has one address for your agent, and it covers OpenSEO and
-            your other apps. Connect it once.
+            {t("help.aiPage.everyApp.connectDescription")}
           </CardDescription>
         </CardHeader>
         {gatewayUrl ? (
@@ -297,7 +301,7 @@ function EveryAppAgentSetup() {
             <code className="font-mono text-sm">{gatewayUrl}/mcp</code>
             <CopyButton
               value={`${gatewayUrl}/mcp`}
-              successMessage="MCP URL copied"
+              successMessage={t("help.aiPage.mcpUrlCopied")}
             />
           </CardContent>
         ) : null}
@@ -306,32 +310,36 @@ function EveryAppAgentSetup() {
       <Card size="lg">
         <CardHeader>
           <CardTitle>
-            <h2>Install the SEO skills</h2>
+            <h2>{t("help.aiPage.everyApp.installSkillsTitle")}</h2>
           </CardTitle>
           <CardDescription>
-            Run this in a terminal to add OpenSEO's skills to your agent. They
-            use OpenSEO through your Every App connection.
+            {t("help.aiPage.everyApp.installSkillsDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <code className="font-mono text-sm">{EVERY_APP_SKILLS_COMMAND}</code>
           <CopyButton
             value={EVERY_APP_SKILLS_COMMAND}
-            successMessage="Command copied"
+            successMessage={t("help.secret.commandCopied")}
           />
         </CardContent>
         <CardFooter className="text-muted-foreground">
           <p>
-            Once connected, ask your agent to use{" "}
-            <a
-              href={COACH_DOCS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={LINK_CLASS}
-            >
-              SEO Coach
-            </a>{" "}
-            to help you choose what to do next.
+            <RichText
+              id="help.aiPage.coachFooter"
+              components={{
+                link: (children) => (
+                  <a
+                    href={COACH_DOCS_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={LINK_CLASS}
+                  >
+                    {children}
+                  </a>
+                ),
+              }}
+            />
           </p>
         </CardFooter>
       </Card>

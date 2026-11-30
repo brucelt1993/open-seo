@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Package } from "lucide-react";
 import { CopyButton } from "@/client/components/CopyButton";
+import { useI18n } from "@/client/i18n";
 
+// Used by DashboardSetupAction until dashboard is localized.
 export const AGENT_SETUP_DESCRIPTION =
   "Paste this prompt into your agent to automatically configure OpenSEO for you.";
 
@@ -20,6 +22,7 @@ export function AgentSetupPanel({
   /** Shown under the copy button, e.g. what to do after copying. */
   children?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <>
       <div className="rounded-xl border border-border bg-background/25 p-5">
@@ -28,9 +31,11 @@ export function AgentSetupPanel({
             <Package className="size-5 text-muted-foreground" />
           </span>
           <div>
-            <p className="text-sm font-medium">OpenSEO plugin</p>
+            <p className="text-sm font-medium">
+              {t("help.agentSetup.pluginTitle")}
+            </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              MCP connection + SEO skills
+              {t("help.agentSetup.pluginSubtitle")}
             </p>
           </div>
         </div>
@@ -40,8 +45,8 @@ export function AgentSetupPanel({
             size="lg"
             className="w-full"
             value={prompt}
-            label="Copy setup prompt"
-            successMessage="Setup prompt copied"
+            label={t("help.agentSetup.copySetupPrompt")}
+            successMessage={t("help.agentSetup.setupPromptCopied")}
             onCopy={onCopy}
           />
           {actions ? (
@@ -57,7 +62,7 @@ export function AgentSetupPanel({
           rel="noreferrer"
           className="text-xs text-muted-foreground underline decoration-muted-foreground/25 underline-offset-4 hover:text-foreground"
         >
-          Manual setup
+          {t("help.agentSetup.manualSetup")}
         </a>
       </div>
     </>

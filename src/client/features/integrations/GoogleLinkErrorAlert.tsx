@@ -7,6 +7,7 @@ import {
   AlertTitle,
 } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 import { googleAuthErrorCopy } from "./googleAuthErrorCopy";
 import {
   clearGoogleLinkError,
@@ -35,6 +36,7 @@ export function GoogleLinkErrorAlert({
   provider: GoogleLinkProvider;
   className?: string;
 }) {
+  const { t } = useI18n();
   const [error] = React.useState(() => getGoogleLinkError(provider));
   const [dismissed, setDismissed] = React.useState(false);
 
@@ -53,7 +55,7 @@ export function GoogleLinkErrorAlert({
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label="Dismiss"
+          aria-label={t("common.actions.dismiss")}
           onClick={() => {
             setDismissed(true);
             clearGoogleLinkError();

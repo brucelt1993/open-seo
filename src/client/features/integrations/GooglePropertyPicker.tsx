@@ -15,6 +15,7 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@/client/components/ui/combobox";
+import { RichText, useI18n } from "@/client/i18n";
 import { useState, type ReactNode } from "react";
 
 const GSC_SETUP_GUIDE_URL =
@@ -68,7 +69,7 @@ export function GooglePropertyPicker({
   onSelect,
   onSave,
   saving,
-  saveLabel = "Save property",
+  saveLabel,
   onRetry,
   onReconnect,
   secondaryAction,
@@ -90,7 +91,9 @@ export function GooglePropertyPicker({
   secondaryAction?: SecondaryAction;
   renderActions?: (disabled: boolean) => ReactNode;
 }) {
+  const { t } = useI18n();
   const [removing, setRemoving] = useState<GooglePickerAccount | null>(null);
+  const resolvedSaveLabel = saveLabel ?? t("integrations.google.saveProperty");
   // Expired and unreachable accounts have no properties, so they only appear
   // in the accounts list below, where their reconnect and retry actions live.
   const groups: PropertyGroup[] = accounts
@@ -141,15 +144,22 @@ export function GooglePropertyPicker({
       {!emptyGsc || readOnly ? (
         <div className="space-y-4">
           {readOnly ? (
-            <p className="text-sm font-medium">Manage Google accounts</p>
+            <p className="text-sm font-medium">
+              {t("integrations.google.manageAccounts")}
+            </p>
           ) : (
             <div>
-              <p className="mb-2 text-sm font-medium">Choose property</p>
+              <p className="mb-2 text-sm font-medium">
+                {t("integrations.google.chooseProperty")}
+              </p>
               {loading ? (
-                <Spinner size="sm" label="Loading properties…" />
+                <Spinner
+                  size="sm"
+                  label={t("integrations.google.loadingProperties")}
+                />
               ) : error ? (
                 <QueryError
-                  fallback="Couldn't load properties."
+                  fallback={t("integrations.google.loadPropertiesError")}
                   onRetry={onRetry}
                 />
               ) : (
@@ -174,15 +184,19 @@ export function GooglePropertyPicker({
                 >
                   <ComboboxInput
                     className="w-full"
-                    placeholder="Select a property…"
-                    aria-label="Search properties"
+                    placeholder={t(
+                      "integrations.google.selectPropertyPlaceholder",
+                    )}
+                    aria-label={t(
+                      "integrations.google.searchPropertiesAriaLabel",
+                    )}
                     disabled={saving}
                   />
                   <ComboboxContent>
                     <ComboboxEmpty>
                       {options.length > 0
-                        ? "No matching properties."
-                        : "No properties available. Check the Google accounts below."}
+                        ? t("integrations.google.noMatchingProperties")
+                        : t("integrations.google.noPropertiesAvailable")}
                     </ComboboxEmpty>
                     <ComboboxList>
                       {(group: PropertyGroup) => (
@@ -212,8 +226,12 @@ export function GooglePropertyPicker({
                                   {!option.selectable ? (
                                     <span className="block text-xs">
                                       {provider === "gsc"
-                                        ? "Ask the property owner for Full access, or verify ownership in Search Console."
-                                        : "No verified access"}
+                                        ? t(
+                                            "integrations.google.gscNoPermission",
+                                          )
+                                        : t(
+                                            "integrations.google.ga4NoPermission",
+                                          )}
                                     </span>
                                   ) : null}
                                 </span>
@@ -246,15 +264,21 @@ export function GooglePropertyPicker({
             (account) => accountStatus(account, provider) !== null,
           ) ? (
             <p className="text-xs text-muted-foreground">
-              Having trouble?{" "}
-              <a
-                href={GSC_SETUP_GUIDE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-4"
-              >
-                Setup guide ↗
-              </a>
+              <RichText
+                id="integrations.google.havingTrouble"
+                components={{
+                  link: (children) => (
+                    <a
+                      href={GSC_SETUP_GUIDE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4"
+                    >
+                      {children}
+                    </a>
+                  ),
+                }}
+              />
             </p>
           ) : null}
         </div>
@@ -265,7 +289,7 @@ export function GooglePropertyPicker({
         <div className="flex flex-wrap items-center gap-1">
           {readOnly ? null : (
             <Button size="sm" onClick={onSave} disabled={!canSave || saving}>
-              {saving ? "Saving…" : saveLabel}
+              {saving ? t("common.actions.saving") : resolvedSaveLabel}
             </Button>
           )}
           {secondaryAction ? (

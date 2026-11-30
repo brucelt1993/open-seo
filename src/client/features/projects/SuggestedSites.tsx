@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { DomainFavicon } from "@/client/features/ai-visibility/DomainFavicon";
 import { projectContextQueryKey } from "@/client/features/projects/project-context/shared";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
+import { useI18n } from "@/client/i18n";
 import { getProjectContext } from "@/serverFunctions/projectContext";
 
 const MAX_COMPETITORS = 3;
@@ -23,6 +24,7 @@ export function SuggestedSites({
   projectId: string;
   renderLink: (domain: string, props: ClickableProps) => ReactNode;
 }) {
+  const { t } = useI18n();
   const projectsQuery = useQuery(projectsQueryOptions());
   const contextQuery = useQuery({
     queryKey: projectContextQueryKey(projectId),
@@ -32,10 +34,15 @@ export function SuggestedSites({
     (project) => project.id === projectId,
   )?.domain;
   const sites = [
-    ...(ownDomain ? [{ domain: ownDomain, note: "Your website" }] : []),
+    ...(ownDomain
+      ? [{ domain: ownDomain, note: t("projects.suggestedSites.yourWebsite") }]
+      : []),
     ...(contextQuery.data?.competitors ?? [])
       .slice(0, MAX_COMPETITORS)
-      .map((competitor) => ({ domain: competitor.domain, note: "Competitor" })),
+      .map((competitor) => ({
+        domain: competitor.domain,
+        note: t("projects.suggestedSites.competitor"),
+      })),
   ];
   if (sites.length === 0) return null;
 

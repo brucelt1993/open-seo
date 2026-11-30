@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -28,6 +29,7 @@ export function GoogleAccountRemovalDialog({
   onClose: () => void;
   onRemoved: () => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const impact = useQuery({
     queryKey: ["googleAccountRemovalImpact", provider, accountId],
@@ -61,7 +63,7 @@ export function GoogleAccountRemovalDialog({
       await Promise.all(
         keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       );
-      toast.success("Google account removed");
+      toast.success(t("integrations.google.accountRemovedToast"));
       onRemoved();
     },
   });
@@ -75,38 +77,45 @@ export function GoogleAccountRemovalDialog({
     >
       <DialogContent className="sm:max-w-md" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>Remove Google account?</DialogTitle>
+          <DialogTitle>
+            {t("integrations.google.removeDialog.title")}
+          </DialogTitle>
           <DialogDescription>
-            This removes the account’s {name} connection from OpenSEO. You can
-            reconnect it anytime.
+            {t("integrations.google.removeDialog.description", { name })}
           </DialogDescription>
         </DialogHeader>
         <p className="break-all text-sm font-medium">{label}</p>
         {impact.isPending ? (
           <p role="status" className="text-sm text-muted-foreground">
-            Checking connected projects…
+            {t("integrations.google.removeDialog.checkingImpact")}
           </p>
         ) : impact.isError ? (
           <div role="alert" className="text-sm">
             <p className="text-destructive">
-              Couldn't check connected projects.
+              {t("integrations.google.removeDialog.impactError")}
             </p>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => void impact.refetch()}
             >
-              Try again
+              {t("common.actions.retry")}
             </Button>
           </div>
         ) : impact.data.projectCount > 0 ? (
           <p className="text-sm font-medium">
-            This will also disconnect {name} from {impact.data.projectCount}{" "}
-            project{impact.data.projectCount === 1 ? "" : "s"}.
+            {t(
+              pluralKey(
+                impact.data.projectCount,
+                "integrations.google.removeDialog.impactOne",
+                "integrations.google.removeDialog.impactOther",
+              ),
+              { name, count: impact.data.projectCount },
+            )}
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            No projects will be affected.
+            {t("integrations.google.removeDialog.impactNone")}
           </p>
         )}
         {removal.isError ? (
@@ -121,7 +130,7 @@ export function GoogleAccountRemovalDialog({
             disabled={removal.isPending}
             onClick={onClose}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -131,7 +140,9 @@ export function GoogleAccountRemovalDialog({
             }
             onClick={() => removal.mutate()}
           >
-            {removal.isPending ? "Removing…" : "Remove account"}
+            {removal.isPending
+              ? t("integrations.google.removeDialog.removing")
+              : t("integrations.google.removeDialog.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

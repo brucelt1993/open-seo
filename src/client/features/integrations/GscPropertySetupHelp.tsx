@@ -1,4 +1,6 @@
 import { Button } from "@/client/components/ui/button";
+import { pluralKey, useI18n } from "@/client/i18n";
+import { accountLabel } from "./GoogleAccounts";
 import type { GooglePickerAccount } from "./GooglePropertyPicker";
 
 export function GscPropertySetupHelp({
@@ -16,27 +18,26 @@ export function GscPropertySetupHelp({
   onRetry: () => void;
   onReconnect: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <>
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-        <h2 className="font-semibold">We couldn’t find your website</h2>
+        <h2 className="font-semibold">{t("integrations.gscHelp.title")}</h2>
         <p className="break-words text-muted-foreground">
-          We checked{" "}
-          {accounts
-            .map(
-              (account) =>
-                account.email ??
-                `Google account · ${account.accountId.slice(-6)}`,
-            )
-            .join(", ")}
-          .
+          {t("integrations.gscHelp.checkedAccounts", {
+            accounts: accounts
+              .map((account) => accountLabel(account))
+              .join(", "),
+          })}
         </p>
         <p className="text-muted-foreground">
-          Add your site to Search Console, or ask whoever manages it to give
-          {accounts.length === 1
-            ? " this account"
-            : " one of these accounts"}{" "}
-          access.
+          {t(
+            pluralKey(
+              accounts.length,
+              "integrations.gscHelp.grantAccessOne",
+              "integrations.gscHelp.grantAccessOther",
+            ),
+          )}
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <a
@@ -45,7 +46,7 @@ export function GscPropertySetupHelp({
             rel="noopener noreferrer"
             className="underline underline-offset-4"
           >
-            Open Search Console ↗
+            {t("integrations.gscHelp.openSearchConsole")}
           </a>
           <a
             href="https://openseo.so/blogs/google-search-console-setup"
@@ -53,7 +54,7 @@ export function GscPropertySetupHelp({
             rel="noopener noreferrer"
             className="underline underline-offset-4"
           >
-            Setup guide
+            {t("integrations.gscHelp.setupGuide")}
           </a>
         </div>
       </div>
@@ -64,7 +65,9 @@ export function GscPropertySetupHelp({
           onClick={onRetry}
           disabled={loading || busy}
         >
-          {loading ? "Refreshing…" : "Refresh"}
+          {loading
+            ? t("integrations.gscHelp.refreshing")
+            : t("common.actions.refresh")}
         </Button>
         <Button
           variant="ghost"
@@ -73,7 +76,9 @@ export function GscPropertySetupHelp({
           disabled={loading || busy}
           pending={linking}
         >
-          {linking ? "Opening Google…" : "Use a different Google account"}
+          {linking
+            ? t("integrations.google.openingGoogle")
+            : t("integrations.gscHelp.useDifferentAccount")}
         </Button>
       </div>
     </>

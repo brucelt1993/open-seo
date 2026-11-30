@@ -1,4 +1,5 @@
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 
 export function GoogleConnectedState({
   property,
@@ -21,6 +22,7 @@ export function GoogleConnectedState({
   canManageAccounts: boolean;
   disabled: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-4">
       <div className="min-w-0">
@@ -29,7 +31,9 @@ export function GoogleConnectedState({
         </p>
         {detail ? (
           <p className="mt-1 text-xs text-muted-foreground">
-            ID {detail.replace(/^properties\//, "")}
+            {t("integrations.google.propertyId", {
+              id: detail.replace(/^properties\//, ""),
+            })}
           </p>
         ) : null}
         {email ? (
@@ -45,12 +49,14 @@ export function GoogleConnectedState({
         >
           <Button variant="outline" size="sm" onClick={onChange}>
             {canManage
-              ? "Change property or account"
-              : "Manage Google accounts"}
+              ? t("integrations.google.changePropertyOrAccount")
+              : t("integrations.google.manageAccounts")}
           </Button>
           {canManage ? (
             <Button variant="destructive" size="sm" onClick={onDisconnect}>
-              {disconnecting ? "Disconnecting…" : "Disconnect project"}
+              {disconnecting
+                ? t("integrations.google.disconnecting")
+                : t("integrations.google.disconnectProject")}
             </Button>
           ) : null}
         </fieldset>

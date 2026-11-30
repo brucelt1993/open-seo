@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import {
   aiVisibilityKey,
 } from "@/client/features/ai-visibility/shared";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
+import { RichText, useI18n } from "@/client/i18n";
 import {
   clearLastProjectId,
   getLastProjectId,
@@ -26,17 +27,18 @@ import { isDefaultProjectName } from "@/shared/ai-visibility";
 import type { ProjectSummary } from "./types";
 
 export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const projectsQuery = useQuery(projectsQueryOptions());
 
   return (
     <QueryState
       query={projectsQuery}
-      errorFallback="Failed to load the project"
+      errorFallback={t("projects.settings.loadError")}
     >
       {(projects) => {
         const project = projects.find((entry) => entry.id === projectId);
         if (!project) {
-          return <QueryError fallback="This project was not found." />;
+          return <QueryError fallback={t("projects.settings.notFound")} />;
         }
         return (
           <div className="space-y-8">
@@ -50,18 +52,31 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
   );
 }
 
-const generalSchema = z.object({
-  name: z.string().trim().min(1, "Enter a project name."),
-  domain: z.string(),
-  market: z.object({ locationCode: z.number(), languageCode: z.string() }),
-});
+type GeneralFormValues = {
+  name: string;
+  domain: string;
+  market: { locationCode: number; languageCode: string };
+};
 
 function GeneralSection({ project }: { project: ProjectSummary }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [keepBrand, setKeepBrand] = useState(false);
+  const generalSchema = useMemo(
+    () =>
+      z.object({
+        name: z.string().trim().min(1, t("projects.settings.nameRequired")),
+        domain: z.string(),
+        market: z.object({
+          locationCode: z.number(),
+          languageCode: z.string(),
+        }),
+      }),
+    [t],
+  );
 
   const updateMutation = useMutation({
-    mutationFn: (values: z.infer<typeof generalSchema>) =>
+    mutationFn: (values: GeneralFormValues) =>
       updateProject({
         data: {
           projectId: project.id,
@@ -89,7 +104,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
         queryKey: aiVisibilityKey(project.id),
       });
       setKeepBrand(false);
-      toast.success("Project updated");
+      toast.success(t("projects.settings.updatedToast"));
       toastInitialAudit(saved.initialAudit);
     },
   });
@@ -116,12 +131,16 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
 
   return (
     <section className="space-y-3">
-      <SectionHeader title="General" />
+      <SectionHeader title={t("projects.settings.generalTitle")} />
       <form.AppForm>
         <form.Form className="flex flex-col gap-4">
           <form.AppField name="name">
             {(field) => (
-              <field.TextField label="Name" maxLength={120} required />
+              <field.TextField
+                label={t("projects.fields.name")}
+                maxLength={120}
+                required
+              />
             )}
           </form.AppField>
 
@@ -140,17 +159,21 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
             {(field) => (
               <field.TextField
                 label={
-                  <>
-                    Domain{" "}
-                    <span className="font-normal text-muted-foreground">
-                      (optional)
-                    </span>
-                  </>
+                  <RichText
+                    id="projects.fields.domainLabelOptional"
+                    components={{
+                      muted: (children) => (
+                        <span className="font-normal text-muted-foreground">
+                          {children}
+                        </span>
+                      ),
+                    }}
+                  />
                 }
                 description={
                   isEveryAppClientAuthMode()
-                    ? "Adding your website starts a 50-page site audit."
-                    : "Adding your website starts a 50-page scan with JavaScript rendering. Rendering uses your credits."
+                    ? t("projects.fields.domainAuditHintEveryApp")
+                    : t("projects.fields.domainAuditHint")
                 }
                 placeholder="example.com"
                 maxLength={255}
@@ -168,8 +191,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
               )}
             </form.Field>
             <span className="text-xs text-muted-foreground">
-              Keyword, SERP, and domain data uses this country and language
-              unless a call asks for a different one.
+              {t("projects.settings.marketDescription")}
             </span>
           </div>
 
@@ -177,7 +199,7 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
             <form.Subscribe selector={(state) => state.isDefaultValue}>
               {(isDefaultValue) => (
                 <form.SubmitButton disabled={isDefaultValue}>
-                  Save changes
+                  {t("common.actions.saveChanges")}
                 </form.SubmitButton>
               )}
             </form.Subscribe>
@@ -203,6 +225,7 @@ function BrandChangeNote({
   keeping: boolean;
   onKeep: () => void;
 }) {
+  const { t } = useI18n();
   const renamed = name.trim();
   const changing =
     !project.brandName &&
@@ -218,19 +241,19 @@ function BrandChangeNote({
   if (keeping)
     return (
       <p className="text-sm text-muted-foreground">
-        We’ll keep tracking “{project.name}”.
+        {t("projects.settings.brandKeepConfirmed", { name: project.name })}
       </p>
     );
   return (
     <p className="text-sm text-muted-foreground">
-      We’ll start checking for “{renamed}” in AI search.{" "}
+      {t("projects.settings.brandRenameNotice", { name: renamed })}{" "}
       <Button
         type="button"
         variant="link"
         className="h-auto p-0"
         onClick={onKeep}
       >
-        Keep tracking “{project.name}”
+        {t("projects.settings.brandKeepAction", { name: project.name })}
       </Button>
     </p>
   );
@@ -243,6 +266,7 @@ function DangerSection({
   project: ProjectSummary;
   canArchive: boolean;
 }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const archiveMutation = useMutation({
@@ -252,7 +276,7 @@ function DangerSection({
       await queryClient.invalidateQueries({
         queryKey: projectsQueryOptions().queryKey,
       });
-      toast.success("Project archived");
+      toast.success(t("projects.settings.archivedToast"));
       // Re-resolve to a remaining project via the landing redirect.
       void navigate({ to: "/" });
     },
@@ -260,18 +284,20 @@ function DangerSection({
 
   return (
     <section className="space-y-3 border-t border-border pt-8">
-      <SectionHeader title="Archive project" />
+      <SectionHeader title={t("projects.settings.archiveTitle")} />
       <div className="flex items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
           {canArchive
-            ? "Archiving removes the project from your workspace and stops its scheduled rank tracking. You can restore it later from the Projects page."
-            : "You can't archive your only project."}
+            ? t("projects.settings.archiveDescription")
+            : t("projects.settings.archiveOnlyProject")}
         </p>
         <div className="flex shrink-0 gap-2">
           <InlineConfirm
-            label={`Archive ${project.name}`}
-            triggerLabel="Archive project"
-            confirmLabel="Yes, archive project"
+            label={t("projects.settings.archiveAriaLabel", {
+              name: project.name,
+            })}
+            triggerLabel={t("projects.settings.archiveTitle")}
+            confirmLabel={t("projects.settings.archiveConfirm")}
             pending={archiveMutation.isPending}
             disabled={!canArchive}
             onConfirm={() => archiveMutation.mutate()}

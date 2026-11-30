@@ -4,6 +4,7 @@ import { aiVisibilityKey } from "@/client/features/ai-visibility/shared";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
+import { useI18n } from "@/client/i18n";
 import { isDefaultProjectName } from "@/shared/ai-visibility";
 import { useContextUpdate } from "./shared";
 
@@ -14,6 +15,7 @@ export function BrandNameSection({
   projectId: string;
   brandName: string | null;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const update = useContextUpdate(projectId);
   const projects = useQuery(projectsQueryOptions());
@@ -46,12 +48,16 @@ export function BrandNameSection({
         htmlFor="context-brand-name"
         className="text-sm font-medium text-foreground"
       >
-        Brand name
+        {t("projects.context.brandName.label")}
       </label>
       <p className="text-xs text-muted-foreground">
-        We look for this name in AI answers.
-        {!value.trim() &&
-          ` Leave blank to use ${usesDomain ? "your domain" : "the project name"}.`}
+        {value.trim()
+          ? t("projects.context.brandName.description")
+          : t(
+              usesDomain
+                ? "projects.context.brandName.descriptionBlankDomain"
+                : "projects.context.brandName.descriptionBlankProject",
+            )}
       </p>
       <Input
         id="context-brand-name"
@@ -62,7 +68,7 @@ export function BrandNameSection({
       />
       <div className="flex justify-end pt-2">
         <Button type="submit" size="sm" disabled={update.isPending || !changed}>
-          Save changes
+          {t("common.actions.saveChanges")}
         </Button>
       </div>
     </form>

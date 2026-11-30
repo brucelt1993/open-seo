@@ -3,10 +3,10 @@ import { InlineConfirm } from "@/client/components/InlineConfirm";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { QueryState } from "@/client/components/QueryState";
+import { useI18n } from "@/client/i18n";
 import { getProjectContext } from "@/serverFunctions/projectContext";
 import {
   PROJECT_CONTEXT_SECTION_KEYS,
-  PROJECT_CONTEXT_SECTION_LABELS,
   PROSE_MAX_CHARS,
   type ProjectContextSectionKey,
 } from "@/types/schemas/projectContext";
@@ -28,25 +28,34 @@ import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Textarea } from "@/client/components/ui/textarea";
 
-const SECTION_HINTS: Record<ProjectContextSectionKey, string> = {
-  business_overview: "What you sell, who buys it, and where.",
-  current_goal: "What you're pushing for right now, and by when.",
-  positioning: "Why someone picks you over the alternatives.",
-  writing_preferences: "Voice, words to avoid, topics that are off-limits.",
-};
-
-const SECTION_PLACEHOLDERS: Record<ProjectContextSectionKey, string> = {
-  business_overview:
-    "e.g. Booking software for independent restaurants in the US and Canada. Buyers are owner-operators, not marketers.",
-  current_goal:
-    "e.g. Double organic signups by Q4. Comparison pages are the current bet.",
-  positioning:
-    "e.g. The only booking tool that sets up in an afternoon. Cheaper than the incumbents, simpler than the DIY stack.",
-  writing_preferences:
-    "e.g. Plain and direct, no hype. Never say 'seamless' or 'game-changing'. Don't write about competitor pricing.",
-};
+const SECTION_KEYS = {
+  business_overview: {
+    label: "projects.context.sections.businessOverview.label",
+    hint: "projects.context.sections.businessOverview.hint",
+    placeholder: "projects.context.sections.businessOverview.placeholder",
+  },
+  current_goal: {
+    label: "projects.context.sections.currentGoal.label",
+    hint: "projects.context.sections.currentGoal.hint",
+    placeholder: "projects.context.sections.currentGoal.placeholder",
+  },
+  positioning: {
+    label: "projects.context.sections.positioning.label",
+    hint: "projects.context.sections.positioning.hint",
+    placeholder: "projects.context.sections.positioning.placeholder",
+  },
+  writing_preferences: {
+    label: "projects.context.sections.writingPreferences.label",
+    hint: "projects.context.sections.writingPreferences.hint",
+    placeholder: "projects.context.sections.writingPreferences.placeholder",
+  },
+} as const satisfies Record<
+  ProjectContextSectionKey,
+  { label: string; hint: string; placeholder: string }
+>;
 
 export function ProjectContextPage({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const contextQuery = useQuery({
     queryKey: projectContextQueryKey(projectId),
     queryFn: () => getProjectContext({ data: { projectId } }),
@@ -58,16 +67,14 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
   return (
     <QueryState
       query={contextQuery}
-      errorFallback="Failed to load project context"
+      errorFallback={t("projects.context.loadError")}
     >
       {(context) => (
         // key remounts the whole page when the project switches under it, so no
         // draft, open form, or edit state can carry over to another project.
         <div key={projectId} className="space-y-8">
           <p className="text-sm text-muted-foreground">
-            What Claude Code and any other connected MCP client know about this
-            project. They read it before they work and write back what they
-            learn, so correct anything that looks wrong.
+            {t("projects.context.intro")}
           </p>
 
           <BrandNameSection
@@ -112,6 +119,7 @@ function ProseSections({
   sections: ProjectContextData["sections"];
   missingSections: ProjectContextData["missingSections"];
 }) {
+  const { t } = useI18n();
   const update = useContextUpdate(projectId);
   const stored = new Map(sections.map((section) => [section.key, section]));
   // Only the fields the user actually touched are pinned locally; the rest
@@ -160,13 +168,14 @@ function ProseSections({
         <EmptyState
           size="sm"
           icon={null}
-          title="Nothing written down yet"
-          description="Fill in what you can — or ask your agent to draft it from your site and confirm what it got right."
+          title={t("projects.context.prose.emptyTitle")}
+          description={t("projects.context.prose.emptyDescription")}
         />
       ) : null}
 
       {PROJECT_CONTEXT_SECTION_KEYS.map((key) => {
         const section = stored.get(key);
+        const keys = SECTION_KEYS[key];
         return (
           <div key={key} className="space-y-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -174,17 +183,17 @@ function ProseSections({
                 htmlFor={`context-${key}`}
                 className="text-sm font-medium text-foreground"
               >
-                {PROJECT_CONTEXT_SECTION_LABELS[key]}
+                {t(keys.label)}
               </label>
               {section ? (
                 <Provenance by={section.updatedBy} at={section.updatedAt} />
               ) : (
-                <span className="text-xs text-muted-foreground">Empty</span>
+                <span className="text-xs text-muted-foreground">
+                  {t("projects.context.prose.emptyBadge")}
+                </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {SECTION_HINTS[key]}
-            </p>
+            <p className="text-xs text-muted-foreground">{t(keys.hint)}</p>
             <Textarea
               id={`context-${key}`}
               value={draftOf(key)}
@@ -203,7 +212,7 @@ function ProseSections({
               }}
               rows={4}
               maxLength={PROSE_MAX_CHARS}
-              placeholder={SECTION_PLACEHOLDERS[key]}
+              placeholder={t(keys.placeholder)}
             />
           </div>
         );
@@ -215,7 +224,7 @@ function ProseSections({
           size="sm"
           disabled={update.isPending || changed.length === 0}
         >
-          Save changes
+          {t("common.actions.saveChanges")}
         </Button>
       </div>
     </form>
@@ -229,22 +238,23 @@ function CustomSections({
   projectId: string;
   customSections: ProjectContextData["customSections"];
 }) {
+  const { t } = useI18n();
   const update = useContextUpdate(projectId);
   const [editingSlug, setEditingSlug] = React.useState<string | null>(null);
 
   return (
     <section className="space-y-3">
       <SectionHeader
-        title="Custom sections"
-        hint="Anything an agent wrote down that didn't fit the sections above."
+        title={t("projects.context.customSections.title")}
+        hint={t("projects.context.customSections.hint")}
       />
 
       {customSections.length === 0 ? (
         <EmptyState
           size="sm"
           icon={null}
-          title="Nothing here yet"
-          description="Agents add a section when they learn something important that has nowhere else to live."
+          title={t("projects.context.customSections.emptyTitle")}
+          description={t("projects.context.customSections.emptyDescription")}
         />
       ) : (
         <div className="space-y-3">
@@ -278,13 +288,20 @@ function CustomSections({
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={`Edit ${custom.title ?? custom.slug}`}
+                      aria-label={t("projects.context.list.editAriaLabel", {
+                        label: custom.title ?? custom.slug,
+                      })}
                       onClick={() => setEditingSlug(custom.slug)}
                     >
                       <Pencil className="size-3.5" />
                     </Button>
                     <InlineConfirm
-                      label={`Delete ${custom.title ?? custom.slug}`}
+                      label={t(
+                        "projects.context.customSections.deleteAriaLabel",
+                        {
+                          title: custom.title ?? custom.slug,
+                        },
+                      )}
                       pending={update.isPending}
                       onConfirm={() =>
                         update.mutate([{ deleteCustomSection: custom.slug }])
@@ -315,6 +332,7 @@ function CustomSectionForm({
   onCancel: () => void;
   onSave: (title: string, content: string) => void;
 }) {
+  const { t } = useI18n();
   const [title, setTitle] = React.useState(custom.title ?? "");
   const [content, setContent] = React.useState(custom.content);
 
@@ -332,14 +350,14 @@ function CustomSectionForm({
         onChange={(event) => setTitle(event.target.value)}
         placeholder={custom.slug}
         maxLength={120}
-        aria-label="Section title"
+        aria-label={t("projects.context.customSections.titleAriaLabel")}
       />
       <Textarea
         value={content}
         onChange={(event) => setContent(event.target.value)}
         rows={5}
         maxLength={PROSE_MAX_CHARS}
-        aria-label="Section content"
+        aria-label={t("projects.context.customSections.contentAriaLabel")}
       />
       <FormActions
         pending={pending}
@@ -358,21 +376,22 @@ function ResearchLog({
   projectId: string;
   researchLog: ProjectContextData["researchLog"];
 }) {
+  const { t } = useI18n();
   const update = useContextUpdate(projectId);
 
   return (
     <section className="space-y-3">
       <SectionHeader
-        title="Research log"
-        hint="What's already been looked up, so nobody buys the same data twice."
+        title={t("projects.context.researchLog.title")}
+        hint={t("projects.context.researchLog.hint")}
       />
 
       {researchLog.length === 0 ? (
         <EmptyState
           size="sm"
           icon={null}
-          title="Nothing logged yet"
-          description="Agents record paid research here as they run it."
+          title={t("projects.context.researchLog.emptyTitle")}
+          description={t("projects.context.researchLog.emptyDescription")}
         />
       ) : (
         <ul className={listClass}>
@@ -390,7 +409,9 @@ function ResearchLog({
               </div>
               <RowActions>
                 <InlineConfirm
-                  label={`Delete log entry from ${entry.entryDate}`}
+                  label={t("projects.context.researchLog.deleteAriaLabel", {
+                    date: entry.entryDate,
+                  })}
                   pending={update.isPending}
                   onConfirm={() =>
                     update.mutate([{ removeResearchLog: [entry.id] }])

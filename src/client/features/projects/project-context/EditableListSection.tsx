@@ -4,6 +4,7 @@ import { Button } from "@/client/components/ui/button";
 import { EmptyState } from "@/client/components/EmptyState";
 import { InlineConfirm } from "@/client/components/InlineConfirm";
 import { SectionHeader } from "@/client/components/PageHeader";
+import { useI18n } from "@/client/i18n";
 import { RowActions, listClass } from "./shared";
 
 /** The same add, edit, and remove interaction for both context lists. */
@@ -34,6 +35,7 @@ export function EditableListSection<T>({
   onRemove: (item: T) => void;
   pending: boolean;
 }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState<string | null>(null);
   const close = () => setEditing(null);
 
@@ -83,13 +85,17 @@ export function EditableListSection<T>({
                     variant="ghost"
                     size="icon-xs"
                     disabled={pending}
-                    aria-label={`Edit ${getLabel(item)}`}
+                    aria-label={t("projects.context.list.editAriaLabel", {
+                      label: getLabel(item),
+                    })}
                     onClick={() => setEditing(id)}
                   >
                     <Pencil className="size-3.5" />
                   </Button>
                   <InlineConfirm
-                    label={`Remove ${getLabel(item)}`}
+                    label={t("projects.context.list.removeAriaLabel", {
+                      label: getLabel(item),
+                    })}
                     pending={pending}
                     onConfirm={() => onRemove(item)}
                   />

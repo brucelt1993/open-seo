@@ -4,6 +4,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { findLast } from "remeda";
 import { FolderCog, Plus, Settings } from "lucide-react";
+import { useI18n } from "@/client/i18n";
 import { setLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import {
@@ -18,7 +19,7 @@ import {
 import { Button } from "@/client/components/ui/button";
 import { Separator } from "@/client/components/ui/separator";
 import { Skeleton } from "@/client/components/ui/skeleton";
-import { LOCATIONS } from "@/shared/keyword-locations";
+import { getIsoCountryCode, LOCATIONS } from "@/shared/keyword-locations";
 import type { ProjectSummary } from "./types";
 
 const SEARCH_THRESHOLD = 8;
@@ -55,6 +56,7 @@ export function ProjectSwitcher({
   ready: boolean;
   onCloseDrawer?: () => void;
 }) {
+  const { locale, t, formatCountryName } = useI18n();
   const router = useRouter();
   const [creating, setCreating] = React.useState(false);
   const [open, setOpen] = React.useState(false);
@@ -124,12 +126,13 @@ export function ProjectSwitcher({
       >
         <div className="flex items-stretch rounded-lg border border-sidebar-border bg-card">
           <ComboboxTrigger
-            aria-label="Switch project"
+            aria-label={t("projects.switcher.switchAriaLabel")}
             className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-l-lg px-3 py-1.5 text-left hover:bg-accent"
           >
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-medium">
-                {activeProject?.name ?? "Select project"}
+                {activeProject?.name ??
+                  t("projects.switcher.selectPlaceholder")}
               </span>
               {activeProject?.domain ? (
                 <span className="truncate text-xs text-muted-foreground">
@@ -145,8 +148,8 @@ export function ProjectSwitcher({
                 <Link
                   to="/p/$projectId/settings"
                   params={{ projectId: activeProject.id }}
-                  aria-label="Project settings"
-                  title="Project settings"
+                  aria-label={t("nav.projectSettings")}
+                  title={t("nav.projectSettings")}
                   onClick={() => {
                     setOpen(false);
                     onCloseDrawer?.();
@@ -164,13 +167,13 @@ export function ProjectSwitcher({
           {projects.length >= SEARCH_THRESHOLD ? (
             <ComboboxInput
               className="w-auto"
-              placeholder="Find project…"
-              aria-label="Filter projects"
+              placeholder={t("projects.switcher.findPlaceholder")}
+              aria-label={t("projects.switcher.filterAriaLabel")}
               showTrigger={false}
             />
           ) : null}
           {projects.length > 0 ? (
-            <ComboboxEmpty>No projects match.</ComboboxEmpty>
+            <ComboboxEmpty>{t("projects.switcher.noMatches")}</ComboboxEmpty>
           ) : null}
           <ComboboxList className="max-h-[min(60vh,21rem)]">
             {(project: ProjectSummary) => (
@@ -186,7 +189,11 @@ export function ProjectSwitcher({
                 {sharesDomainAcrossCountries(project, projects) &&
                 LOCATIONS[project.locationCode] ? (
                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                    {LOCATIONS[project.locationCode]}
+                    {locale === "en"
+                      ? LOCATIONS[project.locationCode]
+                      : formatCountryName(
+                          getIsoCountryCode(project.locationCode),
+                        )}
                   </span>
                 ) : null}
               </ComboboxItem>
@@ -203,7 +210,7 @@ export function ProjectSwitcher({
               }}
             >
               <Plus className="size-4" />
-              New project
+              {t("projects.actions.newProject")}
             </Button>
             <Button
               nativeButton={false}
@@ -220,7 +227,7 @@ export function ProjectSwitcher({
               className="justify-start"
             >
               <FolderCog className="size-4" />
-              Manage projects
+              {t("projects.switcher.manageProjects")}
             </Button>
           </div>
         </ComboboxContent>

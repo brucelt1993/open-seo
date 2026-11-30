@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Input } from "@/client/components/ui/input";
 import { FormActions } from "@/client/components/FormActions";
+import { useI18n } from "@/client/i18n";
 import type { ProjectContextUpdate } from "@/types/schemas/projectContext";
 import { EditableListSection } from "./EditableListSection";
 import { Provenance, useContextUpdate, type ContextCompetitor } from "./shared";
@@ -14,6 +15,7 @@ export function CompetitorsSection({
   projectId: string;
   competitors: ContextCompetitor[];
 }) {
+  const { t } = useI18n();
   const update = useContextUpdate(projectId);
 
   const save = (
@@ -40,11 +42,11 @@ export function CompetitorsSection({
 
   return (
     <EditableListSection
-      title="Competitors"
-      hint="The sites you measure yourself against."
-      addLabel="Add competitor"
-      emptyTitle="No competitors yet"
-      emptyDescription="Add the sites you compete with, or ask your agent to find them from your rankings and save them here."
+      title={t("projects.context.competitors.title")}
+      hint={t("projects.context.competitors.hint")}
+      addLabel={t("projects.context.competitors.add")}
+      emptyTitle={t("projects.context.competitors.emptyTitle")}
+      emptyDescription={t("projects.context.competitors.emptyDescription")}
       items={competitors}
       getId={(item) => item.id}
       getLabel={(item) => item.domain}
@@ -89,6 +91,7 @@ function CompetitorForm({
   onCancel: () => void;
   onSave: (draft: CompetitorDraft) => void;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = React.useState<CompetitorDraft>({
     domain: initial?.domain ?? "",
     name: initial?.name ?? "",
@@ -113,22 +116,22 @@ function CompetitorForm({
           }
           placeholder="competitor.com"
           maxLength={255}
-          aria-label="Competitor domain"
+          aria-label={t("projects.context.competitors.domainAriaLabel")}
         />
         <Input
           value={draft.name}
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-          placeholder="Name (optional)"
+          placeholder={t("projects.context.competitors.namePlaceholder")}
           maxLength={120}
-          aria-label="Competitor name"
+          aria-label={t("projects.context.competitors.nameAriaLabel")}
         />
       </div>
       <Input
         value={draft.notes}
         onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-        placeholder="Why they matter — e.g. wins every comparison keyword (optional)"
+        placeholder={t("projects.context.competitors.notesPlaceholder")}
         maxLength={500}
-        aria-label="Competitor notes"
+        aria-label={t("projects.context.competitors.notesAriaLabel")}
       />
       <FormActions
         pending={pending}

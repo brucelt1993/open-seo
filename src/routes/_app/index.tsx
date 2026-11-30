@@ -7,7 +7,7 @@ import {
   getErrorCode,
   getUnexpectedErrorMessage,
 } from "@/client/lib/error-messages";
-import { useLocale } from "@/client/i18n";
+import { useI18n } from "@/client/i18n";
 import { AuthErrorCard } from "@/client/components/AuthErrorCard";
 import { QueryError } from "@/client/components/QueryState";
 import { DashboardSkeleton } from "@/client/features/dashboard/DashboardPage";
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function IndexRedirect() {
+  const { t } = useI18n();
   const navigate = useNavigate();
-  useLocale();
 
   // Open the remembered project at once instead of waiting on the project
   // list. localStorage is untrusted, but the project layout checks access and,
@@ -58,7 +58,7 @@ function IndexRedirect() {
       return (
         <StatusScreen
           pending
-          description="Redirecting you to billing so you can start a hosted subscription."
+          description={t("projects.index.redirectingToBilling")}
         />
       );
     }

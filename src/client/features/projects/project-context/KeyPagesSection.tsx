@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
+import { useI18n } from "@/client/i18n";
 import {
   KEY_PAGE_ROLES,
   type KeyPageRole,
@@ -17,16 +18,18 @@ import {
 import { EditableListSection } from "./EditableListSection";
 import { Provenance, useContextUpdate, type ContextKeyPage } from "./shared";
 
-const ROLE_LABELS: Record<KeyPageRole, string> = {
-  hub: "Hub page",
-  spoke: "Supporting page",
-  money: "Money page",
-  other: "Other",
+const ROLE_LABEL_KEYS: Record<
+  KeyPageRole,
+  | "projects.context.keyPages.roles.hub"
+  | "projects.context.keyPages.roles.spoke"
+  | "projects.context.keyPages.roles.money"
+  | "projects.context.keyPages.roles.other"
+> = {
+  hub: "projects.context.keyPages.roles.hub",
+  spoke: "projects.context.keyPages.roles.spoke",
+  money: "projects.context.keyPages.roles.money",
+  other: "projects.context.keyPages.roles.other",
 };
-const roleItems = KEY_PAGE_ROLES.map((role) => ({
-  value: role,
-  label: ROLE_LABELS[role],
-}));
 
 type KeyPageDraft = {
   url: string;
@@ -42,6 +45,7 @@ export function KeyPagesSection({
   projectId: string;
   keyPages: ContextKeyPage[];
 }) {
+  const { t } = useI18n();
   const update = useContextUpdate(projectId);
 
   const save = (
@@ -69,11 +73,11 @@ export function KeyPagesSection({
 
   return (
     <EditableListSection
-      title="Key pages"
-      hint="A shortlist of the pages that carry the site — not an inventory."
-      addLabel="Add page"
-      emptyTitle="No key pages yet"
-      emptyDescription="Add the handful that has to rank, or let an agent propose them from your last site audit."
+      title={t("projects.context.keyPages.title")}
+      hint={t("projects.context.keyPages.hint")}
+      addLabel={t("projects.context.keyPages.add")}
+      emptyTitle={t("projects.context.keyPages.emptyTitle")}
+      emptyDescription={t("projects.context.keyPages.emptyDescription")}
       items={keyPages}
       getId={(item) => item.id}
       getLabel={(item) => item.url}
@@ -84,12 +88,14 @@ export function KeyPagesSection({
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span className="truncate text-sm font-medium">{item.url}</span>
             <Badge variant="secondary" size="sm">
-              {ROLE_LABELS[item.role]}
+              {t(ROLE_LABEL_KEYS[item.role])}
             </Badge>
           </div>
           {item.topic ? (
             <p className="text-sm text-muted-foreground">
-              Target: {item.topic}
+              {t("projects.context.keyPages.targetTopicValue", {
+                topic: item.topic,
+              })}
             </p>
           ) : null}
           {item.notes ? (
@@ -121,12 +127,17 @@ function KeyPageForm({
   onCancel: () => void;
   onSave: (draft: KeyPageDraft) => void;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = React.useState<KeyPageDraft>({
     url: initial?.url ?? "",
     role: initial?.role ?? "other",
     topic: initial?.topic ?? "",
     notes: initial?.notes ?? "",
   });
+  const roleItems = KEY_PAGE_ROLES.map((role) => ({
+    value: role,
+    label: t(ROLE_LABEL_KEYS[role]),
+  }));
 
   return (
     <form
@@ -143,7 +154,7 @@ function KeyPageForm({
         onChange={(event) => setDraft({ ...draft, url: event.target.value })}
         placeholder="example.com/pricing"
         maxLength={2048}
-        aria-label="Page URL"
+        aria-label={t("projects.context.keyPages.urlAriaLabel")}
       />
       <div className="grid gap-2 sm:grid-cols-2">
         <Select
@@ -153,13 +164,16 @@ function KeyPageForm({
             if (role !== null) setDraft({ ...draft, role });
           }}
         >
-          <SelectTrigger className="w-full" aria-label="Page role">
+          <SelectTrigger
+            className="w-full"
+            aria-label={t("projects.context.keyPages.roleAriaLabel")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {KEY_PAGE_ROLES.map((role) => (
-              <SelectItem key={role} value={role}>
-                {ROLE_LABELS[role]}
+            {roleItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -169,17 +183,17 @@ function KeyPageForm({
           onChange={(event) =>
             setDraft({ ...draft, topic: event.target.value })
           }
-          placeholder="Target topic (optional)"
+          placeholder={t("projects.context.keyPages.topicPlaceholder")}
           maxLength={200}
-          aria-label="Target topic"
+          aria-label={t("projects.context.keyPages.topicAriaLabel")}
         />
       </div>
       <Input
         value={draft.notes}
         onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-        placeholder="Notes (optional)"
+        placeholder={t("projects.context.keyPages.notesPlaceholder")}
         maxLength={500}
-        aria-label="Page notes"
+        aria-label={t("projects.context.keyPages.notesAriaLabel")}
       />
       <FormActions
         pending={pending}
