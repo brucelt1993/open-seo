@@ -22,6 +22,7 @@ const LOCALE_CHANGE_EVENT = "openseo-locale-change";
 let unsavedLocale: AppLocale | null = null;
 let setLocaleSeq = 0;
 let notifyingSubscribers = false;
+let attachedWindow: typeof window | null = null;
 
 const messageCatalogs: Record<
   AppLocale,
@@ -64,12 +65,8 @@ export function resolveBrowserLocale(languages?: readonly string[]): AppLocale {
 }
 
 function readStoredLocale(): AppLocale | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  if (unsavedLocale) {
-    return unsavedLocale;
-  }
+  if (typeof window === "undefined") return null;
+  if (unsavedLocale) return unsavedLocale;
   try {
     const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
     return isAppLocale(stored) ? stored : null;
@@ -79,9 +76,7 @@ function readStoredLocale(): AppLocale | null {
 }
 
 function writeStoredLocale(locale: AppLocale): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     unsavedLocale = null;
@@ -97,9 +92,7 @@ export function applyDocumentLocale(locale: AppLocale): void {
 }
 
 export function getLocale(): AppLocale {
-  if (typeof window === "undefined") {
-    return "en";
-  }
+  if (typeof window === "undefined") return "en";
   return readStoredLocale() ?? resolveBrowserLocale();
 }
 
@@ -111,12 +104,14 @@ function isLocaleReady(locale: AppLocale): boolean {
   );
 }
 
+function notifySubscribers(): void {
+  for (const listener of subscribers) listener();
+}
+
 function notifyLocaleSubscribers(): void {
   notifyingSubscribers = true;
   try {
-    for (const listener of subscribers) {
-      listener();
-    }
+    notifySubscribers();
     if (
       typeof window !== "undefined" &&
       typeof window.dispatchEvent === "function" &&
@@ -129,58 +124,62 @@ function notifyLocaleSubscribers(): void {
   }
 }
 
+function handleWindowLocaleChange(): void {
+  if (notifyingSubscribers) return;
+  applyDocumentLocale(getLocale());
+  notifySubscribers();
+}
+
+function handleWindowStorage(event: StorageEvent): void {
+  if (event.key && event.key !== LOCALE_STORAGE_KEY) return;
+  unsavedLocale = null;
+  const next = getLocale();
+  applyDocumentLocale(next);
+  if (!loadedLocales.has(next) && localeLoaders.has(next)) {
+    void ensureLocaleLoaded(next);
+  }
+  notifySubscribers();
+}
+
+function attachWindowListeners(): void {
+  if (
+    attachedWindow ||
+    typeof window === "undefined" ||
+    typeof window.addEventListener !== "function"
+  ) {
+    return;
+  }
+  window.addEventListener(LOCALE_CHANGE_EVENT, handleWindowLocaleChange);
+  window.addEventListener("storage", handleWindowStorage);
+  attachedWindow = window;
+}
+
+function detachWindowListeners(): void {
+  if (!attachedWindow) return;
+  if (typeof attachedWindow.removeEventListener === "function") {
+    attachedWindow.removeEventListener(
+      LOCALE_CHANGE_EVENT,
+      handleWindowLocaleChange,
+    );
+    attachedWindow.removeEventListener("storage", handleWindowStorage);
+  }
+  attachedWindow = null;
+}
+
 function subscribeToLocale(onStoreChange: () => void): () => void {
+  const wasEmpty = subscribers.size === 0;
   subscribers.add(onStoreChange);
-  if (typeof window === "undefined") {
-    return () => {
-      subscribers.delete(onStoreChange);
-    };
-  }
-
-  const hasWindowEvents = typeof window.addEventListener === "function";
-  const handleLocaleChange = () => {
-    if (!notifyingSubscribers) {
-      onStoreChange();
-    }
-  };
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key && event.key !== LOCALE_STORAGE_KEY) {
-      return;
-    }
-    unsavedLocale = null;
-    const next = getLocale();
-    applyDocumentLocale(next);
-    if (!loadedLocales.has(next) && localeLoaders.has(next)) {
-      void ensureLocaleLoaded(next);
-    }
-    onStoreChange();
-  };
-
-  if (hasWindowEvents) {
-    window.addEventListener(LOCALE_CHANGE_EVENT, handleLocaleChange);
-    window.addEventListener("storage", handleStorage);
-  }
+  if (wasEmpty) attachWindowListeners();
 
   return () => {
     subscribers.delete(onStoreChange);
-    if (hasWindowEvents) {
-      window.removeEventListener(LOCALE_CHANGE_EVENT, handleLocaleChange);
-      window.removeEventListener("storage", handleStorage);
-    }
+    if (subscribers.size === 0) detachWindowListeners();
   };
 }
 
-function getServerLocale(): AppLocale {
-  return "en";
-}
-
-function getCurrentReadySnapshot(): boolean {
-  return isLocaleReady(getLocale());
-}
-
-function getServerReadySnapshot(): boolean {
-  return true;
-}
+const getServerLocale = (): AppLocale => "en";
+const getCurrentReadySnapshot = (): boolean => isLocaleReady(getLocale());
+const getServerReadySnapshot = (): boolean => true;
 
 export function registerMessages(
   locale: AppLocale,
@@ -196,9 +195,7 @@ export function registerLocaleLoader(
   locale: AppLocale,
   loader: () => Promise<Partial<Record<TranslationKey, string>>>,
 ): void {
-  if (localeLoaders.get(locale) === loader) {
-    return;
-  }
+  if (localeLoaders.get(locale) === loader) return;
   localeLoaders.set(locale, loader);
   messageCatalogs[locale] = {};
   loadedLocales.delete(locale);
@@ -208,24 +205,16 @@ export function registerLocaleLoader(
 }
 
 export async function ensureLocaleLoaded(locale: AppLocale): Promise<boolean> {
-  if (loadedLocales.has(locale)) {
-    return true;
-  }
+  if (loadedLocales.has(locale)) return true;
   const existing = inflightLoads.get(locale);
-  if (existing) {
-    return existing;
-  }
+  if (existing) return existing;
   const loader = localeLoaders.get(locale);
-  if (!loader) {
-    return false;
-  }
+  if (!loader) return false;
 
   const loadPromise = loader()
     .then((messages) => {
       // Only commit if the loader wasn't replaced while in flight.
-      if (localeLoaders.get(locale) !== loader) {
-        return false;
-      }
+      if (localeLoaders.get(locale) !== loader) return false;
       Object.assign(messageCatalogs[locale], messages);
       loadedLocales.add(locale);
       return true;
@@ -248,9 +237,7 @@ export async function setLocale(next: AppLocale): Promise<void> {
   if (!loadedLocales.has(next) && localeLoaders.has(next)) {
     await ensureLocaleLoaded(next);
   }
-  if (seq !== setLocaleSeq) {
-    return;
-  }
+  if (seq !== setLocaleSeq) return;
   writeStoredLocale(next);
   applyDocumentLocale(next);
   notifyLocaleSubscribers();
@@ -272,10 +259,6 @@ export function useLocale(): {
     getServerReadySnapshot,
   );
 
-  React.useEffect(() => {
-    applyDocumentLocale(locale);
-  }, [locale]);
-
   return { locale, setLocale, isReady };
 }
 
@@ -287,15 +270,7 @@ export function resolveTemplateForLocale(
   locale: AppLocale,
   key: TranslationKey,
 ): string {
-  const localized = messageCatalogs[locale][key];
-  if (localized !== undefined) {
-    return localized;
-  }
-  const english = messageCatalogs.en[key];
-  if (english !== undefined) {
-    return english;
-  }
-  return key;
+  return messageCatalogs[locale][key] ?? messageCatalogs.en[key] ?? key;
 }
 
 export function resolveTemplate(key: TranslationKey): string {
@@ -306,13 +281,9 @@ export function interpolateTemplate(
   template: string,
   params?: Readonly<Record<string, unknown>>,
 ): string {
-  if (!params) {
-    return template;
-  }
+  if (!params) return template;
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) => {
-    if (!Object.hasOwn(params, name)) {
-      return match;
-    }
+    if (!Object.hasOwn(params, name)) return match;
     const value = params[name];
     return typeof value === "string" || typeof value === "number"
       ? String(value)
@@ -403,20 +374,19 @@ export function useI18n() {
         key: K,
         ...args: TranslationParamsArgs<K>
       ) => translateForLocale(locale, key, ...args)) satisfies typeof tSync,
-      formatNumber: (value: number, options?: Intl.NumberFormatOptions) =>
-        formatNumberForLocale(value, locale, options),
+      formatNumber: (v: number, opts?: Intl.NumberFormatOptions) =>
+        formatNumber(v, opts, locale),
       formatDate: (
-        value: Date | string | number,
-        options?: Intl.DateTimeFormatOptions,
-      ) => formatDateForLocale(value, locale, options),
+        v: Date | string | number,
+        opts?: Intl.DateTimeFormatOptions,
+      ) => formatDate(v, opts, locale),
       formatDateTime: (
-        value: Date | string | number,
-        options?: Intl.DateTimeFormatOptions,
-      ) => formatDateTimeForLocale(value, locale, options),
-      formatRelativeTime: (value: Date | string | number) =>
-        formatRelativeTimeForLocale(value, locale, resolveJustNowLabel(locale)),
-      formatCountryName: (countryCode: string) =>
-        formatCountryNameForLocale(countryCode, locale),
+        v: Date | string | number,
+        opts?: Intl.DateTimeFormatOptions,
+      ) => formatDateTime(v, opts, locale),
+      formatRelativeTime: (v: Date | string | number) =>
+        formatRelativeTime(v, locale),
+      formatCountryName: (code: string) => formatCountryName(code, locale),
     }),
     [locale, updateLocale],
   );

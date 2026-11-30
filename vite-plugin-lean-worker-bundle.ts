@@ -23,6 +23,9 @@ const EAGER_DENYLIST: Array<{
   // Enforced by code splitting rather than by a stub/alias, so it cannot
   // hold in the single-module standalone build (see vite.config.ts).
   requiresCodeSplitting?: boolean;
+  // Checked against every emitted worker chunk (including dynamic-import
+  // chunks), not just the eager startup graph.
+  allWorkerChunks?: boolean;
 }> = [
   {
     requiresCodeSplitting: true,
@@ -81,10 +84,12 @@ const EAGER_DENYLIST: Array<{
   },
   {
     // Chinese translation catalogs must never enter any Worker bundle (including
-    // single-module standalone builds), where ASCII escaping inflates isolate heap.
+    // code-split dynamic chunks and single-module standalone builds), where
+    // ASCII escaping inflates isolate heap.
+    allWorkerChunks: true,
     pattern: /src\/client\/i18n\/messages\/zh-CN\//,
     expected:
-      "lazy-loaded only in browser builds behind the !import.meta.env.SSR guard in src/client/i18n/app.ts",
+      "eliminated from all Worker builds behind the !import.meta.env.SSR guard in src/client/i18n/app.ts",
   },
 ];
 
@@ -216,17 +221,26 @@ export function leanWorkerBundle(): Plugin {
         queue.push(...(chunkAt(fileName)?.imports ?? []));
       }
 
+      const allChunks = Object.values(bundle)
+        .filter((output) => output.type === "chunk")
+        .map((chunk) => chunk.fileName);
+
       const violations: string[] = [];
       for (const rule of denylist) {
-        for (const fileName of eager) {
+        const chunksToCheck =
+          environment !== "client" && rule.allWorkerChunks ? allChunks : eager;
+        for (const fileName of chunksToCheck) {
           const hits =
             chunkAt(fileName)?.moduleIds.filter((id) =>
               rule.pattern.test(id),
             ) ?? [];
           if (hits.length > 0) {
+            const reachScope = rule.allWorkerChunks
+              ? "the worker bundle"
+              : "the eager startup graph";
             violations.push(
               `${hits[0]}${hits.length > 1 ? ` (+${hits.length - 1} more modules)` : ""}\n` +
-                `  reached the eager startup graph via chunk ${fileName}\n` +
+                `  reached ${reachScope} via chunk ${fileName}\n` +
                 `  expected: ${rule.expected}`,
             );
           }
@@ -236,7 +250,7 @@ export function leanWorkerBundle(): Plugin {
       if (violations.length > 0) {
         this.error(
           `[lean-worker-bundle] denylisted module(s) in the ${environment} ` +
-            `build's eager startup graph:\n\n${violations.join("\n\n")}\n\n` +
+            `build:\n\n${violations.join("\n\n")}\n\n` +
             `Restore the lazy/stub boundary, or update the denylist in ` +
             `vite-plugin-lean-worker-bundle.ts if this is intentional.`,
         );

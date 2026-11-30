@@ -12,12 +12,21 @@ import {
 
 // Match startGoogleLink.test.ts: renderToStaticMarkup invokes getServerSnapshot
 // (which stays "en"/true for SSR safety), so read the live snapshot in Node tests.
+const { capturedSubscribes } = vi.hoisted(() => ({
+  capturedSubscribes: [] as Array<(onStoreChange: () => void) => () => void>,
+}));
+
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof ReactModule>("react");
   return {
     ...actual,
-    useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) =>
-      getSnapshot(),
+    useSyncExternalStore: (
+      subscribe: (onStoreChange: () => void) => () => void,
+      getSnapshot: () => unknown,
+    ) => {
+      capturedSubscribes.push(subscribe);
+      return getSnapshot();
+    },
   };
 });
 
@@ -67,46 +76,57 @@ type FakeStorage = {
   clear: () => void;
 };
 
+const el = React.createElement;
+
 function createMemoryStorage(shouldThrow = false): FakeStorage {
   const store = new Map<string, string>();
+  const guard = () => {
+    if (shouldThrow) throw new Error("storage blocked");
+  };
   return {
-    getItem(key) {
-      if (shouldThrow) throw new Error("storage blocked");
-      return store.get(key) ?? null;
-    },
-    setItem(key, value) {
-      if (shouldThrow) throw new Error("storage blocked");
-      store.set(key, value);
-    },
-    removeItem(key) {
-      if (shouldThrow) throw new Error("storage blocked");
-      store.delete(key);
-    },
-    clear() {
-      store.clear();
-    },
+    getItem: (key) => (guard(), store.get(key) ?? null),
+    setItem: (k, v) => (guard(), void store.set(k, v)),
+    removeItem: (key) => (guard(), void store.delete(key)),
+    clear: () => store.clear(),
   };
 }
 
 function stubBrowserEnv({
   languages = ["en-US"],
-  language = "en-US",
   storage = createMemoryStorage(),
-}: {
-  languages?: readonly string[];
-  language?: string;
-  storage?: FakeStorage;
-} = {}) {
+}: { languages?: readonly string[]; storage?: FakeStorage } = {}) {
   const docElement = { lang: "en" };
-  vi.stubGlobal("navigator", { languages, language });
+  const listeners = new Map<string, Set<(event: unknown) => void>>();
+  const addEventListener = vi.fn((type: string, fn: (e: unknown) => void) => {
+    const set = listeners.get(type) ?? new Set();
+    set.add(fn);
+    listeners.set(type, set);
+  });
+  const removeEventListener = vi.fn(
+    (type: string, fn: (e: unknown) => void) => {
+      listeners.get(type)?.delete(fn);
+    },
+  );
+  const dispatchEvent = vi.fn((event: { type: string; key?: string }) => {
+    for (const fn of listeners.get(event.type) ?? []) fn(event);
+    return true;
+  });
+
+  vi.stubGlobal("navigator", { languages, language: languages[0] ?? "en-US" });
   vi.stubGlobal("document", { documentElement: docElement });
   vi.stubGlobal("window", {
     localStorage: storage,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(() => true),
+    addEventListener,
+    removeEventListener,
+    dispatchEvent,
   });
-  return { storage, docElement };
+  return {
+    storage,
+    docElement,
+    addEventListener,
+    removeEventListener,
+    dispatchEvent,
+  };
 }
 
 function runInitScript(
@@ -123,37 +143,25 @@ function runInitScript(
   return docElement.lang;
 }
 
-function renderHelpHint() {
-  return renderToStaticMarkup(
-    React.createElement(RichText<"errors.dataforseo.helpHint">, {
+const renderHelpHint = () =>
+  renderToStaticMarkup(
+    el(RichText<"errors.dataforseo.helpHint">, {
       id: "errors.dataforseo.helpHint",
       components: {
-        code: (children) => React.createElement("code", null, children),
-        link: (children) =>
-          React.createElement("a", { href: "/help/dataforseo" }, children),
+        code: (c) => el("code", null, c),
+        link: (c) => el("a", { href: "/help/dataforseo" }, c),
       },
     }),
   );
-}
 
-function renderLocaleGate() {
-  return renderToStaticMarkup(
-    React.createElement(
-      LocaleGate,
-      null,
-      React.createElement("span", null, "AppMounted"),
-    ),
+const renderLocaleGate = () =>
+  renderToStaticMarkup(el(LocaleGate, null, el("span", null, "AppMounted")));
+
+function extractMatches(template: string, pattern: RegExp): string[] {
+  return sortBy(
+    [...new Set(Array.from(template.matchAll(pattern), (m) => m[1]))],
+    (x) => x,
   );
-}
-
-function extractPlaceholders(template: string): string[] {
-  const matches = template.matchAll(/\{([a-zA-Z0-9_]+)\}/g);
-  return sortBy([...new Set(Array.from(matches, (m) => m[1]))], (x) => x);
-}
-
-function extractRichTextTags(template: string): string[] {
-  const matches = template.matchAll(/<\/?([a-zA-Z][a-zA-Z0-9_-]*)>/g);
-  return sortBy([...new Set(Array.from(matches, (m) => m[1]))], (x) => x);
 }
 
 describe("client i18n runtime", () => {
@@ -171,13 +179,17 @@ describe("client i18n runtime", () => {
 
   it("exposes supported locales and resolves browser preference in priority order", () => {
     expect(SUPPORTED_LOCALES).toEqual(["en", "zh-CN"]);
-    expect(resolveBrowserLocale(["zh-CN"])).toBe("zh-CN");
-    expect(resolveBrowserLocale(["zh-TW"])).toBe("zh-CN");
-    expect(resolveBrowserLocale(["zh-Hans-SG"])).toBe("zh-CN");
-    expect(resolveBrowserLocale(["fr", "zh-CN"])).toBe("zh-CN");
-    expect(resolveBrowserLocale(["en-US", "zh-CN"])).toBe("en");
-    expect(resolveBrowserLocale(["fr", "ja"])).toBe("en");
-    expect(resolveBrowserLocale([])).toBe("en");
+    for (const [langs, expected] of [
+      [["zh-CN"], "zh-CN"],
+      [["zh-TW"], "zh-CN"],
+      [["zh-Hans-SG"], "zh-CN"],
+      [["fr", "zh-CN"], "zh-CN"],
+      [["en-US", "zh-CN"], "en"],
+      [["fr", "ja"], "en"],
+      [[], "en"],
+    ] as const) {
+      expect(resolveBrowserLocale(langs)).toBe(expected);
+    }
   });
 
   it("persists locale to localStorage and falls back to in-memory preference when localStorage throws", async () => {
@@ -243,13 +255,10 @@ describe("client i18n runtime", () => {
         "前缀 <unknown>保留</unknown> <link>未闭合 {count}",
     });
     const edgeHtml = renderToStaticMarkup(
-      React.createElement(RichText<"common.count.keywords">, {
+      el(RichText<"common.count.keywords">, {
         id: "common.count.keywords",
         values: { count: "<script>alert(1)</script>" },
-        components: {
-          link: (children) =>
-            React.createElement("a", { href: "/x" }, children),
-        },
+        components: { link: (c) => el("a", { href: "/x" }, c) },
       }),
     );
     expect(edgeHtml).not.toContain("<script>");
@@ -261,10 +270,8 @@ describe("client i18n runtime", () => {
   });
 
   it("formats numbers, dates, relative times, and country names in English and Chinese", async () => {
-    const threeHoursAgo = new Date(
-      Date.now() - 3 * 60 * 60 * 1000,
-    ).toISOString();
-    const justNow = new Date(Date.now() - 5 * 1000).toISOString();
+    const threeHoursAgo = new Date(Date.now() - 3 * 3_600_000).toISOString();
+    const justNow = new Date(Date.now() - 5_000).toISOString();
     const sampleDate = "2026-03-15T14:30:00.000Z";
 
     expect(formatNumber(12345)).toBe("12,345");
@@ -283,26 +290,19 @@ describe("client i18n runtime", () => {
   });
 
   it("selects singular vs plural keys via pluralKey", () => {
-    expect(
-      pluralKey(1, "common.count.keywordsOne", "common.count.keywordsOther"),
-    ).toBe("common.count.keywordsOne");
-    expect(
-      pluralKey(0, "common.count.keywordsOne", "common.count.keywordsOther"),
-    ).toBe("common.count.keywordsOther");
-    expect(
-      pluralKey(5, "common.count.keywordsOne", "common.count.keywordsOther"),
-    ).toBe("common.count.keywordsOther");
+    const one = "common.count.keywordsOne";
+    const other = "common.count.keywordsOther";
+    expect(pluralKey(1, one, other)).toBe(one);
+    expect(pluralKey(0, one, other)).toBe(other);
+    expect(pluralKey(5, one, other)).toBe(other);
   });
 
   it("translates known keys in pageHead and passes unmigrated titles verbatim", async () => {
-    const translated = pageHead("nav.settings");
-    expect(translated.meta).toEqual([
+    expect(pageHead("nav.settings").meta).toEqual([
       { title: "Settings - OpenSEO" },
       { name: PAGE_TITLE_META_NAME, content: "nav.settings" },
     ]);
-
-    const verbatim = pageHead("Settings");
-    expect(verbatim.meta).toEqual([
+    expect(pageHead("Settings").meta).toEqual([
       { title: "Settings - OpenSEO" },
       { name: PAGE_TITLE_META_NAME, content: "Settings" },
     ]);
@@ -322,13 +322,7 @@ describe("client i18n runtime", () => {
     stubBrowserEnv({ storage });
 
     let resolveLoad!: (messages: typeof zhCnMessages) => void;
-    registerLocaleLoader(
-      "zh-CN",
-      () =>
-        new Promise((resolve) => {
-          resolveLoad = resolve;
-        }),
-    );
+    registerLocaleLoader("zh-CN", () => new Promise((r) => (resolveLoad = r)));
 
     const loadPromise = ensureLocaleLoaded("zh-CN");
     const loadingHtml = renderLocaleGate();
@@ -344,31 +338,71 @@ describe("client i18n runtime", () => {
 
   it("exposes localized t, locale state, and formatters through useLocale and useI18n", async () => {
     function Sample() {
-      const { locale: activeLocale, isReady } = useLocale();
+      const { locale: active, isReady } = useLocale();
       const {
         locale,
         t,
         formatNumber: fmtNum,
-        formatCountryName: fmtCountry,
+        formatCountryName: fmtC,
       } = useI18n();
-      return React.createElement(
+      return el(
         "div",
         null,
-        `${activeLocale}:${String(isReady)}|${locale}|${t("nav.dashboard")}|${fmtNum(1200)}|${fmtCountry("JP")}`,
+        `${active}:${String(isReady)}|${locale}|${t("nav.dashboard")}|${fmtNum(1200)}|${fmtC("JP")}`,
       );
     }
 
-    expect(renderToStaticMarkup(React.createElement(Sample))).toBe(
+    expect(renderToStaticMarkup(el(Sample))).toBe(
       "<div>en:true|en|Dashboard|1,200|Japan</div>",
     );
-
     await setLocale("zh-CN");
-    expect(renderToStaticMarkup(React.createElement(Sample))).toBe(
+    expect(renderToStaticMarkup(el(Sample))).toBe(
       "<div>zh-CN:true|zh-CN|概览|1,200|日本</div>",
     );
   });
 
+  it("shares a single window listener pair across concurrent subscribers and detaches on last unsubscribe", async () => {
+    const env = stubBrowserEnv();
+    capturedSubscribes.length = 0;
+
+    function MultiConsumer() {
+      useLocale();
+      useI18n();
+      return null;
+    }
+    renderToStaticMarkup(React.createElement(MultiConsumer));
+    const subscribe = capturedSubscribes[0];
+    expect(subscribe).toBeTypeOf("function");
+
+    const listeners = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+    const unsubs = listeners.map((fn) => subscribe(fn));
+    expect(env.addEventListener.mock.calls.map(([t]) => t)).toEqual([
+      "openseo-locale-change",
+      "storage",
+    ]);
+
+    env.storage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+    env.dispatchEvent({ type: "storage", key: LOCALE_STORAGE_KEY });
+    expect(env.docElement.lang).toBe("zh-CN");
+    for (const fn of listeners) expect(fn).toHaveBeenCalledTimes(1);
+
+    await ensureLocaleLoaded("zh-CN");
+    for (const unsub of unsubs.slice(0, -1)) unsub();
+    expect(env.removeEventListener).not.toHaveBeenCalled();
+    unsubs.at(-1)?.();
+    expect(env.removeEventListener.mock.calls.map(([t]) => t)).toEqual([
+      "openseo-locale-change",
+      "storage",
+    ]);
+
+    const reUnsub = subscribe(listeners[0]);
+    expect(env.addEventListener).toHaveBeenCalledTimes(4);
+    reUnsub();
+    expect(env.removeEventListener).toHaveBeenCalledTimes(4);
+  });
+
   it("enforces compile-time parameter types for translation keys and RichText", () => {
+    type CountArg = [params: Record<"count", TranslationParamValue>];
     expectTypeOf<AppLocale>().toEqualTypeOf<"en" | "zh-CN">();
     expectTypeOf<"nav.settings">().toExtend<TranslationKey>();
     expectTypeOf<TranslationParamNames<"nav.settings">>().toBeNever();
@@ -381,7 +415,7 @@ describe("client i18n runtime", () => {
     expectTypeOf<TranslationParamsArgs<"nav.settings">>().toEqualTypeOf<[]>();
     expectTypeOf<
       TranslationParamsArgs<"common.count.keywords">
-    >().toEqualTypeOf<[params: Record<"count", TranslationParamValue>]>();
+    >().toEqualTypeOf<CountArg>();
     expectTypeOf<RichTextRenderer>().toEqualTypeOf<
       (children: React.ReactNode) => React.ReactNode
     >();
@@ -392,28 +426,20 @@ describe("client i18n runtime", () => {
 
   it("maintains strict key, placeholder, and rich-text tag parity between en and zh-CN catalogs", () => {
     const enKeys = sortBy(Object.keys(enMessages), (k) => k);
-    const zhKeys = sortBy(Object.keys(zhCnMessages), (k) => k);
-
-    expect(zhKeys).toEqual(enKeys);
+    expect(sortBy(Object.keys(zhCnMessages), (k) => k)).toEqual(enKeys);
 
     for (const key of enKeys) {
-      if (!isTranslationKey(key)) {
-        throw new Error(`Expected valid translation key: ${key}`);
-      }
+      if (!isTranslationKey(key)) throw new Error(`Invalid key: ${key}`);
       const enVal = enMessages[key];
       const zhVal = zhCnMessages[key];
+      expect(zhVal.trim().length, key).toBeGreaterThan(0);
+      expect(extractMatches(zhVal, /\{([a-zA-Z0-9_]+)\}/g), key).toEqual(
+        extractMatches(enVal, /\{([a-zA-Z0-9_]+)\}/g),
+      );
       expect(
-        zhVal.trim().length,
-        `empty zh-CN string for ${key}`,
-      ).toBeGreaterThan(0);
-      expect(
-        extractPlaceholders(zhVal),
-        `placeholder mismatch for ${key}`,
-      ).toEqual(extractPlaceholders(enVal));
-      expect(
-        extractRichTextTags(zhVal),
-        `rich-text tag mismatch for ${key}`,
-      ).toEqual(extractRichTextTags(enVal));
+        extractMatches(zhVal, /<\/?([a-zA-Z][a-zA-Z0-9_-]*)>/g),
+        key,
+      ).toEqual(extractMatches(enVal, /<\/?([a-zA-Z][a-zA-Z0-9_-]*)>/g));
     }
   });
 });
