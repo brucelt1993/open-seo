@@ -19,6 +19,8 @@ import { navZhCn } from "./nav";
 import { onboardingZhCn } from "./onboarding";
 import { projectsZhCn } from "./projects";
 import { rankTrackingZhCn } from "./rankTracking";
+import { reportsZhCn } from "./reports";
+import { samZhCn } from "./sam";
 import { savedKeywordsZhCn } from "./savedKeywords";
 import { searchPerformanceZhCn } from "./searchPerformance";
 import { settingsZhCn } from "./settings";
@@ -49,4 +51,6 @@ export const zhCnMessages: Record<TranslationKey, string> = {
   ...aiVisibilityZhCn,
   ...aiVisibilitySetupZhCn,
   ...aiSearchZhCn,
+  ...reportsZhCn,
+  ...samZhCn,
 };

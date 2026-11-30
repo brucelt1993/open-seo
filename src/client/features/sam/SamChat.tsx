@@ -4,9 +4,11 @@ import { Brain } from "lucide-react";
 import { QueryError } from "@/client/components/QueryState";
 import { StatusScreen } from "@/client/components/StatusScreen";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 import { useSamAccess } from "./useSamAccess";
 import { useSamSessions } from "./useSamSessions";
 import { optInToSamBeta, useSamBetaOptIn } from "./samBetaOptIn";
+import { localizeSamSessionTitle } from "./samQueries";
 import { SamBetaGate } from "./SamBetaGate";
 import { SamSetupGate } from "./SamSetupGate";
 import { SamConversation } from "./SamConversation";
@@ -24,6 +26,7 @@ export function SamChat({
   projectId: string;
   activeSessionId: string | undefined;
 }) {
+  const { t } = useI18n();
   const optedIn = useSamBetaOptIn();
   const access = useSamAccess(projectId);
 
@@ -109,7 +112,7 @@ export function SamChat({
       <StatusScreen>
         <QueryError
           error={access.error}
-          fallback="Could not load AI agent setup status."
+          fallback={t("sam.access.loadError")}
           onRetry={access.onRetry}
           isRetrying={access.isRetrying}
         />
@@ -140,14 +143,14 @@ export function SamChat({
         {loadFailed ? (
           <QueryError
             error={sessionsQuery.error}
-            fallback="Failed to load your chats."
+            fallback={t("sam.chat.loadChatsError")}
             onRetry={() => void sessionsQuery.refetch()}
             isRetrying={sessionsQuery.isFetching}
           />
         ) : createError ? (
           <QueryError
             error={createError}
-            fallback="Failed to start a new chat."
+            fallback={t("sam.chat.startChatError")}
             onRetry={startChat}
           />
         ) : null}
@@ -169,15 +172,17 @@ export function SamChat({
         <StatusScreen>
           <QueryError
             error={sessionsQuery.error}
-            fallback="Failed to load your chats."
+            fallback={t("sam.chat.loadChatsError")}
             onRetry={() => void refetchSessions()}
           />
         </StatusScreen>
       );
     }
     return (
-      <StatusScreen description="This chat was archived or does not exist.">
-        <Button onClick={() => goToSession()}>Go to your latest chat</Button>
+      <StatusScreen description={t("sam.chat.sessionMissing")}>
+        <Button onClick={() => goToSession()}>
+          {t("sam.chat.goToLatest")}
+        </Button>
       </StatusScreen>
     );
   }
@@ -188,7 +193,7 @@ export function SamChat({
           memory SAM reads and writes during the conversation. */}
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
         <span className="truncate text-sm font-medium text-foreground/80">
-          {activeSession.title}
+          {localizeSamSessionTitle(activeSession.title, t)}
         </span>
         <Link
           to="/p/$projectId/context"
@@ -196,7 +201,7 @@ export function SamChat({
           className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           <Brain className="size-3.5" />
-          Project memory
+          {t("sam.chat.projectMemory")}
         </Link>
       </div>
       <div className="flex min-h-0 flex-1">

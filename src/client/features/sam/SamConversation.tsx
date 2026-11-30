@@ -7,6 +7,7 @@ import { findLast } from "remeda";
 import { toast } from "sonner";
 import { ChatComposer } from "@/client/features/sam/ChatComposer";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
+import { useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { ErrorState } from "@/client/components/ErrorState";
 import { Button } from "@/client/components/ui/button";
@@ -16,12 +17,12 @@ import {
 } from "@/client/components/chat/ChatMessage";
 import { useStickToBottom } from "@/client/components/chat/useStickToBottom";
 
-const SUGGESTIONS = [
-  "What keywords should I focus on next?",
-  "Who are my top SERP competitors?",
-  "How is my Search Console traffic trending?",
-  "Find quick-win keywords I already rank for",
-];
+const SUGGESTION_KEYS = [
+  "sam.suggestions.focusKeywords",
+  "sam.suggestions.serpCompetitors",
+  "sam.suggestions.searchConsoleTrend",
+  "sam.suggestions.quickWinKeywords",
+] as const;
 
 export function SamConversation({
   projectId,
@@ -30,6 +31,7 @@ export function SamConversation({
   projectId: string;
   sessionId: string;
 }) {
+  const { t } = useI18n();
   // The conversation lives in the SamChatAgent Durable Object, keyed by the
   // session id. The WebSocket is authorized in the Worker (src/server.ts) before
   // it reaches the DO; billing gates come back as normal assistant messages.
@@ -107,7 +109,7 @@ export function SamConversation({
       body: JSON.stringify({ messageId }),
     }).catch(() => null);
     if (!response?.ok) {
-      toast.error("Couldn't change the conversation. Try again.");
+      toast.error(t("sam.conversation.rewindError"));
       return false;
     }
     const fresh = await fetch(
@@ -172,7 +174,7 @@ export function SamConversation({
           className="absolute top-2 right-3 z-10 text-muted-foreground"
           onClick={() => clearHistory()}
         >
-          Clear history (dev)
+          {t("sam.conversation.clearHistoryDev")}
         </Button>
       ) : null}
       <div
@@ -183,13 +185,8 @@ export function SamConversation({
         <div className="mx-auto max-w-2xl space-y-6">
           {messages.length === 0 ? (
             <div className="space-y-2 text-sm text-foreground/80">
-              <p>
-                Hey, I’m SAM — your in-app SEO agent. I can research keywords,
-                size up competitors, read your SERPs, backlinks, rank tracking
-                and Search Console, and turn it into next steps for this
-                project.
-              </p>
-              <p>Ask me anything, or start with one of these:</p>
+              <p>{t("sam.conversation.welcomeIntro")}</p>
+              <p>{t("sam.conversation.welcomePrompt")}</p>
             </div>
           ) : null}
 
@@ -227,14 +224,14 @@ export function SamConversation({
 
           {isRecovering ? (
             <p className="text-xs text-muted-foreground">
-              Saving the reply that got cut off…
+              {t("sam.conversation.recovering")}
             </p>
           ) : null}
 
           {status === "error" ? (
             <ErrorState
               variant="inline"
-              message="SAM stopped before finishing this reply."
+              message={t("sam.conversation.turnError")}
               onRetry={lastUserMessage ? retryLast : undefined}
               isRetrying={isBusy}
             />
@@ -242,17 +239,20 @@ export function SamConversation({
 
           {showSuggestions ? (
             <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map((question) => (
-                <Button
-                  key={question}
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full text-xs text-muted-foreground"
-                  onClick={() => sendText(question, "suggestion")}
-                >
-                  {question}
-                </Button>
-              ))}
+              {SUGGESTION_KEYS.map((key) => {
+                const question = t(key);
+                return (
+                  <Button
+                    key={key}
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full text-xs text-muted-foreground"
+                    onClick={() => sendText(question, "suggestion")}
+                  >
+                    {question}
+                  </Button>
+                );
+              })}
             </div>
           ) : null}
         </div>
@@ -264,20 +264,22 @@ export function SamConversation({
             <div className="mb-2">
               <ErrorState
                 variant="inline"
-                message="Lost the connection to SAM."
+                message={t("sam.conversation.connectionError")}
                 action={
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => agent.reconnect()}
                   >
-                    Reconnect
+                    {t("sam.conversation.reconnect")}
                   </Button>
                 }
               />
             </div>
           ) : isReconnecting ? (
-            <p className="mb-2 text-xs text-muted-foreground">Reconnecting…</p>
+            <p className="mb-2 text-xs text-muted-foreground">
+              {t("sam.conversation.reconnecting")}
+            </p>
           ) : null}
           <ChatComposer
             busy={isBusy}

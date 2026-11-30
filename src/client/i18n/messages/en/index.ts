@@ -18,6 +18,8 @@ import { navEn } from "./nav";
 import { onboardingEn } from "./onboarding";
 import { projectsEn } from "./projects";
 import { rankTrackingEn } from "./rankTracking";
+import { reportsEn } from "./reports";
+import { samEn } from "./sam";
 import { savedKeywordsEn } from "./savedKeywords";
 import { searchPerformanceEn } from "./searchPerformance";
 import { settingsEn } from "./settings";
@@ -48,6 +50,8 @@ export const enMessages = {
   ...aiVisibilityEn,
   ...aiVisibilitySetupEn,
   ...aiSearchEn,
+  ...reportsEn,
+  ...samEn,
 } as const;
 
 export type EnMessages = typeof enMessages;

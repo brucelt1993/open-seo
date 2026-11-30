@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { formatCreatedBy } from "@/client/features/reports/shared";
-import { formatRelativeTime } from "@/client/lib/relative-time";
+import { useI18n } from "@/client/i18n";
 import type { ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
 
@@ -28,19 +28,21 @@ export function ReportsList({
   reports: ReportListItem[];
   onDelete: (report: ReportListItem) => void;
 }) {
+  const { t, formatRelativeTime, formatNumber } = useI18n();
+
   if (reports.length === 0) {
     return (
       <EmptyState
         illustration={<ReportIllustration />}
-        title="No reports yet"
-        description="Ask your AI agent for an SEO audit or a competitor analysis and its report is saved here."
+        title={t("reports.list.emptyTitle")}
+        description={t("reports.list.emptyDescription")}
         action={
           <Button
             variant="outline"
             nativeButton={false}
             render={<Link to="/ai" />}
           >
-            Set up your agent
+            {t("reports.list.setupAgent")}
           </Button>
         }
       />
@@ -53,10 +55,10 @@ export function ReportsList({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Created by</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Updated</TableHead>
+              <TableHead>{t("reports.list.columns.title")}</TableHead>
+              <TableHead>{t("reports.list.columns.createdBy")}</TableHead>
+              <TableHead>{t("reports.list.columns.type")}</TableHead>
+              <TableHead>{t("reports.list.columns.updated")}</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -85,13 +87,17 @@ export function ReportsList({
                   {formatRelativeTime(report.updatedAt)}
                 </TableCell>
                 <TableCell className="w-10 text-right">
-                  <RowActionsMenu label={`Actions for ${report.title}`}>
+                  <RowActionsMenu
+                    label={t("reports.list.actionsAriaLabel", {
+                      title: report.title,
+                    })}
+                  >
                     <DropdownMenuItem
                       variant="destructive"
                       onClick={() => onDelete(report)}
                     >
                       <Trash2 />
-                      Delete
+                      {t("common.actions.delete")}
                     </DropdownMenuItem>
                   </RowActionsMenu>
                 </TableCell>
@@ -102,7 +108,9 @@ export function ReportsList({
       </TableCard>
       {reports.length === REPORT_APP_LIST_LIMIT ? (
         <p className="text-xs text-muted-foreground">
-          Showing the {REPORT_APP_LIST_LIMIT} most recent reports.
+          {t("reports.list.recentLimitNote", {
+            count: formatNumber(REPORT_APP_LIST_LIMIT),
+          })}
         </p>
       ) : null}
     </div>

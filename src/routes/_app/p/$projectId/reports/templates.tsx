@@ -19,14 +19,16 @@ import {
   listReportTemplates,
 } from "@/serverFunctions/reportTemplates";
 import type { ReportTemplate } from "@/types/schemas/report-templates";
+import { useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/reports/templates")({
-  head: () => pageHead("Report templates"),
+  head: () => pageHead("nav.reportTemplates"),
   component: ReportTemplatesPage,
 });
 
 function ReportTemplatesPage() {
+  const { t } = useI18n();
   const { projectId } = Route.useParams();
   const queryClient = useQueryClient();
   // `{}` opens the form for a new template; `{ template }` opens it for an edit.
@@ -59,7 +61,7 @@ function ReportTemplatesPage() {
         project_id: projectId,
         template_id: templateId,
       });
-      toast.success("Template deleted");
+      toast.success(t("reports.templates.deletedToast"));
       setPendingDelete(null);
       invalidate();
     },
@@ -71,22 +73,22 @@ function ReportTemplatesPage() {
         <PageHeader
           backLink={
             <BackLink to="/p/$projectId/reports" params={{ projectId }}>
-              Reports
+              {t("nav.reports")}
             </BackLink>
           }
-          title="Report templates"
-          description="Reusable briefs your agents follow when they write a report: who it is for, which sections it has, and how it should sound."
+          title={t("nav.reportTemplates")}
+          description={t("reports.templates.description")}
           actions={
             <Button onClick={() => setForm({})}>
               <Plus data-icon="inline-start" />
-              New template
+              {t("reports.templates.newButton")}
             </Button>
           }
         />
 
         <QueryState
           query={templatesQuery}
-          errorFallback="Failed to load templates"
+          errorFallback={t("reports.templates.loadError")}
         >
           {(data) => (
             <ReportTemplatesList
@@ -112,14 +114,16 @@ function ReportTemplatesPage() {
 
       {pendingDelete ? (
         <ConfirmDialog
-          title={`Delete \u201c${pendingDelete.name}\u201d?`}
-          confirmLabel="Delete template"
+          title={t("reports.templates.deleteTitle", {
+            name: pendingDelete.name,
+          })}
+          confirmLabel={t("reports.templates.deleteConfirmLabel")}
           destructive
           pending={deleteMutation.isPending}
           onClose={() => setPendingDelete(null)}
           onConfirm={() => deleteMutation.mutate(pendingDelete.id)}
         >
-          Reports already written from it are not affected.
+          {t("reports.templates.deleteDescription")}
         </ConfirmDialog>
       ) : null}
     </div>

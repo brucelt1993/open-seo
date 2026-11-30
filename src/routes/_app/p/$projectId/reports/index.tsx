@@ -12,14 +12,16 @@ import {
 import { QueryState } from "@/client/components/QueryState";
 import { listReports, type ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
+import { useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/reports/")({
-  head: () => pageHead("Reports"),
+  head: () => pageHead("nav.reports"),
   component: ReportsPage,
 });
 
 function ReportsPage() {
+  const { t } = useI18n();
   const { projectId } = Route.useParams();
   const [pendingDelete, setPendingDelete] = useState<ReportListItem | null>(
     null,
@@ -42,8 +44,8 @@ function ReportsPage() {
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
-          title="Reports"
-          description="HTML reports your agents saved to this project."
+          title={t("nav.reports")}
+          description={t("reports.index.description")}
           actions={
             <Button
               variant="ghost"
@@ -55,12 +57,15 @@ function ReportsPage() {
                 />
               }
             >
-              Templates
+              {t("reports.index.templatesButton")}
             </Button>
           }
         />
 
-        <QueryState query={reportsQuery} errorFallback="Failed to load reports">
+        <QueryState
+          query={reportsQuery}
+          errorFallback={t("reports.index.loadError")}
+        >
           {(data) => (
             <ReportsList
               projectId={projectId}

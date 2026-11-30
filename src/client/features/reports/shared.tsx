@@ -1,4 +1,3 @@
-import { formatRelativeTime } from "@/client/lib/relative-time";
 import { useId } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Copy, ExternalLink } from "lucide-react";
@@ -20,6 +19,7 @@ import {
 } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 import { Switch } from "@/client/components/ui/switch";
+import { useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
@@ -58,6 +58,7 @@ export function formatCreatedBy(report: ReportListItem): string {
  * event and the invalidation cannot drift apart.
  */
 export function useDeleteReport(projectId: string, onDeleted?: () => void) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (reportId: string) =>
@@ -67,7 +68,7 @@ export function useDeleteReport(projectId: string, onDeleted?: () => void) {
         project_id: projectId,
         report_id: reportId,
       });
-      toast.success("Report deleted");
+      toast.success(t("reports.delete.successToast"));
       void queryClient.invalidateQueries({
         queryKey: reportsQueryKey(projectId),
       });
@@ -93,16 +94,17 @@ export function DeleteReportModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <ConfirmDialog
-      title={`Delete \u201c${title}\u201d?`}
-      confirmLabel="Delete report"
+      title={t("reports.delete.title", { title })}
+      confirmLabel={t("reports.delete.confirmLabel")}
       destructive
       pending={isPending}
       onClose={onClose}
       onConfirm={onConfirm}
     >
-      This cannot be undone.
+      {t("reports.delete.description")}
     </ConfirmDialog>
   );
 }
@@ -122,6 +124,7 @@ export function ShareReportModal({
   >;
   onClose: () => void;
 }) {
+  const { t, formatRelativeTime } = useI18n();
   const queryClient = useQueryClient();
   const switchId = useId();
   const { projectId, id: reportId } = report;
@@ -158,9 +161,9 @@ export function ShareReportModal({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
+      toast.success(t("reports.share.copiedToast"));
     } catch {
-      toast.error("Clipboard not available");
+      toast.error(t("reports.share.copyError"));
     }
   };
 
@@ -173,7 +176,7 @@ export function ShareReportModal({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="min-w-0 pr-8">
-          <DialogTitle>Share</DialogTitle>
+          <DialogTitle>{t("reports.share.title")}</DialogTitle>
           <DialogDescription className="truncate">
             {report.title}
           </DialogDescription>
@@ -182,11 +185,13 @@ export function ShareReportModal({
         <div className="rounded-lg border border-border">
           <Field orientation="horizontal" className="p-4">
             <FieldContent>
-              <FieldLabel htmlFor={switchId}>Public link</FieldLabel>
+              <FieldLabel htmlFor={switchId}>
+                {t("reports.share.publicLinkLabel")}
+              </FieldLabel>
               <FieldDescription id={`${switchId}-description`}>
                 {shared
-                  ? "Anyone with the link can view. No sign-in needed."
-                  : "Only members of your organization can open it. A link that was open can keep loading for up to a minute."}
+                  ? t("reports.share.publicDescription")
+                  : t("reports.share.privateDescription")}
               </FieldDescription>
             </FieldContent>
             <Switch
@@ -206,7 +211,7 @@ export function ShareReportModal({
                 <Input
                   readOnly
                   value={url}
-                  aria-label="Share link"
+                  aria-label={t("reports.share.linkAriaLabel")}
                   onFocus={(event) => event.target.select()}
                   className="min-w-0 flex-1 basis-64"
                 />
@@ -215,23 +220,24 @@ export function ShareReportModal({
                     variant="outline"
                     size="icon"
                     nativeButton={false}
-                    aria-label="Open link"
-                    title="Open"
+                    aria-label={t("reports.share.openLinkAriaLabel")}
+                    title={t("reports.share.openLinkTitle")}
                     render={<a href={url} target="_blank" rel="noreferrer" />}
                   >
                     <ExternalLink />
                   </Button>
                   <Button onClick={() => void copy()}>
                     <Copy data-icon="inline-start" />
-                    Copy link
+                    {t("reports.share.copyLink")}
                   </Button>
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                Shows the latest saved version. Hidden from search engines.
                 {report.sharedAt
-                  ? ` Link created ${formatRelativeTime(report.sharedAt)}.`
-                  : ""}
+                  ? t("reports.share.linkNoticeWithTime", {
+                      time: formatRelativeTime(report.sharedAt),
+                    })
+                  : t("reports.share.linkNotice")}
               </p>
             </div>
           ) : null}
@@ -243,7 +249,7 @@ export function ShareReportModal({
           <p className="text-sm text-destructive">
             {getStandardErrorMessage(
               mutation.error,
-              "Failed to update sharing",
+              t("reports.share.updateError"),
             )}
           </p>
         ) : null}
