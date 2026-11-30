@@ -15,7 +15,10 @@ import {
   estimateAiVisibilityCost,
   saveAiVisibilityTracker,
 } from "@/serverFunctions/ai-visibility";
-import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
+import {
+  AI_PROMPT_MAX_LENGTH,
+  type AiTrackerPatch,
+} from "@/types/schemas/ai-visibility";
 import type { AiPrompt, AiTrackerState } from "@/shared/ai-visibility";
 import { useI18n } from "@/client/i18n";
 import { TopicField } from "./TopicField";
@@ -183,7 +186,7 @@ export function PromptEditor({
             className="min-h-28"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            maxLength={2000}
+            maxLength={AI_PROMPT_MAX_LENGTH}
             data-ph-mask
           />
         </Field>

@@ -93,6 +93,13 @@ export const aiVisibilitySetupZhCn = {
   "aiVisibilitySetup.renameTopic.title": "重命名主题",
   "aiVisibilitySetup.renameTopic.submit": "重命名",
   "aiVisibilitySetup.editor.addPromptRequired": "请至少添加一条提示词。",
+  "aiVisibilitySetup.editor.engineRequired": "请至少选择一个 AI 引擎。",
+  "aiVisibilitySetup.editor.topicRequired": "请输入主题名称。",
+  "aiVisibilitySetup.editor.topicTooLong":
+    "主题名称请控制在 {max} 个字符以内。",
+  "aiVisibilitySetup.editor.promptTooLong":
+    "每条提示词请控制在 {max} 个字符以内。",
+  "aiVisibilitySetup.editor.tooManyPrompts": "单次最多添加 {max} 条提示词。",
   "aiVisibilitySetup.editor.addPromptsTitle": "添加提示词",
   "aiVisibilitySetup.editor.settingsTitle": "追踪设置",
   "aiVisibilitySetup.editor.closeAriaLabel": "关闭设置",

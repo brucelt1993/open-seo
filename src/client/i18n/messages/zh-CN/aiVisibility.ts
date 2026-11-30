@@ -12,6 +12,16 @@ export const aiVisibilityZhCn = {
   "aiVisibility.errors.stoppedBeforeStart": "采集任务在启动前已停止。",
   "aiVisibility.errors.stopped": "采集任务在完成前已停止。",
   "aiVisibility.errors.scheduledNotStarted": "定时检查未能启动。",
+  "aiVisibility.errors.providerNotConfigured":
+    "需要由管理员配置 DATAFORSEO_API_KEY 后才能开始采集数据。你保存的追踪配置仍然可用。",
+  "aiVisibility.errors.projectUnavailable": "当前所选项目无法用于采集数据。",
+  "aiVisibility.errors.noActivePrompts":
+    "请先添加提示词或恢复已暂停的提示词，然后再开始检查。",
+  "aiVisibility.errors.invalidPromptSelection":
+    "请从当前追踪器中选择有效提示词。已归档或已暂停的提示词无法运行检查。",
+  "aiVisibility.errors.runInProgressDetailed":
+    "当前已有检查正在收集回答，请直接查看该次运行结果而非重复发起；本次检查未启动，也不会扣费。",
+  "aiVisibility.errors.runInProgress": "当前已有检查正在收集回答，请稍后再试。",
   "aiVisibility.youBadge": "己方",
   "aiVisibility.status.inProgress": "进行中",
   "aiVisibility.status.completed": "已完成",

@@ -11,7 +11,9 @@ export const aiEngineSchema = z.enum([
   "perplexity",
 ]);
 export const aiProjectSchema = z.object({ projectId: z.string().uuid() });
-const topicSchema = z.string().trim().min(1).max(100);
+export const AI_TOPIC_MAX_LENGTH = 100;
+export const AI_PROMPT_MAX_LENGTH = 2000;
+const topicSchema = z.string().trim().min(1).max(AI_TOPIC_MAX_LENGTH);
 const scheduleIntervalSchema = z
   .enum(["daily", "weekly", "monthly"])
   .describe(
@@ -53,7 +55,7 @@ export const aiTrackerPatchSchema = z.object({
           .string()
           .trim()
           .min(1)
-          .max(2000)
+          .max(AI_PROMPT_MAX_LENGTH)
           .describe(
             "Exact customer prompt or keyword, up to 2,000 characters; casing is preserved. Do not expand or rewrite without the user's direction.",
           ),

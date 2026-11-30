@@ -13,6 +13,18 @@ export const aiVisibilityEn = {
   "aiVisibility.errors.stopped": "Collection stopped before it finished.",
   "aiVisibility.errors.scheduledNotStarted":
     "The scheduled check could not start.",
+  "aiVisibility.errors.providerNotConfigured":
+    "An operator must configure DATAFORSEO_API_KEY before collection. Your saved tracker remains available.",
+  "aiVisibility.errors.projectUnavailable":
+    "The selected project is not available for collection.",
+  "aiVisibility.errors.noActivePrompts":
+    "Add or unpause prompts before starting a check.",
+  "aiVisibility.errors.invalidPromptSelection":
+    "Choose active prompt IDs from this tracker. Archived or paused prompts cannot be checked.",
+  "aiVisibility.errors.runInProgressDetailed":
+    "A check is already collecting answers. Read that run instead of starting another; this check was not started or charged.",
+  "aiVisibility.errors.runInProgress":
+    "A check is already collecting answers. Try again shortly.",
   "aiVisibility.youBadge": "You",
   "aiVisibility.status.inProgress": "In progress",
   "aiVisibility.status.completed": "completed",

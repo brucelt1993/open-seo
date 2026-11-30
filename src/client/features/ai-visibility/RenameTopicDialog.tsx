@@ -4,6 +4,7 @@ import { Button } from "@/client/components/ui/button";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 import { useI18n } from "@/client/i18n";
+import { AI_TOPIC_MAX_LENGTH } from "@/types/schemas/ai-visibility";
 
 /** Renames a topic. A saved topic's name moves its prompts into that topic. */
 export function RenameTopicDialog({
@@ -53,7 +54,7 @@ export function RenameTopicDialog({
           <Input
             id={inputId}
             autoFocus
-            maxLength={100}
+            maxLength={AI_TOPIC_MAX_LENGTH}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />

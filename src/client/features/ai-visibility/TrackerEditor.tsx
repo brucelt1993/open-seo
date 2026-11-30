@@ -12,11 +12,9 @@ import {
   DialogTitle,
 } from "@/client/components/ui/dialog";
 import { estimateAiVisibilityCost } from "@/serverFunctions/ai-visibility";
+import { parseTrackerDraftPatch } from "./aiVisibilityLabels";
 import { useTrackerSetupSave } from "./useTrackerSetupSave";
-import {
-  aiTrackerPatchSchema,
-  type AiTrackerPatch,
-} from "@/types/schemas/ai-visibility";
+import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
 import {
   aiEnginesWithoutLocation,
   type AiTrackerState,
@@ -63,7 +61,7 @@ export function TrackerEditor({
   onClose: () => void;
   onSaved: (state: AiTrackerState, run?: AiRun) => void;
 }) {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const adding = mode === TrackerEditorMode.Prompts;
   const [generating, setGenerating] = useState(false);
   const [review, setReview] = useState<TrackerSetupReviewData | null>(null);
@@ -115,36 +113,17 @@ export function TrackerEditor({
     defaultValues: { draft: defaultDraft },
     onSubmit: ({ value: { draft } }) => {
       setValidationError(null);
-      const parsed = aiTrackerPatchSchema.safeParse({
-        ...(adding && state.tracker
-          ? {}
-          : {
-              engines: draft.engines,
-              locationCode: draft.locationCode,
-              languageCode: draft.languageCode,
-            }),
-        prompts: adding
-          ? draft.topic.prompts
-              .map((text) => text.trim())
-              .filter(Boolean)
-              .map((text) => ({ text, topic: draft.topic.name }))
-          : undefined,
-      });
-      if (!parsed.success) {
-        setValidationError(
-          new Error(
-            parsed.error.issues.map((issue) => issue.message).join(". "),
-          ),
-        );
+      const result = parseTrackerDraftPatch(
+        draft,
+        { adding, hasTracker: Boolean(state.tracker) },
+        t,
+        formatNumber,
+      );
+      if (!result.ok) {
+        setValidationError(new Error(result.message));
         return;
       }
-      if (adding && !parsed.data.prompts?.length) {
-        setValidationError(
-          new Error(t("aiVisibilitySetup.editor.addPromptRequired")),
-        );
-        return;
-      }
-      prepare.mutate(parsed.data);
+      prepare.mutate(result.patch);
     },
   });
   return (

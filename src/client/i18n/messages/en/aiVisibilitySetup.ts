@@ -99,6 +99,14 @@ export const aiVisibilitySetupEn = {
   "aiVisibilitySetup.renameTopic.title": "Rename topic",
   "aiVisibilitySetup.renameTopic.submit": "Rename",
   "aiVisibilitySetup.editor.addPromptRequired": "Add at least one prompt.",
+  "aiVisibilitySetup.editor.engineRequired": "Select at least one AI engine.",
+  "aiVisibilitySetup.editor.topicRequired": "Enter a topic name.",
+  "aiVisibilitySetup.editor.topicTooLong":
+    "Topic name must be {max} characters or less.",
+  "aiVisibilitySetup.editor.promptTooLong":
+    "Each prompt must be {max} characters or less.",
+  "aiVisibilitySetup.editor.tooManyPrompts":
+    "Add up to {max} prompts at a time.",
   "aiVisibilitySetup.editor.addPromptsTitle": "Add prompts",
   "aiVisibilitySetup.editor.settingsTitle": "Tracking settings",
   "aiVisibilitySetup.editor.closeAriaLabel": "Close setup",

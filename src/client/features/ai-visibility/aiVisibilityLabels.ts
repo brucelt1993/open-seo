@@ -8,10 +8,18 @@ import {
 import {
   AI_LIVE_ANSWERS_PER_STEP,
   AI_LIVE_STEP_SECONDS,
+  AI_PROMPT_LIMIT,
   type AiEngine,
   type AiObservationStatus,
   type AiRun,
 } from "@/shared/ai-visibility";
+import {
+  AI_PROMPT_MAX_LENGTH,
+  AI_TOPIC_MAX_LENGTH,
+  aiEngineSchema,
+  aiTrackerPatchSchema,
+  type AiTrackerPatch,
+} from "@/types/schemas/ai-visibility";
 
 export const RUN_STATUS_KEYS = {
   queued: "aiVisibility.runStatus.queued",
@@ -40,6 +48,18 @@ const KNOWN_AI_FAILURE_KEYS = {
   "Collection stopped before it finished.": "aiVisibility.errors.stopped",
   "The scheduled check could not start.":
     "aiVisibility.errors.scheduledNotStarted",
+  "An operator must configure DATAFORSEO_API_KEY before collection. Your saved tracker remains available.":
+    "aiVisibility.errors.providerNotConfigured",
+  "The selected project is not available for collection.":
+    "aiVisibility.errors.projectUnavailable",
+  "Add or unpause prompts before starting a check.":
+    "aiVisibility.errors.noActivePrompts",
+  "Choose active prompt IDs from this tracker. Archived or paused prompts cannot be checked.":
+    "aiVisibility.errors.invalidPromptSelection",
+  "A check is already collecting answers. Read that run instead of starting another; this check was not started or charged.":
+    "aiVisibility.errors.runInProgressDetailed",
+  "A check is already collecting answers. Try again shortly.":
+    "aiVisibility.errors.runInProgress",
 } as const;
 
 type KnownFailureMessage = keyof typeof KNOWN_AI_FAILURE_KEYS;
@@ -140,4 +160,150 @@ export function localizeAiLiveRunDuration(
   return t("aiVisibilitySetup.duration.hours", {
     count: formatNumberFn(Math.round(minutes / 60)),
   });
+}
+
+type TrackerDraftInput = {
+  locationCode: number;
+  languageCode: string;
+  engines: AiEngine[];
+  topic: { name: string; prompts: string[] };
+};
+
+function validatePromptDraft(
+  topic: TrackerDraftInput["topic"],
+  t: typeof tSync,
+  formatNumberFn: (value: number) => string,
+):
+  | { ok: true; prompts: { text: string; topic: string }[] }
+  | { ok: false; message: string } {
+  const trimmedPrompts = topic.prompts
+    .map((text) => text.trim())
+    .filter(Boolean);
+  if (trimmedPrompts.length === 0) {
+    return {
+      ok: false,
+      message: t("aiVisibilitySetup.editor.addPromptRequired"),
+    };
+  }
+  if (trimmedPrompts.length > AI_PROMPT_LIMIT) {
+    return {
+      ok: false,
+      message: t("aiVisibilitySetup.editor.tooManyPrompts", {
+        max: formatNumberFn(AI_PROMPT_LIMIT),
+      }),
+    };
+  }
+  const topicName = topic.name.trim();
+  if (!topicName) {
+    return {
+      ok: false,
+      message: t("aiVisibilitySetup.editor.topicRequired"),
+    };
+  }
+  if (topicName.length > AI_TOPIC_MAX_LENGTH) {
+    return {
+      ok: false,
+      message: t("aiVisibilitySetup.editor.topicTooLong", {
+        max: formatNumberFn(AI_TOPIC_MAX_LENGTH),
+      }),
+    };
+  }
+  if (trimmedPrompts.some((text) => text.length > AI_PROMPT_MAX_LENGTH)) {
+    return {
+      ok: false,
+      message: t("aiVisibilitySetup.editor.promptTooLong", {
+        max: formatNumberFn(AI_PROMPT_MAX_LENGTH),
+      }),
+    };
+  }
+  return {
+    ok: true,
+    prompts: trimmedPrompts.map((text) => ({ text, topic: topicName })),
+  };
+}
+
+function mapTrackerPatchIssue(
+  issue: { path: PropertyKey[]; code: string },
+  t: typeof tSync,
+  formatNumberFn: (value: number) => string,
+): string {
+  const [root, , nested] = issue.path;
+  if (root === "engines" && issue.code === "too_small") {
+    return t("aiVisibilitySetup.editor.engineRequired");
+  }
+  if (root === "prompts") {
+    if (nested === "topic") {
+      return issue.code === "too_big"
+        ? t("aiVisibilitySetup.editor.topicTooLong", {
+            max: formatNumberFn(AI_TOPIC_MAX_LENGTH),
+          })
+        : t("aiVisibilitySetup.editor.topicRequired");
+    }
+    if (nested === "text" && issue.code === "too_big") {
+      return t("aiVisibilitySetup.editor.promptTooLong", {
+        max: formatNumberFn(AI_PROMPT_MAX_LENGTH),
+      });
+    }
+    if (nested === undefined && issue.code === "too_big") {
+      return t("aiVisibilitySetup.editor.tooManyPrompts", {
+        max: formatNumberFn(AI_PROMPT_LIMIT),
+      });
+    }
+  }
+  return t("errors.code.validation");
+}
+
+export function parseTrackerDraftPatch(
+  draft: TrackerDraftInput,
+  options: { adding: boolean; hasTracker: boolean },
+  t: typeof tSync = tSync,
+  formatNumberFn: (value: number) => string = (value) => formatNumber(value),
+): { ok: true; patch: AiTrackerPatch } | { ok: false; message: string } {
+  const includeTrackingFields = !(options.adding && options.hasTracker);
+  if (includeTrackingFields && draft.engines.length === 0) {
+    return {
+      ok: false,
+      message: t("aiVisibilitySetup.editor.engineRequired"),
+    };
+  }
+  if (
+    includeTrackingFields &&
+    draft.engines.length > aiEngineSchema.options.length
+  ) {
+    return { ok: false, message: t("errors.code.validation") };
+  }
+  let prompts: { text: string; topic: string }[] | undefined;
+  if (options.adding) {
+    const promptValidation = validatePromptDraft(
+      draft.topic,
+      t,
+      formatNumberFn,
+    );
+    if (!promptValidation.ok) return promptValidation;
+    prompts = promptValidation.prompts;
+  }
+  const parsed = aiTrackerPatchSchema.safeParse({
+    ...(includeTrackingFields
+      ? {
+          engines: draft.engines,
+          locationCode: draft.locationCode,
+          languageCode: draft.languageCode,
+        }
+      : {}),
+    prompts,
+  });
+  if (!parsed.success) {
+    const messages = [
+      ...new Set(
+        parsed.error.issues.map((issue) =>
+          mapTrackerPatchIssue(issue, t, formatNumberFn),
+        ),
+      ),
+    ];
+    return {
+      ok: false,
+      message: messages.join(" ") || t("errors.code.validation"),
+    };
+  }
+  return { ok: true, patch: parsed.data };
 }

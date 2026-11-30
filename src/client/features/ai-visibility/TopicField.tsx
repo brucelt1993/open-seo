@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 import { useI18n } from "@/client/i18n";
+import { AI_TOPIC_MAX_LENGTH } from "@/types/schemas/ai-visibility";
 
 /** Picks a saved topic or names a new one. */
 export function TopicField({
@@ -65,7 +66,7 @@ export function TopicField({
           <Input
             id={topicId}
             required
-            maxLength={100}
+            maxLength={AI_TOPIC_MAX_LENGTH}
             placeholder={t("aiVisibilitySetup.topic.placeholder")}
             value={value}
             onChange={(event) => onChange(event.target.value)}
