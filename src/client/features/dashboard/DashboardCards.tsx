@@ -20,10 +20,10 @@ import { SeverityBadge } from "@/client/features/audit/shared";
 import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
 
 import {
-  formatCount,
   formatCtr,
   formatPosition,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { useI18n } from "@/client/i18n";
 import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
 import { DateRangeSelect } from "@/client/features/search-performance/SearchPerformanceSelects";
 import {
@@ -57,11 +57,6 @@ const issueTitles: Record<string, string | undefined> = Object.fromEntries(
   Object.entries(AUDIT_ISSUE_TYPES).map(([key, value]) => [key, value.title]),
 );
 
-const gscChartConfig = {
-  clicks: { label: "Clicks", color: "var(--chart-1)" },
-  impressions: { label: "Impressions", color: "var(--chart-2)" },
-} satisfies ChartConfig;
-
 export function GscCard({
   projectId,
   connected,
@@ -71,6 +66,7 @@ export function GscCard({
   connected: boolean;
   siteUrl: string | null;
 }) {
+  const { t, formatNumber } = useI18n();
   const [dateRange, setDateRange] =
     useState<SearchPerformanceDateRange>("last_28_days");
   const reportQuery = useQuery({
@@ -82,6 +78,13 @@ export function GscCard({
     placeholderData: keepPreviousData,
   });
   const report = reportQuery.data;
+  const gscChartConfig: ChartConfig = {
+    clicks: { label: t("dashboard.metrics.clicks"), color: "var(--chart-1)" },
+    impressions: {
+      label: t("dashboard.metrics.impressions"),
+      color: "var(--chart-2)",
+    },
+  };
 
   // Not connected (or a dead grant discovered by the report call): the
   // connection card sells and runs the whole flow itself.
@@ -95,7 +98,7 @@ export function GscCard({
 
   return (
     <CardShell
-      title="GSC"
+      title={t("dashboard.gsc.title")}
       icon={<GoogleSearchConsoleLogo className="size-5" />}
       titleInfo={
         <DateRangeSelect
@@ -111,13 +114,13 @@ export function GscCard({
           search={{ range: dateRange }}
           className={moreDetailsClass}
         >
-          View GSC insights
+          {t("dashboard.gsc.viewInsights")}
         </Link>
       }
     >
       {reportQuery.isError ? (
         <p className="text-sm text-muted-foreground">
-          Couldn&rsquo;t load Search Console data. Try again shortly.
+          {t("dashboard.gsc.loadError")}
         </p>
       ) : !report ? (
         <MetricsSkeleton />
@@ -128,8 +131,8 @@ export function GscCard({
           <MetricRow
             metrics={[
               {
-                label: "Clicks",
-                value: formatCount(report.totals.clicks),
+                label: t("dashboard.metrics.clicks"),
+                value: formatNumber(Math.round(report.totals.clicks)),
                 change: percentChange(
                   report.totals.clicks,
                   report.prevTotals.clicks,
@@ -137,8 +140,8 @@ export function GscCard({
                 dotClass: "bg-chart-1",
               },
               {
-                label: "Impressions",
-                value: formatCount(report.totals.impressions),
+                label: t("dashboard.metrics.impressions"),
+                value: formatNumber(Math.round(report.totals.impressions)),
                 change: percentChange(
                   report.totals.impressions,
                   report.prevTotals.impressions,
@@ -146,12 +149,12 @@ export function GscCard({
                 dotClass: "bg-chart-2",
               },
               {
-                label: "Click-through rate",
+                label: t("dashboard.metrics.ctr"),
                 value: formatCtr(report.totals.ctr),
                 change: null,
               },
               {
-                label: "Average position",
+                label: t("dashboard.metrics.avgPosition"),
                 value: formatPosition(report.totals.position),
                 change: null,
               },
@@ -161,7 +164,7 @@ export function GscCard({
             <TrendChart config={gscChartConfig} data={report.trend} />
           ) : (
             <p className="text-sm text-muted-foreground">
-              No search data for this period yet.
+              {t("dashboard.gsc.emptyPeriod")}
             </p>
           )}
         </div>
@@ -181,6 +184,7 @@ export function AuditHealthCard({
   audit: DashboardAuditSummary | null;
   domain: string | null;
 }) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   const scan = useMutation({
     mutationFn: () =>
@@ -200,17 +204,19 @@ export function AuditHealthCard({
   });
   if (!audit)
     return (
-      <CardShell title="Site health" icon={siteHealthIcon}>
+      <CardShell title={t("dashboard.siteHealth.title")} icon={siteHealthIcon}>
         <EmptyState
           variant="plain"
           icon={ScanSearch}
-          title="Find what's holding your website back"
-          description="Scan up to 50 pages for broken links, missing titles and pages Google can't index."
+          title={t("dashboard.siteHealth.emptyTitle")}
+          description={t("dashboard.siteHealth.emptyDescription")}
           action={
             <>
               {domain ? (
                 <Button disabled={scan.isPending} onClick={() => scan.mutate()}>
-                  {scan.isPending ? "Starting scan…" : "Scan my website"}
+                  {scan.isPending
+                    ? t("dashboard.siteHealth.startingScan")
+                    : t("dashboard.siteHealth.scanButton")}
                 </Button>
               ) : (
                 <Button
@@ -219,13 +225,13 @@ export function AuditHealthCard({
                     <Link to="/p/$projectId/settings" params={{ projectId }} />
                   }
                 >
-                  Add your website
+                  {t("dashboard.actions.addWebsite")}
                 </Button>
               )}
               {scan.isError && (
                 <QueryError
                   error={scan.error}
-                  fallback="Could not start your scan"
+                  fallback={t("dashboard.siteHealth.startError")}
                 />
               )}
             </>
@@ -245,7 +251,7 @@ export function AuditHealthCard({
     // not the same as a healthy site, so show progress instead.
     return (
       <CardShell
-        title="Site health"
+        title={t("dashboard.siteHealth.title")}
         icon={siteHealthIcon}
         action={
           <Link
@@ -254,7 +260,7 @@ export function AuditHealthCard({
             search={{ auditId: audit.id }}
             className={moreDetailsClass}
           >
-            View progress
+            {t("dashboard.siteHealth.viewProgress")}
           </Link>
         }
       >
@@ -262,27 +268,45 @@ export function AuditHealthCard({
           <LoaderCircle className="size-7 animate-spin text-muted-foreground" />
           <h3 className="font-medium">
             {isLighthouse
-              ? "Running Lighthouse checks"
+              ? t("dashboard.siteHealth.runningLighthouse")
               : isFinalizing
-                ? "Preparing your results"
+                ? t("dashboard.siteHealth.finalizing")
                 : audit.currentPhase === "discovery"
-                  ? "Finding pages to scan"
-                  : "Scanning your website"}
+                  ? t("dashboard.siteHealth.discovering")
+                  : t("dashboard.siteHealth.scanning")}
           </h3>
           {!isFinalizing && (
             <Progress
               className="w-full max-w-xs"
               value={checked}
               max={total || 1}
-              aria-label={isLighthouse ? "Lighthouse checks" : "Pages crawled"}
+              aria-label={
+                isLighthouse
+                  ? t("dashboard.siteHealth.lighthouseAriaLabel")
+                  : t("dashboard.siteHealth.pagesCrawledAriaLabel")
+              }
             />
           )}
           <p className="text-sm text-muted-foreground tabular-nums">
             {isLighthouse
-              ? `${checked} of ${total} checks${audit.lighthouseFailed > 0 ? ` (${audit.lighthouseFailed} failed)` : ""}`
+              ? audit.lighthouseFailed > 0
+                ? t("dashboard.siteHealth.lighthouseProgressWithFailed", {
+                    checked: formatNumber(checked),
+                    total: formatNumber(total),
+                    failed: formatNumber(audit.lighthouseFailed),
+                  })
+                : t("dashboard.siteHealth.lighthouseProgress", {
+                    checked: formatNumber(checked),
+                    total: formatNumber(total),
+                  })
               : isFinalizing
-                ? `${audit.pagesCrawled} pages crawled. Finishing your report.`
-                : `${checked} of up to ${total} pages crawled`}
+                ? t("dashboard.siteHealth.finalizingProgress", {
+                    count: formatNumber(audit.pagesCrawled),
+                  })
+                : t("dashboard.siteHealth.crawlingProgress", {
+                    checked: formatNumber(checked),
+                    total: formatNumber(total),
+                  })}
           </p>
         </div>
       </CardShell>
@@ -291,12 +315,15 @@ export function AuditHealthCard({
 
   return (
     <CardShell
-      title="Site health"
+      title={t("dashboard.siteHealth.title")}
       icon={siteHealthIcon}
       titleInfo={
         audit.status === AuditStatus.Completed ? (
           <span className={cardMetaClass}>
-            {audit.pagesCrawled} pages checked · {formatDay(audit.startedAt)}
+            {t("dashboard.siteHealth.pagesCheckedAt", {
+              count: formatNumber(audit.pagesCrawled),
+              date: formatDay(audit.startedAt),
+            })}
           </span>
         ) : null
       }
@@ -307,39 +334,42 @@ export function AuditHealthCard({
           search={{ auditId: audit.id, tab: "issues" }}
           className={moreDetailsClass}
         >
-          Review issues
+          {t("dashboard.siteHealth.reviewIssues")}
         </Link>
       }
     >
       {audit.status === AuditStatus.Failed && (
         <p className="mb-4 text-sm text-destructive">
-          The latest scan didn’t finish. Review the results or try again.
+          {t("dashboard.siteHealth.scanFailed")}
         </p>
       )}
       {audit.status === AuditStatus.Refused && (
         <p className="mb-4 text-sm text-destructive">
-          Your site refused our crawler, so the latest scan couldn’t reach any
-          pages.
+          {t("dashboard.siteHealth.crawlerRefused")}
         </p>
       )}
       {audit.topIssues.length === 0 ? (
         audit.status === AuditStatus.Completed ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Check className="size-4 text-success" />
-            No issues found — your site looks healthy.
+            {t("dashboard.siteHealth.noIssues")}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Run the audit again to see issues.
+            {t("dashboard.siteHealth.runAgainHint")}
           </p>
         )
       ) : (
         <Table className={cardTableClass}>
           <TableHeader>
             <TableRow>
-              <TableHead>Issue</TableHead>
-              <TableHead>Severity</TableHead>
-              <TableHead className="text-right">Pages affected</TableHead>
+              <TableHead>{t("dashboard.siteHealth.columns.issue")}</TableHead>
+              <TableHead>
+                {t("dashboard.siteHealth.columns.severity")}
+              </TableHead>
+              <TableHead className="text-right">
+                {t("dashboard.siteHealth.columns.pagesAffected")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -351,14 +381,14 @@ export function AuditHealthCard({
                 <TableCell>
                   <SeverityBadge severity={issue.severity}>
                     {issue.severity === "critical"
-                      ? "Critical"
+                      ? t("dashboard.siteHealth.severity.critical")
                       : issue.severity === "warning"
-                        ? "Warning"
-                        : "Info"}
+                        ? t("dashboard.siteHealth.severity.warning")
+                        : t("dashboard.siteHealth.severity.info")}
                   </SeverityBadge>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {issue.count}
+                  {formatNumber(issue.count)}
                 </TableCell>
               </TableRow>
             ))}

@@ -21,6 +21,7 @@ import {
   ToggleGroupItem,
 } from "@/client/components/ui/toggle-group";
 import type { SavedKeywordTag, SavedKeywordTagSummary } from "@/types/keywords";
+import { pluralKey, RichText, useI18n } from "@/client/i18n";
 import { TagChip, TagDot } from "./TagChip";
 
 type Mode = "add" | "remove";
@@ -42,6 +43,7 @@ export function SavedKeywordsBulkTagsModal({
   onClose: () => void;
   onApply: (input: { addTags?: string[]; removeTagIds?: string[] }) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const [mode, setMode] = useState<Mode>("add");
   const [query, setQuery] = useState("");
   const [addNames, setAddNames] = useState<string[]>([]);
@@ -119,10 +121,16 @@ export function SavedKeywordsBulkTagsModal({
     >
       <DialogContent showCloseButton={false} className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Update tags</DialogTitle>
+          <DialogTitle>{t("savedKeywords.bulkTags.title")}</DialogTitle>
           <DialogDescription>
-            Apply or remove tags across {selectedCount} selected keyword
-            {selectedCount !== 1 ? "s" : ""}.
+            {t(
+              pluralKey(
+                selectedCount,
+                "savedKeywords.bulkTags.descriptionOne",
+                "savedKeywords.bulkTags.descriptionOther",
+              ),
+              { count: formatNumber(selectedCount) },
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -136,10 +144,14 @@ export function SavedKeywordsBulkTagsModal({
           }}
           className="rounded-lg bg-muted p-0.5 ring-1 ring-border ring-inset"
         >
-          <SegmentItem value="add" label="Add tags" count={addNames.length} />
+          <SegmentItem
+            value="add"
+            label={t("savedKeywords.bulkTags.addTab")}
+            count={addNames.length}
+          />
           <SegmentItem
             value="remove"
-            label="Remove tags"
+            label={t("savedKeywords.bulkTags.removeTab")}
             count={removeIds.length}
             disabled={selectedRowTags.length === 0}
           />
@@ -172,7 +184,7 @@ export function SavedKeywordsBulkTagsModal({
                         )
                       }
                       trailing={<X className="size-3 opacity-70" />}
-                      title="Remove from selection"
+                      title={t("savedKeywords.bulkTags.removeFromSelection")}
                     />
                   );
                 })}
@@ -185,7 +197,7 @@ export function SavedKeywordsBulkTagsModal({
               </InputGroupAddon>
               <InputGroupInput
                 ref={inputRef}
-                aria-label="Search or create a tag"
+                aria-label={t("savedKeywords.bulkTags.searchAriaLabel")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
@@ -194,7 +206,7 @@ export function SavedKeywordsBulkTagsModal({
                     handleCreate();
                   }
                 }}
-                placeholder="Search or create…"
+                placeholder={t("savedKeywords.bulkTags.searchPlaceholder")}
               />
             </InputGroup>
 
@@ -206,18 +218,28 @@ export function SavedKeywordsBulkTagsModal({
                   onClick={handleCreate}
                 >
                   <Plus data-icon="inline-start" className="text-primary" />
-                  <span className="text-muted-foreground">Create</span>
-                  <span className="font-medium">
-                    &ldquo;{trimmedQuery}&rdquo;
-                  </span>
+                  <RichText
+                    id="savedKeywords.bulkTags.createOption"
+                    values={{ name: trimmedQuery }}
+                    components={{
+                      muted: (children) => (
+                        <span className="text-muted-foreground">
+                          {children}
+                        </span>
+                      ),
+                      strong: (children) => (
+                        <span className="font-medium">{children}</span>
+                      ),
+                    }}
+                  />
                 </Button>
               ) : null}
 
               {filteredAvailable.length === 0 && !showCreate ? (
                 <p className="px-3 py-6 text-center text-xs text-muted-foreground">
                   {availableTags.length === 0
-                    ? "No tags yet. Type a name above to create one."
-                    : "No tags match that search."}
+                    ? t("savedKeywords.bulkTags.noTagsCreate")
+                    : t("savedKeywords.tags.noMatches")}
                 </p>
               ) : null}
 
@@ -233,7 +255,7 @@ export function SavedKeywordsBulkTagsModal({
                   <TagDot tag={tag} />
                   <span className="min-w-0 flex-1 truncate">{tag.name}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {tag.keywordCount}
+                    {formatNumber(tag.keywordCount)}
                   </span>
                 </label>
               ))}
@@ -252,15 +274,25 @@ export function SavedKeywordsBulkTagsModal({
                     onClick={() => handleToggleRemove(tag)}
                     selected={checked}
                     trailing={checked ? <Check className="size-3" /> : null}
-                    title={checked ? "Will be removed" : "Click to remove"}
+                    title={
+                      checked
+                        ? t("savedKeywords.bulkTags.willRemoveTitle")
+                        : t("savedKeywords.bulkTags.clickToRemoveTitle")
+                    }
                   />
                 );
               })}
             </div>
             {removeIds.length > 0 ? (
               <p className="text-xs text-muted-foreground">
-                {removeIds.length} tag{removeIds.length !== 1 ? "s" : ""} will
-                be detached from the selected keywords.
+                {t(
+                  pluralKey(
+                    removeIds.length,
+                    "savedKeywords.bulkTags.detachOne",
+                    "savedKeywords.bulkTags.detachOther",
+                  ),
+                  { count: formatNumber(removeIds.length) },
+                )}
               </p>
             ) : null}
           </div>
@@ -268,7 +300,7 @@ export function SavedKeywordsBulkTagsModal({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             pending={isPending}
@@ -280,7 +312,7 @@ export function SavedKeywordsBulkTagsModal({
               })
             }
           >
-            Apply
+            {t("common.actions.apply")}
           </Button>
         </DialogFooter>
       </DialogContent>

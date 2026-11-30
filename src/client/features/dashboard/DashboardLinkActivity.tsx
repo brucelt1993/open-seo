@@ -14,6 +14,7 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
 import { QueryState } from "@/client/components/QueryState";
 import { getDashboardLinkActivity } from "@/serverFunctions/dashboard";
+import { useI18n } from "@/client/i18n";
 import { DashboardInfo, ExternalPage, Freshness } from "./siteTabParts";
 import { cardTableClass, moreDetailsClass } from "./cardParts";
 export function DashboardLinkActivity({
@@ -23,6 +24,7 @@ export function DashboardLinkActivity({
   projectId: string;
   domain: string;
 }) {
+  const { t, formatNumber } = useI18n();
   const query = useQuery({
     queryKey: ["dashboardLinkActivity", projectId, domain],
     queryFn: () => getDashboardLinkActivity({ data: { projectId } }),
@@ -30,20 +32,15 @@ export function DashboardLinkActivity({
     retry: false,
   });
   return (
-    <QueryState query={query} errorFallback="Could not load new links">
+    <QueryState query={query} errorFallback={t("dashboard.newLinks.loadError")}>
       {(data) => (
         <CardShell
-          title="New backlinks"
+          title={t("dashboard.newLinks.title")}
           icon={<Link2 className="size-5" />}
           titleInfo={
-            <DashboardInfo label="About new links">
-              <p>
-                Links to your website found in the past week. We show new
-                linking sites first.
-              </p>
-              <p className="mt-2">
-                A link may be older than the date it was found.
-              </p>
+            <DashboardInfo label={t("dashboard.newLinks.aboutAriaLabel")}>
+              <p>{t("dashboard.newLinks.aboutLine1")}</p>
+              <p className="mt-2">{t("dashboard.newLinks.aboutLine2")}</p>
             </DashboardInfo>
           }
           action={
@@ -52,9 +49,9 @@ export function DashboardLinkActivity({
               params={{ projectId }}
               search={{ tab: "backlinks" }}
               className={moreDetailsClass}
-              aria-label="View all new backlinks"
+              aria-label={t("dashboard.newLinks.viewAllAriaLabel")}
             >
-              View all
+              {t("dashboard.actions.viewAll")}
             </Link>
           }
         >
@@ -63,8 +60,12 @@ export function DashboardLinkActivity({
             <Table className={cardTableClass}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Referring domain</TableHead>
-                  <TableHead className="text-right">Backlinks</TableHead>
+                  <TableHead>
+                    {t("dashboard.newLinks.columns.referringDomain")}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {t("dashboard.newLinks.columns.backlinks")}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -77,7 +78,9 @@ export function DashboardLinkActivity({
                       />
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {row.backlinks?.toLocaleString() ?? "—"}
+                      {row.backlinks != null
+                        ? formatNumber(row.backlinks)
+                        : "—"}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -87,8 +90,8 @@ export function DashboardLinkActivity({
             <Table className={cardTableClass}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Referring page</TableHead>
-                  <TableHead>Anchor</TableHead>
+                  <TableHead>{t("dashboard.columns.referringPage")}</TableHead>
+                  <TableHead>{t("dashboard.columns.anchor")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -111,8 +114,8 @@ export function DashboardLinkActivity({
             <EmptyState
               variant="plain"
               icon={Link2}
-              title="No new links this week"
-              description="Explore the sites already linking to you."
+              title={t("dashboard.newLinks.emptyTitle")}
+              description={t("dashboard.newLinks.emptyDescription")}
               action={
                 <Button
                   variant="outline"
@@ -125,7 +128,7 @@ export function DashboardLinkActivity({
                     />
                   }
                 >
-                  View backlinks
+                  {t("dashboard.newLinks.viewBacklinks")}
                 </Button>
               }
             />

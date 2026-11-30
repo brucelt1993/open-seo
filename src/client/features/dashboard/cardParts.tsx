@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { buttonVariants } from "@/client/components/ui/button";
+import { formatDate } from "@/client/i18n";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 
 // Shared building blocks for the dashboard cards.
@@ -18,7 +19,7 @@ export const cardTableClass =
 export function formatDay(timestamp: string): string {
   const ms = parseDbTimestamp(timestamp).getTime();
   if (Number.isNaN(ms)) return timestamp;
-  return new Date(ms).toLocaleDateString(undefined, {
+  return formatDate(ms, {
     month: "short",
     day: "numeric",
   });

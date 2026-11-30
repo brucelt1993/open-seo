@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SerpLocationChip } from "@/client/components/SerpLocationCombobox";
 import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocations";
+import { useI18n } from "@/client/i18n";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
  * that never use the field cost nothing.
  */
 export function KeywordAreaField({ locationCode, value, onChange }: Props) {
+  const { t } = useI18n();
   const [focused, setFocused] = useState(false);
   const countryCode = getIsoCountryCode(locationCode);
   usePrewarmSerpLocations(countryCode, focused);
@@ -23,13 +25,13 @@ export function KeywordAreaField({ locationCode, value, onChange }: Props) {
     <div
       className="min-w-0"
       onFocus={() => setFocused(true)}
-      title="Get search volume for one city, county, or region. Leave empty for the whole country."
+      title={t("keywords.searchBar.cityTooltip")}
     >
       <SerpLocationChip
         value={value}
         onChange={onChange}
         countryCode={countryCode}
-        label="City"
+        label={t("keywords.searchBar.cityLabel")}
       />
     </div>
   );

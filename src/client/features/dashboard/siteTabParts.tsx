@@ -2,6 +2,7 @@ import { Popover } from "@base-ui/react/popover";
 import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { safeHttpUrl } from "@/shared/safe-url";
 export function Freshness({
@@ -12,16 +13,17 @@ export function Freshness({
   stale: boolean;
   refreshError: string | null;
 }) {
+  const { t } = useI18n();
   if (!stale && !refreshError) return null;
   return (
     <p role="status" className="text-xs text-muted-foreground">
-      Showing saved results
+      {t("dashboard.freshness.showingSaved")}
       {refreshError
-        ? ` · ${getStandardErrorMessage(new Error(refreshError), "Could not update. Showing saved results.")}`
+        ? ` · ${getStandardErrorMessage(new Error(refreshError), t("dashboard.freshness.refreshFailedFallback"))}`
         : ""}
       {refreshError === "INSUFFICIENT_CREDITS" ? (
         <Link to="/billing" className="ml-2 text-primary underline">
-          Add credits
+          {t("dashboard.freshness.addCredits")}
         </Link>
       ) : null}
     </p>

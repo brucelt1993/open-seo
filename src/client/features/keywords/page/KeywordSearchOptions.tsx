@@ -19,34 +19,40 @@ import {
   type KeywordMode,
 } from "@/client/features/keywords/keywordResearchTypes";
 import { isLabsLocationCode } from "@/client/features/keywords/locations";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import type { KeywordResearchControllerState } from "./types";
 
 type Props = {
   controller: KeywordResearchControllerState;
 };
 
-const RESULT_ITEMS = RESULT_LIMITS.map((limit) => ({
-  value: limit,
-  label: `${limit} results`,
-}));
-
-const MODE_ITEMS: { value: KeywordMode; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "suggestions", label: "Phrase match" },
-  { value: "ideas", label: "Category ideas" },
-  { value: "related", label: "People also search for" },
-];
-
-const GOOGLE_ADS_ONLY_NOTE =
-  "Not available for countries served from Google Ads data.";
+const MODE_ITEM_KEYS = [
+  { value: "auto", labelKey: "keywords.options.modes.auto" },
+  { value: "suggestions", labelKey: "keywords.options.modes.suggestions" },
+  { value: "ideas", labelKey: "keywords.options.modes.ideas" },
+  { value: "related", labelKey: "keywords.options.modes.related" },
+] as const satisfies readonly {
+  value: KeywordMode;
+  labelKey: TranslationKey;
+}[];
 
 /** The search settings most people leave at their defaults. */
 export function KeywordSearchOptions({ controller }: Props) {
+  const { t, formatNumber } = useI18n();
   const {
     controlsForm,
     preferredGroupKeywords: groupKeywords,
     setPreferredGroupKeywords: setGroupKeywords,
   } = controller;
+  const resultItems = RESULT_LIMITS.map((limit) => ({
+    value: limit,
+    label: t("keywords.options.resultsCount", { count: formatNumber(limit) }),
+  }));
+  const modeItems = MODE_ITEM_KEYS.map((item) => ({
+    value: item.value,
+    label: t(item.labelKey),
+  }));
+  const googleAdsOnlyNote = t("keywords.options.googleAdsOnlyNote");
 
   return (
     <controlsForm.Subscribe selector={(state) => state.values}>
@@ -69,26 +75,29 @@ export function KeywordSearchOptions({ controller }: Props) {
               render={<Button variant="outline" className="font-normal" />}
             >
               <SlidersHorizontal data-icon="inline-start" />
-              Options
+              {t("keywords.options.trigger")}
               {changedCount > 0 ? (
                 <Badge variant="secondary" size="sm">
-                  {changedCount}
+                  {formatNumber(changedCount)}
                 </Badge>
               ) : null}
             </PopoverTrigger>
             <PopoverContent align="start" className="w-80 gap-4 p-4">
               <controlsForm.AppField name="resultLimit">
                 {(field) => (
-                  <field.SelectField label="Results" items={RESULT_ITEMS} />
+                  <field.SelectField
+                    label={t("keywords.options.resultsLabel")}
+                    items={resultItems}
+                  />
                 )}
               </controlsForm.AppField>
 
               <controlsForm.AppField name="mode">
                 {(field) => (
                   <field.SelectField
-                    label="Keyword source"
-                    description={labs ? undefined : GOOGLE_ADS_ONLY_NOTE}
-                    items={MODE_ITEMS}
+                    label={t("keywords.options.sourceLabel")}
+                    description={labs ? undefined : googleAdsOnlyNote}
+                    items={modeItems}
                     disabled={!labs}
                   />
                 )}
@@ -97,13 +106,13 @@ export function KeywordSearchOptions({ controller }: Props) {
               <controlsForm.Field name="clickstream">
                 {(field) => (
                   <ToggleRow
-                    label="Clickstream-refined volumes"
+                    label={t("keywords.options.clickstreamLabel")}
                     help={
                       !labs
-                        ? GOOGLE_ADS_ONLY_NOTE
+                        ? googleAdsOnlyNote
                         : local
-                          ? "Not available for local results. Clickstream data covers whole countries only."
-                          : "Google reports one combined volume for similar keywords. This estimates each keyword's own volume. Costs 2x the credits."
+                          ? t("keywords.options.clickstreamLocalHelp")
+                          : t("keywords.options.clickstreamHelp")
                     }
                     // The saved choice returns when the option applies again.
                     checked={labs && !local && field.state.value}
@@ -114,8 +123,8 @@ export function KeywordSearchOptions({ controller }: Props) {
               </controlsForm.Field>
 
               <ToggleRow
-                label="Group keywords"
-                help={labs ? undefined : GOOGLE_ADS_ONLY_NOTE}
+                label={t("keywords.options.groupKeywordsLabel")}
+                help={labs ? undefined : googleAdsOnlyNote}
                 checked={labs && groupKeywords}
                 disabled={!labs}
                 onChange={setGroupKeywords}

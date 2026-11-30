@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import type { CsvValue } from "@/client/lib/csv";
 import { exportRows } from "@/client/lib/exportRows";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { formatNumber, pluralKey, tSync } from "@/client/i18n";
 import type { KeywordResearchRow } from "@/types/keywords";
 import type { SaveKeywordsInput } from "@/types/schemas/keywords";
 import type { SortDir, SortField } from "@/client/features/keywords/components";
@@ -15,19 +16,23 @@ import type { KeywordResearchDisplayRow } from "@/client/features/keywords/group
 import { formatLocationLabel } from "@/shared/keyword-locations";
 
 /** Local exports name the area the volume, CPC, and competition cover. */
-function keywordResearchHeaders(locationName?: string) {
-  const scope = locationName ? ` (${formatLocationLabel(locationName)})` : "";
+export function getKeywordResearchHeaders(locationName?: string) {
+  const scope = locationName ? formatLocationLabel(locationName) : "";
   return [
-    "Keyword",
-    `Volume${scope}`,
-    `CPC${scope}`,
-    `Competition${scope}`,
-    "Score",
-    "Intent",
+    tSync("keywords.export.keyword"),
+    scope
+      ? tSync("keywords.export.volumeScoped", { scope })
+      : tSync("keywords.export.volume"),
+    scope
+      ? tSync("keywords.export.cpcScoped", { scope })
+      : tSync("keywords.export.cpc"),
+    scope
+      ? tSync("keywords.export.competitionScoped", { scope })
+      : tSync("keywords.export.competition"),
+    tSync("keywords.export.score"),
+    tSync("keywords.export.intent"),
   ];
 }
-
-export const KEYWORD_RESEARCH_HEADERS = keywordResearchHeaders();
 
 function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
   return [
@@ -147,7 +152,16 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
             source_feature: "keyword_research",
             keyword_count: count,
           });
-          toast.success(`Saved ${count} keywords`);
+          toast.success(
+            tSync(
+              pluralKey(
+                count,
+                "keywords.toast.savedOne",
+                "keywords.toast.savedOther",
+              ),
+              { count: formatNumber(count) },
+            ),
+          );
           setShowSaveDialog(false);
         },
       },
@@ -163,7 +177,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     void exportRows({
       format,
       feature: "keyword_research",
-      headers: keywordResearchHeaders(input.locationName),
+      headers: getKeywordResearchHeaders(input.locationName),
       rows: format === "csv" ? formatCentsForCsv(tableRows) : tableRows,
       filename: "keyword-research",
       scope,

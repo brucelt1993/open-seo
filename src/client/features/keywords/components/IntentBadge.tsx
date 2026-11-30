@@ -5,6 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 
 const VARIANTS: Record<
   KeywordIntent,
@@ -17,56 +18,34 @@ const VARIANTS: Record<
   unknown: "secondary",
 };
 
-const SHORT_LABELS: Record<KeywordIntent, string> = {
-  informational: "Info",
-  commercial: "Comm",
-  transactional: "Trans",
-  navigational: "Nav",
-  unknown: "?",
-};
+const SHORT_LABEL_KEYS = {
+  informational: "keywords.intent.short.informational",
+  commercial: "keywords.intent.short.commercial",
+  transactional: "keywords.intent.short.transactional",
+  navigational: "keywords.intent.short.navigational",
+  unknown: "keywords.intent.short.unknown",
+} as const satisfies Record<KeywordIntent, TranslationKey>;
 
 /** Full intent labels, shared with the keyword filters so both stay in sync. */
-export const INTENT_LABELS: Record<KeywordIntent, string> = {
-  informational: "Informational",
-  commercial: "Commercial",
-  transactional: "Transactional",
-  navigational: "Navigational",
-  unknown: "Unknown",
-};
+export const INTENT_LABEL_KEYS = {
+  informational: "keywords.intent.informational",
+  commercial: "keywords.intent.commercial",
+  transactional: "keywords.intent.transactional",
+  navigational: "keywords.intent.navigational",
+  unknown: "keywords.intent.unknown",
+} as const satisfies Record<KeywordIntent, TranslationKey>;
 
-const DESCRIPTIONS: Record<
-  KeywordIntent,
-  { label: string; description: string }
-> = {
-  informational: {
-    label: INTENT_LABELS.informational,
-    description:
-      "The searcher wants information or answers. Use this for educational content, guides, and comparison-light explainers.",
-  },
-  commercial: {
-    label: INTENT_LABELS.commercial,
-    description:
-      "The searcher is researching options before a purchase. Treat this as buying intent for comparisons, alternatives, and product-led pages.",
-  },
-  transactional: {
-    label: INTENT_LABELS.transactional,
-    description:
-      "The searcher is ready to complete an action, often a purchase. Prioritize clear offers, pricing, trials, or conversion paths.",
-  },
-  navigational: {
-    label: INTENT_LABELS.navigational,
-    description:
-      "The searcher is looking for a specific site, brand, or page. These queries usually reward matching the expected destination.",
-  },
-  unknown: {
-    label: INTENT_LABELS.unknown,
-    description:
-      "Intent was not available for this keyword, so avoid making content strategy decisions from this badge alone.",
-  },
-};
+const DESCRIPTION_KEYS = {
+  informational: "keywords.intent.description.informational",
+  commercial: "keywords.intent.description.commercial",
+  transactional: "keywords.intent.description.transactional",
+  navigational: "keywords.intent.description.navigational",
+  unknown: "keywords.intent.description.unknown",
+} as const satisfies Record<KeywordIntent, TranslationKey>;
 
 export function IntentBadge({ intent }: { intent: KeywordIntent }) {
-  const details = DESCRIPTIONS[intent];
+  const { t } = useI18n();
+  const label = t(INTENT_LABEL_KEYS[intent]);
 
   return (
     <Tooltip>
@@ -79,13 +58,13 @@ export function IntentBadge({ intent }: { intent: KeywordIntent }) {
             className="h-6 min-w-11 cursor-help font-semibold"
           />
         }
-        aria-label={`${details.label} search intent`}
+        aria-label={t("keywords.intent.ariaLabel", { label })}
       >
-        {SHORT_LABELS[intent]}
+        {t(SHORT_LABEL_KEYS[intent])}
       </TooltipTrigger>
       <TooltipContent className="flex-col items-start gap-1">
-        <span className="font-semibold">{details.label}</span>
-        <span>{details.description}</span>
+        <span className="font-semibold">{label}</span>
+        <span>{t(DESCRIPTION_KEYS[intent])}</span>
       </TooltipContent>
     </Tooltip>
   );

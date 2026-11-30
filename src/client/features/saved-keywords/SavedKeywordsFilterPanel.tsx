@@ -5,6 +5,7 @@ import {
   DataTableFilterPanel,
   DataTableRangeFilter,
 } from "@/client/components/table/DataTableToolbar";
+import { useI18n } from "@/client/i18n";
 import type { SavedKeywordsFilterValues } from "./savedKeywordsFilterTypes";
 import type { SavedKeywordsFilterForm } from "./useSavedKeywordsFilters";
 
@@ -17,36 +18,37 @@ export function SavedKeywordsFilterPanel({
   activeFilterCount: number;
   onReset: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <DataTableFilterPanel activeCount={activeFilterCount} onReset={onReset}>
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <TermsTokenInput
           form={form}
           name="include"
-          label="Include"
+          label={t("savedKeywords.filters.include")}
           variant="include"
-          placeholder="Must contain… e.g. audit"
+          placeholder={t("savedKeywords.filters.includePlaceholder")}
         />
         <TermsTokenInput
           form={form}
           name="exclude"
-          label="Exclude"
+          label={t("savedKeywords.filters.exclude")}
           variant="exclude"
-          placeholder="Must not contain… e.g. jobs"
+          placeholder={t("savedKeywords.filters.excludePlaceholder")}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
         <FilterRangeInputs
           form={form}
-          title="Search Volume"
+          title={t("savedKeywords.filters.searchVolume")}
           minName="minVol"
           maxName="maxVol"
           min={0}
         />
         <FilterRangeInputs
           form={form}
-          title="CPC (USD)"
+          title={t("savedKeywords.filters.cpcUsd")}
           minName="minCpc"
           maxName="maxCpc"
           step="0.01"
@@ -54,7 +56,7 @@ export function SavedKeywordsFilterPanel({
         />
         <FilterRangeInputs
           form={form}
-          title="Difficulty"
+          title={t("savedKeywords.filters.difficulty")}
           minName="minKd"
           maxName="maxKd"
           min={0}
@@ -107,6 +109,7 @@ function TermsTokenInput({
   variant: TermsVariant;
   placeholder: string;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState("");
   const styles = VARIANT_STYLES[variant];
   const Icon = styles.icon;
@@ -158,7 +161,9 @@ function TermsTokenInput({
                   <button
                     type="button"
                     className="opacity-70 hover:opacity-100"
-                    aria-label={`Remove ${term}`}
+                    aria-label={t("savedKeywords.filters.removeTermAriaLabel", {
+                      term,
+                    })}
                     onClick={() =>
                       commit(terms.filter((existing) => existing !== term))
                     }

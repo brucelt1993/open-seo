@@ -2,21 +2,33 @@ import type { ReactNode } from "react";
 import type { KeywordResearchRow } from "@/types/keywords";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
-import { formatNumber, lastTwelveMonths, MONTH_SHORT_LABELS } from "../utils";
+import { useI18n } from "@/client/i18n";
+import { formatNumber, lastTwelveMonths } from "../utils";
 import { AreaTrendChart } from "./DisplayPrimitives";
 import { IntentBadge } from "./IntentBadge";
 export { SerpAnalysisCard } from "./SerpAnalysisCard";
 
 export type { SortDir, SortField } from "./DisplayPrimitives";
 
-function formatTrendRange(trend: KeywordResearchRow["trend"]): string {
+function formatTrendRange(
+  trend: KeywordResearchRow["trend"],
+  t: ReturnType<typeof useI18n>["t"],
+  formatDate: ReturnType<typeof useI18n>["formatDate"],
+): string {
   const last12 = lastTwelveMonths(trend);
-  if (last12.length === 0) return "Last 12 available months";
+  if (last12.length === 0) return t("keywords.overview.last12Months");
 
   const [startLabel, endLabel] = [last12[0], last12[last12.length - 1]].map(
-    (m) => `${MONTH_SHORT_LABELS[m.month - 1] ?? `M${m.month}`} ${m.year}`,
+    (m) =>
+      formatDate(new Date(Date.UTC(m.year, m.month - 1, 1)), {
+        year: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      }),
   );
-  return startLabel === endLabel ? startLabel : `${startLabel} - ${endLabel}`;
+  return startLabel === endLabel
+    ? startLabel
+    : t("keywords.overview.trendRange", { start: startLabel, end: endLabel });
 }
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
@@ -36,6 +48,7 @@ export function KeywordOverviewCard({
 }: {
   keyword: KeywordResearchRow;
 }) {
+  const { t, formatDate } = useI18n();
   return (
     <Card size="sm" className="shrink-0">
       <CardContent className="space-y-3">
@@ -44,21 +57,25 @@ export function KeywordOverviewCard({
           <IntentBadge intent={keyword.intent} />
         </div>
         <dl className="flex flex-wrap justify-between gap-x-4 gap-y-2">
-          <Stat label="Volume">{formatNumber(keyword.searchVolume)}</Stat>
-          <Stat label="Difficulty">
+          <Stat label={t("keywords.table.columns.volume")}>
+            {formatNumber(keyword.searchVolume)}
+          </Stat>
+          <Stat label={t("keywords.filters.difficulty")}>
             <ScoreBadge value={keyword.keywordDifficulty} />
           </Stat>
-          <Stat label="CPC">
+          <Stat label={t("keywords.table.columns.cpc")}>
             {keyword.cpc == null ? "-" : `$${keyword.cpc.toFixed(2)}`}
           </Stat>
-          <Stat label="Competition">
+          <Stat label={t("keywords.overview.competition")}>
             {keyword.competition == null ? "-" : keyword.competition.toFixed(2)}
           </Stat>
         </dl>
         {keyword.trend.length > 0 ? (
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">
-              Search trends, {formatTrendRange(keyword.trend)}
+              {t("keywords.overview.searchTrends", {
+                range: formatTrendRange(keyword.trend, t, formatDate),
+              })}
             </p>
             <AreaTrendChart trend={keyword.trend} className="h-[120px]" />
           </div>

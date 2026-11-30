@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import {
   getWorkspaceMergeStatus,
@@ -13,6 +14,7 @@ import {
 // visibility (AUTH_MODE is a runtime var there); hosted builds skip the query
 // entirely since the mode is known at build time.
 export function WorkspaceMergeBanner() {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
 
   const statusQuery = useQuery({
@@ -25,7 +27,14 @@ export function WorkspaceMergeBanner() {
     mutationFn: () => mergeLegacyWorkspaces(),
     onSuccess: ({ mergedWorkspaces }) => {
       toast.success(
-        `Migrated ${mergedWorkspaces} organization${mergedWorkspaces === 1 ? "" : "s"} into the shared organization.`,
+        t(
+          pluralKey(
+            mergedWorkspaces,
+            "dashboard.workspaceMerge.successOne",
+            "dashboard.workspaceMerge.successOther",
+          ),
+          { count: formatNumber(mergedWorkspaces) },
+        ),
       );
       // The merge changes projects, connections, and the banner's own status —
       // refetch everything rather than enumerating keys.
@@ -40,10 +49,7 @@ export function WorkspaceMergeBanner() {
   return (
     <Alert variant="warning" className="p-5">
       <AlertDescription className="max-w-3xl text-foreground">
-        When self-hosting on Cloudflare, there was a bug where each user had
-        their own workspace. It was intended for all users to be in one
-        workspace. Clicking the button below will migrate everyone&apos;s
-        previous work into this shared workspace.
+        {t("dashboard.workspaceMerge.description")}
       </AlertDescription>
       <Button
         size="sm"
@@ -51,7 +57,9 @@ export function WorkspaceMergeBanner() {
         pending={mergeMutation.isPending}
         onClick={() => mergeMutation.mutate()}
       >
-        {mergeMutation.isPending ? "Migrating…" : "Migrate organizations"}
+        {mergeMutation.isPending
+          ? t("dashboard.workspaceMerge.migrating")
+          : t("dashboard.workspaceMerge.migrateAction")}
       </Button>
     </Alert>
   );

@@ -1,0 +1,120 @@
+export const savedKeywordsEn = {
+  "savedKeywords.page.description":
+    "Save keyword ideas from research, organize them with tags, and revisit when you're ready to act.",
+  "savedKeywords.errors.loadFailed": "Failed to load saved keywords.",
+  "savedKeywords.errors.removeFailed": "Remove failed.",
+  "savedKeywords.errors.exportFailed": "Could not export",
+  "savedKeywords.toast.removedOne": "{count} keyword removed",
+  "savedKeywords.toast.removedOther": "{count} keywords removed",
+  "savedKeywords.toast.taggedOne": "Updated tags for {count} keyword",
+  "savedKeywords.toast.taggedOther": "Updated tags for {count} keywords",
+  "savedKeywords.toast.statsUpdatedOne": "Updated stats for {count} keyword",
+  "savedKeywords.toast.statsUpdatedOther": "Updated stats for {count} keywords",
+  "savedKeywords.toast.copiedOne": "{count} keyword copied",
+  "savedKeywords.toast.copiedOther": "{count} keywords copied",
+  "savedKeywords.header.refreshTooltip":
+    "Fetch new volume, difficulty, and CPC",
+  "savedKeywords.header.refreshButton": "Update keyword stats",
+  "savedKeywords.header.updating": "Updating...",
+  "savedKeywords.refreshDialog.title": "Update keyword stats?",
+  "savedKeywords.refreshDialog.confirm": "Update stats",
+  "savedKeywords.refreshDialog.description":
+    "This fetches new volume, difficulty, and CPC for every saved keyword in this project. Each keyword uses credits.",
+  "savedKeywords.import.button": "Import keywords",
+  "savedKeywords.import.dialogTitle": "Import keywords",
+  "savedKeywords.import.dialogDescription":
+    "Paste one keyword per line, or a CSV with keywords in the first column. They are saved for this project's country and language.",
+  "savedKeywords.import.keywordsLabel": "Keywords",
+  "savedKeywords.import.keywordsPlaceholder":
+    "best running shoes\nrunning shoes for flat feet",
+  "savedKeywords.import.tooMany":
+    "{count} keywords. Import up to {max} at a time.",
+  "savedKeywords.import.readyOne": "{count} keyword to import",
+  "savedKeywords.import.readyOther": "{count} keywords to import",
+  "savedKeywords.import.tagLabel": "Tag (optional)",
+  "savedKeywords.import.tagPlaceholder": "e.g. Client list",
+  "savedKeywords.import.fetchStatsLabel":
+    "Fetch volume, difficulty, and CPC now. Each keyword uses credits.",
+  "savedKeywords.import.importing": "Importing...",
+  "savedKeywords.import.submit": "Import",
+  "savedKeywords.import.successOne": "Imported {count} keyword",
+  "savedKeywords.import.successOther": "Imported {count} keywords",
+  "savedKeywords.filters.include": "Include",
+  "savedKeywords.filters.includePlaceholder": "Must contain… e.g. audit",
+  "savedKeywords.filters.exclude": "Exclude",
+  "savedKeywords.filters.excludePlaceholder": "Must not contain… e.g. jobs",
+  "savedKeywords.filters.removeTermAriaLabel": "Remove {term}",
+  "savedKeywords.filters.searchVolume": "Search Volume",
+  "savedKeywords.filters.cpcUsd": "CPC (USD)",
+  "savedKeywords.filters.difficulty": "Difficulty",
+  "savedKeywords.table.columns.keyword": "Keyword",
+  "savedKeywords.table.columns.volume": "Volume",
+  "savedKeywords.table.columns.cpc": "CPC",
+  "savedKeywords.table.columns.competition": "Competition",
+  "savedKeywords.table.columns.difficulty": "Difficulty",
+  "savedKeywords.table.columns.intent": "Intent",
+  "savedKeywords.table.columns.tags": "Tags",
+  "savedKeywords.table.columns.lastFetched": "Last Fetched",
+  "savedKeywords.table.tooltips.competition":
+    "Paid-search competition from Google Ads (0-1): higher means more advertisers bidding.",
+  "savedKeywords.table.tooltips.difficulty":
+    "Organic ranking difficulty (0-100): higher means harder to reach Google's top 10.",
+  "savedKeywords.table.emptyTitle": "No saved keywords yet",
+  "savedKeywords.table.emptyDescription":
+    "Use the Keyword Research page to find and save keywords.",
+  "savedKeywords.bulk.tag": "Tag",
+  "savedKeywords.bulk.copyKeywords": "Copy keywords",
+  "savedKeywords.deleteModal.title": "Delete keywords?",
+  "savedKeywords.deleteModal.confirmOne": "Delete {count} keyword",
+  "savedKeywords.deleteModal.confirmOther": "Delete {count} keywords",
+  "savedKeywords.deleteModal.bodyOne":
+    "This will permanently delete {count} saved keyword.",
+  "savedKeywords.deleteModal.bodyOther":
+    "This will permanently delete {count} saved keywords.",
+  "savedKeywords.bulkTags.title": "Update tags",
+  "savedKeywords.bulkTags.descriptionOne":
+    "Apply or remove tags across {count} selected keyword.",
+  "savedKeywords.bulkTags.descriptionOther":
+    "Apply or remove tags across {count} selected keywords.",
+  "savedKeywords.bulkTags.addTab": "Add tags",
+  "savedKeywords.bulkTags.removeTab": "Remove tags",
+  "savedKeywords.bulkTags.removeFromSelection": "Remove from selection",
+  "savedKeywords.bulkTags.searchAriaLabel": "Search or create a tag",
+  "savedKeywords.bulkTags.searchPlaceholder": "Search or create…",
+  "savedKeywords.bulkTags.createOption":
+    "<muted>Create </muted><strong>“{name}”</strong>",
+  "savedKeywords.bulkTags.noTagsCreate":
+    "No tags yet. Type a name above to create one.",
+  "savedKeywords.bulkTags.willRemoveTitle": "Will be removed",
+  "savedKeywords.bulkTags.clickToRemoveTitle": "Click to remove",
+  "savedKeywords.bulkTags.detachOne":
+    "{count} tag will be detached from the selected keywords.",
+  "savedKeywords.bulkTags.detachOther":
+    "{count} tags will be detached from the selected keywords.",
+  "savedKeywords.tagFilter.ariaLabel": "Filter by tag",
+  "savedKeywords.tagFilter.placeholder": "Filter by tag…",
+  "savedKeywords.tags.manageTitle": "Manage tags",
+  "savedKeywords.tags.manageDescription":
+    "Rename, recolor, or delete the tags in this project.",
+  "savedKeywords.tags.empty":
+    "No tags yet. Add tags from a selection of keywords.",
+  "savedKeywords.tags.noMatches": "No tags match that search.",
+  "savedKeywords.tags.editAriaLabel": "Edit {name}",
+  "savedKeywords.tags.nameLabel": "Name",
+  "savedKeywords.tags.colorLabel": "Color",
+  "savedKeywords.tags.updatedToast": "Tag updated",
+  "savedKeywords.tags.updateError": "Could not update tag",
+  "savedKeywords.tags.deletedToast": "Tag deleted",
+  "savedKeywords.tags.deleteError":
+    "Could not delete tag. Detach it from all keywords and try again.",
+  "savedKeywords.tags.colors.slate": "slate",
+  "savedKeywords.tags.colors.rose": "rose",
+  "savedKeywords.tags.colors.amber": "amber",
+  "savedKeywords.tags.colors.lime": "lime",
+  "savedKeywords.tags.colors.emerald": "emerald",
+  "savedKeywords.tags.colors.sky": "sky",
+  "savedKeywords.tags.colors.violet": "violet",
+  "savedKeywords.tags.colors.fuchsia": "fuchsia",
+  "savedKeywords.export.tags": "Tags",
+  "savedKeywords.export.fetchedAt": "Fetched At",
+} as const;

@@ -28,6 +28,7 @@ import {
   TableBulkActionButton,
   TableBulkExportMenu,
 } from "@/client/components/table/TableBulkActionBar";
+import { pluralKey, RichText, useI18n } from "@/client/i18n";
 
 type Props = {
   controller: KeywordResearchControllerState;
@@ -51,6 +52,7 @@ export function KeywordResearchResults({ controller }: Props) {
 }
 
 function MobileTabs({ controller }: Props) {
+  const { t, formatNumber } = useI18n();
   return (
     <Tabs
       value={controller.mobileTab}
@@ -59,9 +61,11 @@ function MobileTabs({ controller }: Props) {
     >
       <TabsList variant="line" className="w-full">
         <TabsTrigger value="keywords">
-          Keywords ({controller.filteredRows.length})
+          {t("keywords.results.tabs.keywords", {
+            count: formatNumber(controller.filteredRows.length),
+          })}
         </TabsTrigger>
-        <TabsTrigger value="serp">SERP Analysis</TabsTrigger>
+        <TabsTrigger value="serp">{t("keywords.serp.title")}</TabsTrigger>
       </TabsList>
     </Tabs>
   );
@@ -77,9 +81,15 @@ function KeywordPanel({ controller }: Props) {
       {showApproximateMatchNotice ? (
         <Alert variant="warning" role="status">
           <AlertDescription className="text-foreground">
-            No exact match for{" "}
-            <span className="font-medium">"{searchedKeyword}"</span>. Showing
-            closest related keywords instead.
+            <RichText
+              id="keywords.results.approximateMatch"
+              values={{ keyword: searchedKeyword }}
+              components={{
+                strong: (children) => (
+                  <span className="font-medium">{children}</span>
+                ),
+              }}
+            />
           </AlertDescription>
         </Alert>
       ) : null}
@@ -89,6 +99,7 @@ function KeywordPanel({ controller }: Props) {
 }
 
 function TableCard({ controller }: Props) {
+  const { t, formatNumber } = useI18n();
   const {
     activeFilterCount,
     filteredRows,
@@ -102,10 +113,22 @@ function TableCard({ controller }: Props) {
 
   const keywordCountLabel =
     selectedKeywordRows.length > 0
-      ? `${selectedKeywordRows.length} selected`
+      ? t("common.count.selected", {
+          count: formatNumber(selectedKeywordRows.length),
+        })
       : activeFilterCount > 0
-        ? `Showing ${keywordCount} of ${rows.length} keywords`
-        : `Showing ${keywordCount} keywords`;
+        ? t("keywords.results.showingFiltered", {
+            shown: formatNumber(keywordCount),
+            total: formatNumber(rows.length),
+          })
+        : t(
+            pluralKey(
+              keywordCount,
+              "keywords.results.showingOne",
+              "keywords.results.showingOther",
+            ),
+            { count: formatNumber(keywordCount) },
+          );
 
   return (
     <>
@@ -118,17 +141,24 @@ function TableCard({ controller }: Props) {
               icon={<Save className="size-3.5" />}
               onClick={controller.handleSaveKeywords}
             >
-              Save<span className="hidden md:inline"> Keywords</span>
+              <RichText
+                id="keywords.results.saveSelected"
+                components={{
+                  full: (children) => (
+                    <span className="hidden md:inline">{children}</span>
+                  ),
+                }}
+              />
             </TableBulkActionButton>
             <TableBulkExportMenu
               actions={[
                 {
-                  label: "Export to Sheets",
+                  label: t("common.actions.exportMenuSheets"),
                   icon: <Sheet className="size-4" />,
                   onClick: () => controller.exportSelection("sheets"),
                 },
                 {
-                  label: "Export CSV",
+                  label: t("common.actions.exportCsv"),
                   icon: <FileDown className="size-4" />,
                   onClick: () => controller.exportSelection("csv"),
                 },
@@ -197,6 +227,7 @@ function TableCard({ controller }: Props) {
 }
 
 function TableFilters({ controller }: Props) {
+  const { t } = useI18n();
   const { activeFilterCount, filtersForm } = controller;
 
   return (
@@ -208,34 +239,34 @@ function TableFilters({ controller }: Props) {
         <FilterTextInput
           form={filtersForm}
           name="include"
-          label="Include Terms"
-          placeholder="audit, checker, template"
+          label={t("keywords.filters.includeTerms")}
+          placeholder={t("keywords.filters.includePlaceholder")}
         />
         <FilterTextInput
           form={filtersForm}
           name="exclude"
-          label="Exclude Terms"
-          placeholder="jobs, salary, course"
+          label={t("keywords.filters.excludeTerms")}
+          placeholder={t("keywords.filters.excludePlaceholder")}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
         <FilterRangeInputs
           form={filtersForm}
-          title="Search Volume"
+          title={t("keywords.filters.searchVolume")}
           minName="minVol"
           maxName="maxVol"
         />
         <FilterRangeInputs
           form={filtersForm}
-          title="CPC (USD)"
+          title={t("keywords.filters.cpcUsd")}
           minName="minCpc"
           maxName="maxCpc"
           step="0.01"
         />
         <FilterRangeInputs
           form={filtersForm}
-          title="Difficulty"
+          title={t("keywords.filters.difficulty")}
           minName="minKd"
           maxName="maxKd"
         />

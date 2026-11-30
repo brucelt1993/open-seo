@@ -20,6 +20,7 @@ import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { Spinner } from "@/client/components/ui/spinner";
 import { formatNumber } from "@/client/features/keywords/utils";
+import { useI18n } from "@/client/i18n";
 import type { KeywordResearchDisplayRow } from "@/client/features/keywords/groupSharedVolumeRows";
 import type { KeywordResearchRow } from "@/types/keywords";
 
@@ -57,6 +58,7 @@ export function KeywordResearchTable({
   toolbar,
   footer,
 }: Props) {
+  const { t, locale } = useI18n();
   const selectAnchorRef = useSelectionAnchor();
   const rowSelection = useMemo<RowSelectionState>(
     () =>
@@ -77,7 +79,7 @@ export function KeywordResearchTable({
         header: () => (
           <SortableHeader
             column={sortColumn("keyword")}
-            label="Keyword"
+            label={t("keywords.table.columns.keyword")}
             className="min-w-48 md:min-w-0"
           />
         ),
@@ -89,7 +91,10 @@ export function KeywordResearchTable({
               className={`block min-w-0 whitespace-normal break-words md:truncate ${row.original.parentKeyword ? "font-normal" : "font-medium"}`}
               title={
                 row.original.parentKeyword
-                  ? `${row.original.keyword}: matching reported volume with ${row.original.parentKeyword}. Shared volumes may overlap.`
+                  ? t("keywords.table.sharedVolumeTooltip", {
+                      keyword: row.original.keyword,
+                      parent: row.original.parentKeyword,
+                    })
                   : row.original.keyword
               }
             >
@@ -98,7 +103,7 @@ export function KeywordResearchTable({
             {row.original.keyword === serpLoadingKeyword ? (
               <Spinner
                 className="size-3.5 shrink-0 text-muted-foreground"
-                aria-label="Loading SERP results"
+                aria-label={t("keywords.table.loadingSerpAriaLabel")}
               />
             ) : null}
           </div>
@@ -114,12 +119,12 @@ export function KeywordResearchTable({
         header: () => (
           <SortableHeader
             column={sortColumn("searchVolume")}
-            label="Volume"
+            label={t("keywords.table.columns.volume")}
             align="right"
           />
         ),
         cell: ({ row, getValue }) =>
-          row.original.parentKeyword ? null : formatNumber(getValue()),
+          row.original.parentKeyword ? null : formatNumber(getValue(), locale),
         meta: {
           headerClassName: "text-right",
           cellClassName:
@@ -130,8 +135,8 @@ export function KeywordResearchTable({
         header: () => (
           <SortableHeader
             column={sortColumn("cpc")}
-            label="CPC"
-            helpText="Cost per click in USD."
+            label={t("keywords.table.columns.cpc")}
+            helpText={t("keywords.table.tooltips.cpc")}
             align="right"
           />
         ),
@@ -150,8 +155,8 @@ export function KeywordResearchTable({
         header: () => (
           <SortableHeader
             column={sortColumn("competition")}
-            label="Comp."
-            helpText="Paid-search competition from Google Ads (0-1): higher means more advertisers bidding."
+            label={t("keywords.table.columns.comp")}
+            helpText={t("keywords.table.tooltips.comp")}
             align="right"
           />
         ),
@@ -170,8 +175,8 @@ export function KeywordResearchTable({
         header: () => (
           <SortableHeader
             column={sortColumn("keywordDifficulty")}
-            label="Score"
-            helpText="Organic ranking difficulty (0-100): higher means harder to reach Google's top 10."
+            label={t("keywords.table.columns.score")}
+            helpText={t("keywords.table.tooltips.score")}
             align="right"
           />
         ),
@@ -179,7 +184,7 @@ export function KeywordResearchTable({
         meta: { headerClassName: "text-right", cellClassName: "text-right" },
       }),
       keywordColumnHelper.accessor("intent", {
-        header: "Intent",
+        header: t("keywords.table.columns.intent"),
         cell: ({ getValue }) => <IntentBadge intent={getValue()} />,
         meta: {
           headerClassName: "text-center",
@@ -187,7 +192,15 @@ export function KeywordResearchTable({
         },
       }),
     ];
-  }, [selectAnchorRef, serpLoadingKeyword, sortDir, sortField, toggleSort]);
+  }, [
+    locale,
+    selectAnchorRef,
+    serpLoadingKeyword,
+    sortDir,
+    sortField,
+    t,
+    toggleSort,
+  ]);
   const table = useDataTable({
     data: filteredRows,
     columns,
@@ -213,7 +226,7 @@ export function KeywordResearchTable({
       className="flex flex-1 flex-col"
       toolbar={toolbar}
       footer={footer}
-      empty={{ title: "No keywords" }}
+      empty={{ title: t("keywords.table.empty") }}
       isFiltered={isFiltered}
       onClearFilters={resetFilters}
       onRowClick={(row) => handleRowClick(row.original)}

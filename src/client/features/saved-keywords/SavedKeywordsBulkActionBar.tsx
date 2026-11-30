@@ -4,6 +4,7 @@ import {
   TableBulkActionButton,
   TableBulkExportMenu,
 } from "@/client/components/table/TableBulkActionBar";
+import { useI18n } from "@/client/i18n";
 
 export function SavedKeywordsBulkActionBar({
   selectedCount,
@@ -24,6 +25,7 @@ export function SavedKeywordsBulkActionBar({
   onClear: () => void;
   exportingSelection: boolean;
 }) {
+  const { t } = useI18n();
   if (selectedCount === 0) return null;
 
   return (
@@ -37,24 +39,24 @@ export function SavedKeywordsBulkActionBar({
               icon={<Tags className="size-3.5" />}
               onClick={onOpenTags}
             >
-              Tag
+              {t("savedKeywords.bulk.tag")}
             </TableBulkActionButton>
 
             <TableBulkExportMenu
               busy={exportingSelection}
               actions={[
                 {
-                  label: "Copy keywords",
+                  label: t("savedKeywords.bulk.copyKeywords"),
                   icon: <Copy className="size-4" />,
                   onClick: onCopy,
                 },
                 {
-                  label: "Export to Sheets",
+                  label: t("common.actions.exportMenuSheets"),
                   icon: <Sheet className="size-4" />,
                   onClick: onExportSheets,
                 },
                 {
-                  label: "Export CSV",
+                  label: t("common.actions.exportCsv"),
                   icon: <FileDown className="size-4" />,
                   onClick: onExportCsv,
                 },
@@ -68,7 +70,7 @@ export function SavedKeywordsBulkActionBar({
               onClick={onDelete}
               variant="danger"
             >
-              Delete
+              {t("common.actions.delete")}
             </TableBulkActionButton>
           </div>
         </>

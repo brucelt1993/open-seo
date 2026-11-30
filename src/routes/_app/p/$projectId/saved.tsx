@@ -6,12 +6,7 @@ import {
 // Aliased: `SavedKeywordsPage` has a local `sort` const (the saved-keyword
 // sort key) that would otherwise shadow this import at the call site.
 import { sort as sortArray } from "remeda";
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   OnChangeFn,
   RowSelectionState,
@@ -40,20 +35,15 @@ import {
 } from "@/client/features/saved-keywords/savedKeywordsUtils";
 import { useSavedKeywordsExport } from "@/client/features/saved-keywords/useSavedKeywordsExport";
 import { useSavedKeywordsFilters } from "@/client/features/saved-keywords/useSavedKeywordsFilters";
+import { useSavedKeywordsMutations } from "@/client/features/saved-keywords/useSavedKeywordsMutations";
 import { useTagManage } from "@/client/features/saved-keywords/useTagManage";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { pluralKey, useI18n } from "@/client/i18n";
 import {
   filterValuesFromSearch,
   filterValuesToSearch,
   normalizeFilterValues,
 } from "@/client/lib/filterSearchParams";
-import { captureClientEvent } from "@/client/lib/posthog";
-import {
-  getSavedKeywords,
-  refreshSavedKeywordMetrics,
-  removeSavedKeywords,
-  updateSavedKeywordTags,
-} from "@/serverFunctions/keywords";
+import { getSavedKeywords } from "@/serverFunctions/keywords";
 import type { SavedKeywordTag } from "@/types/keywords";
 import {
   savedKeywordsSearchSchema,
@@ -62,7 +52,7 @@ import {
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/saved")({
-  head: () => pageHead("Saved Keywords"),
+  head: () => pageHead("nav.savedKeywords"),
   validateSearch: savedKeywordsSearchSchema,
   // The project switcher keeps this page; filter drafts must not follow.
   remountDeps: ({ params }) => params.projectId,
@@ -88,10 +78,10 @@ function sortingFromSearch(search: SavedKeywordsSearch): SortingState {
 }
 
 function SavedKeywordsPage() {
+  const { t, formatNumber } = useI18n();
   const { projectId } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const queryClient = useQueryClient();
   const setSearch = (update: Partial<SavedKeywordsSearch>) => {
     void navigate({
       search: (prev) => ({ ...prev, ...update }),
@@ -224,62 +214,20 @@ function SavedKeywordsPage() {
     setRowSelection({});
   }, [page, pageSize, appliedFilters, tagFilterKey, sort, order]);
 
-  const invalidateSavedKeywords = () =>
-    queryClient.invalidateQueries({ queryKey: ["savedKeywords", projectId] });
-
-  const removeMutation = useMutation({
-    mutationFn: (savedKeywordIds: string[]) =>
-      removeSavedKeywords({ data: { projectId, savedKeywordIds } }),
-    onSuccess: (result) => {
-      setRowSelection({});
-      setShowConfirm(false);
-      setRemoveError(null);
-      void invalidateSavedKeywords();
-      captureClientEvent("saved_keywords:bulk_remove", {
-        count: result.deletedCount,
-      });
-      toast.success(
-        `${result.deletedCount} keyword${result.deletedCount !== 1 ? "s" : ""} removed`,
-      );
-    },
-    onError: (error) => {
-      setRemoveError(getStandardErrorMessage(error, "Remove failed."));
-    },
-  });
-
-  const tagMutation = useMutation({
-    mutationFn: (input: {
-      savedKeywordIds: string[];
-      addTags?: string[];
-      removeTagIds?: string[];
-    }) =>
-      updateSavedKeywordTags({
-        data: {
-          projectId,
-          savedKeywordIds: input.savedKeywordIds,
-          addTags: input.addTags,
-          removeTagIds: input.removeTagIds,
-        },
-      }),
-    onSuccess: (result) => {
-      setRowSelection({});
-      setShowTagModal(false);
-      void invalidateSavedKeywords();
-      toast.success(
-        `Updated tags for ${result.taggedCount} keyword${result.taggedCount !== 1 ? "s" : ""}`,
-      );
-    },
-  });
-
-  const refreshMetricsMutation = useMutation({
-    mutationFn: () => refreshSavedKeywordMetrics({ data: { projectId } }),
-    onSuccess: (result) => {
-      void invalidateSavedKeywords();
-      toast.success(
-        `Updated stats for ${result.updated} keyword${result.updated !== 1 ? "s" : ""}`,
-      );
-    },
-  });
+  const { removeMutation, tagMutation, refreshMetricsMutation } =
+    useSavedKeywordsMutations({
+      projectId,
+      onRemoved: () => {
+        setRowSelection({});
+        setShowConfirm(false);
+        setRemoveError(null);
+      },
+      onRemoveError: setRemoveError,
+      onTagged: () => {
+        setRowSelection({});
+        setShowTagModal(false);
+      },
+    });
 
   const tagManage = useTagManage(projectId);
   const exporter = useSavedKeywordsExport({
@@ -329,7 +277,7 @@ function SavedKeywordsPage() {
         {savedKeywordsQuery.isError ? (
           <QueryError
             error={savedKeywordsQuery.error}
-            fallback="Failed to load saved keywords."
+            fallback={t("savedKeywords.errors.loadFailed")}
             onRetry={() => void savedKeywordsQuery.refetch()}
             isRetrying={isFetching}
           />
@@ -389,9 +337,16 @@ function SavedKeywordsPage() {
               .then(
                 () =>
                   toast.success(
-                    `${selectedCount} keyword${selectedCount !== 1 ? "s" : ""} copied`,
+                    t(
+                      pluralKey(
+                        selectedCount,
+                        "savedKeywords.toast.copiedOne",
+                        "savedKeywords.toast.copiedOther",
+                      ),
+                      { count: formatNumber(selectedCount) },
+                    ),
                   ),
-                () => toast.error("Could not copy to clipboard"),
+                () => toast.error(t("common.errors.copyFailed")),
               );
           }}
           onOpenTags={() => setShowTagModal(true)}

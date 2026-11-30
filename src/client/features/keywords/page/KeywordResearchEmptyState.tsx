@@ -5,6 +5,8 @@ import { CountryFlag } from "@/client/components/CountryFlag";
 import { EmptyState } from "@/client/components/EmptyState";
 import { RecentSearches } from "@/client/components/RecentSearches";
 import { LOCATIONS } from "@/client/features/keywords/utils";
+import { RichText, useI18n } from "@/client/i18n";
+import { getIsoCountryCode } from "@/shared/keyword-locations";
 import type { KeywordResearchControllerState } from "./types";
 import {
   KeywordSuggestions,
@@ -19,26 +21,33 @@ type Props = {
 export function KeywordResearchNoResults({
   controller,
 }: Pick<Props, "controller">) {
+  const { locale, t, formatCountryName } = useI18n();
   const { lastSearchKeyword, lastSearchLocationCode } = controller;
+  const locationLabel = LOCATIONS[lastSearchLocationCode]
+    ? locale === "en"
+      ? LOCATIONS[lastSearchLocationCode]
+      : formatCountryName(getIsoCountryCode(lastSearchLocationCode))
+    : t("keywords.empty.thisLocation");
 
   return (
     <div className="mx-auto w-full max-w-2xl pt-1">
       <EmptyState
         variant="card"
         icon={Globe}
-        title="Not enough keyword data for this query yet"
+        title={t("keywords.empty.noResultsTitle")}
         description={
-          <>
-            We could not find keyword opportunities for
-            <span className="font-medium text-foreground">
-              {` "${lastSearchKeyword}" `}
-            </span>
-            in
-            <span className="font-medium text-foreground">
-              {` ${LOCATIONS[lastSearchLocationCode] || "this location"}`}
-            </span>
-            .
-          </>
+          <RichText
+            id="keywords.empty.noResultsDescription"
+            values={{
+              keyword: lastSearchKeyword,
+              location: locationLabel,
+            }}
+            components={{
+              strong: (children) => (
+                <span className="font-medium text-foreground">{children}</span>
+              ),
+            }}
+          />
         }
       />
     </div>
@@ -85,6 +94,7 @@ export function KeywordSearchHistory({ controller, projectId }: Props) {
 }
 
 function RecentSearchList({ controller, projectId }: Props) {
+  const { locale, t, formatCountryName } = useI18n();
   return (
     <RecentSearches
       embedded
@@ -93,15 +103,24 @@ function RecentSearchList({ controller, projectId }: Props) {
       onRemove={controller.removeHistoryItem}
       emptyIcon={Search}
       emptyIllustration={<KeywordRowsIllustration />}
-      emptyTitle="Enter a keyword to get started"
-      emptyDescription="Search for any keyword to see volume, difficulty, CPC, and related keyword ideas."
+      emptyTitle={t("keywords.empty.startTitle")}
+      emptyDescription={t("keywords.empty.startDescription")}
       getTitle={(item) => item.keyword}
-      getSubtitle={(item) => (
-        <span className="inline-flex items-center gap-1.5">
-          <CountryFlag locationCode={item.locationCode} />
-          {item.locationName}
-        </span>
-      )}
+      getSubtitle={(item) => {
+        const locationLabel = item.localLocationName
+          ? item.locationName
+          : LOCATIONS[item.locationCode]
+            ? locale === "en"
+              ? LOCATIONS[item.locationCode]
+              : formatCountryName(getIsoCountryCode(item.locationCode))
+            : item.locationName;
+        return (
+          <span className="inline-flex items-center gap-1.5">
+            <CountryFlag locationCode={item.locationCode} />
+            {locationLabel}
+          </span>
+        );
+      }}
       renderLink={(item, props) => (
         <Link
           from="/p/$projectId/keywords"

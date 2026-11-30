@@ -15,6 +15,7 @@ import {
   TableCell,
 } from "@/client/components/ui/table";
 import { getDashboardEmergingQueries } from "@/serverFunctions/dashboard";
+import { useI18n } from "@/client/i18n";
 import { Freshness, DashboardInfo } from "./siteTabParts";
 import { cardTableClass, moreDetailsClass } from "./cardParts";
 
@@ -27,6 +28,7 @@ export function DashboardNewQueries({
   connected: boolean;
   siteUrl: string | null;
 }) {
+  const { t, formatNumber } = useI18n();
   const query = useQuery({
     queryKey: ["dashboardEmergingQueries", projectId, siteUrl],
     queryFn: () => getDashboardEmergingQueries({ data: { projectId } }),
@@ -36,7 +38,10 @@ export function DashboardNewQueries({
   });
   if (!connected) return null;
   return (
-    <QueryState query={query} errorFallback="Could not load new keywords">
+    <QueryState
+      query={query}
+      errorFallback={t("dashboard.newQueries.loadError")}
+    >
       {(data) =>
         !data.value.connected ? (
           <GoogleConnectionCard
@@ -46,15 +51,12 @@ export function DashboardNewQueries({
           />
         ) : (
           <CardShell
-            title="New keywords"
+            title={t("dashboard.newQueries.title")}
             icon={<Tag className="size-5" />}
             titleInfo={
-              <DashboardInfo label="About new keywords">
-                <p>Searches where your website recently appeared on Google.</p>
-                <p className="mt-2">
-                  We saw these in the latest week of Search Console data, but
-                  not in the previous four weeks.
-                </p>
+              <DashboardInfo label={t("dashboard.newQueries.aboutAriaLabel")}>
+                <p>{t("dashboard.newQueries.aboutLine1")}</p>
+                <p className="mt-2">{t("dashboard.newQueries.aboutLine2")}</p>
               </DashboardInfo>
             }
             action={
@@ -63,9 +65,9 @@ export function DashboardNewQueries({
                 params={{ projectId }}
                 search={{ tab: "keywords" }}
                 className={moreDetailsClass}
-                aria-label="View all new keywords"
+                aria-label={t("dashboard.newQueries.viewAllAriaLabel")}
               >
-                View all
+                {t("dashboard.actions.viewAll")}
               </Link>
             }
           >
@@ -74,9 +76,13 @@ export function DashboardNewQueries({
               <Table className={cardTableClass}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Keyword</TableHead>
-                    <TableHead className="text-right">Impressions</TableHead>
-                    <TableHead className="text-right">Clicks</TableHead>
+                    <TableHead>{t("dashboard.columns.keyword")}</TableHead>
+                    <TableHead className="text-right">
+                      {t("dashboard.metrics.impressions")}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {t("dashboard.metrics.clicks")}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -84,10 +90,10 @@ export function DashboardNewQueries({
                     <TableRow key={row.query}>
                       <TableCell className="font-medium">{row.query}</TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {row.impressions.toLocaleString()}
+                        {formatNumber(row.impressions)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {row.clicks.toLocaleString()}
+                        {formatNumber(row.clicks)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -99,13 +105,13 @@ export function DashboardNewQueries({
                 icon={Search}
                 title={
                   data.value.hasSearchData
-                    ? "No new keywords this week"
-                    : "No search data yet"
+                    ? t("dashboard.newQueries.emptyThisWeek")
+                    : t("dashboard.newQueries.emptyNoData")
                 }
                 description={
                   data.value.hasSearchData
-                    ? "Your existing queries can still be gaining clicks. See how they're performing."
-                    : "Google hasn't reported searches for your website yet. Check your connected property in Search Console."
+                    ? t("dashboard.newQueries.emptyThisWeekDescription")
+                    : t("dashboard.newQueries.emptyNoDataDescription")
                 }
                 action={
                   <Button
@@ -118,7 +124,7 @@ export function DashboardNewQueries({
                       />
                     }
                   >
-                    View full GSC insights
+                    {t("dashboard.newQueries.viewFullGsc")}
                   </Button>
                 }
               />

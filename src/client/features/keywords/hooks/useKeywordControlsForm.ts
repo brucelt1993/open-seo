@@ -10,7 +10,19 @@ import {
   type ResultLimit,
 } from "@/client/features/keywords/keywordResearchTypes";
 import { parseKeywordInput } from "@/client/features/keywords/state/keywordControllerActions";
+import { tSync } from "@/client/i18n";
 import { keywordWildcardError } from "@/shared/keyword-wildcard";
+
+function localizeWildcardError(message: string): string {
+  switch (message) {
+    case "Add at least one word besides *, like best * for dogs.":
+      return tSync("keywords.validation.wildcardNeedsWord");
+    case "Wildcard search isn't available for this country.":
+      return tSync("keywords.validation.wildcardUnsupportedCountry");
+    default:
+      return message;
+  }
+}
 
 type UseKeywordControlsFormInput = {
   keywordInput: string;
@@ -41,7 +53,7 @@ function getKeywordSearchValidationErrors(
     if (!validateEmptyKeyword) return null;
     return createFormValidationErrors({
       fields: {
-        keyword: "Please enter at least one keyword.",
+        keyword: tSync("keywords.validation.emptyKeyword"),
       },
     });
   }
@@ -51,7 +63,9 @@ function getKeywordSearchValidationErrors(
   if (keywords.length > MAX_KEYWORDS_PER_SUBMIT) {
     return createFormValidationErrors({
       fields: {
-        keyword: `Please enter no more than ${MAX_KEYWORDS_PER_SUBMIT} keywords (one per line).`,
+        keyword: tSync("keywords.validation.tooManyKeywords", {
+          max: MAX_KEYWORDS_PER_SUBMIT,
+        }),
       },
     });
   }
@@ -60,7 +74,9 @@ function getKeywordSearchValidationErrors(
     .map((keyword) => keywordWildcardError(keyword, value.locationCode))
     .find(Boolean);
   if (wildcardError) {
-    return createFormValidationErrors({ fields: { keyword: wildcardError } });
+    return createFormValidationErrors({
+      fields: { keyword: localizeWildcardError(wildcardError) },
+    });
   }
 
   return null;

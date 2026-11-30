@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { formatCentsForCsv } from "@/client/features/keywords/state/keywordControllerActions";
+import { tSync } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { exportRows } from "@/client/lib/exportRows";
 import { exportSavedKeywords } from "@/serverFunctions/keywords";
@@ -8,7 +9,7 @@ import type { SavedKeywordRow } from "@/types/keywords";
 import type { ExportSavedKeywordsInput } from "@/types/schemas/keywords";
 import type { AppliedSavedKeywordsFilters } from "./savedKeywordsFilterTypes";
 import {
-  SAVED_KEYWORD_EXPORT_HEADERS,
+  getSavedKeywordExportHeaders,
   savedKeywordExportRow,
 } from "./savedKeywordsUtils";
 
@@ -49,7 +50,7 @@ export function useSavedKeywordsExport(params: {
     await exportRows({
       format,
       feature: "saved_keywords",
-      headers: SAVED_KEYWORD_EXPORT_HEADERS,
+      headers: getSavedKeywordExportHeaders(),
       rows: format === "csv" ? formatCentsForCsv(tableRows) : tableRows,
       filename: "saved-keywords",
       scope,
@@ -62,7 +63,12 @@ export function useSavedKeywordsExport(params: {
       const result = await exportSavedKeywords({ data: exportInput });
       await runExport(format, result.rows);
     } catch (error) {
-      toast.error(getStandardErrorMessage(error, "Could not export"));
+      toast.error(
+        getStandardErrorMessage(
+          error,
+          tSync("savedKeywords.errors.exportFailed"),
+        ),
+      );
     } finally {
       setExporting(null);
     }

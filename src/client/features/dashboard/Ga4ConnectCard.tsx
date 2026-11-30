@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { GoogleAnalyticsLogo } from "@/client/features/integrations/GoogleProductLogos";
 import { googlePickerPending } from "@/client/features/integrations/useGooglePickerResume";
+import { useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { dismissDashboardGa4Card } from "@/serverFunctions/dashboard";
 
@@ -18,6 +19,7 @@ export function Ga4ConnectCard({
   projectId: string;
   connected: boolean;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   // Back from Google's consent screen, the person already said yes: open
   // the property picker instead of asking again.
@@ -27,9 +29,8 @@ export function Ga4ConnectCard({
   const dismissMutation = useMutation({
     mutationFn: () => dismissDashboardGa4Card({ data: { projectId } }),
     onSuccess: () => {
-      toast.success("Use another analytics provider?", {
-        description:
-          "Connect its MCP server to your AI agent to work with your analytics data.",
+      toast.success(t("dashboard.ga4.dismissToastTitle"), {
+        description: t("dashboard.ga4.dismissToastDescription"),
         duration: 10000,
       });
       void queryClient.invalidateQueries({
@@ -41,17 +42,19 @@ export function Ga4ConnectCard({
   if (!connected && !usesGa4)
     return (
       <CardShell
-        title="Google Analytics"
+        title={t("dashboard.ga4.title")}
         icon={<GoogleAnalyticsLogo className="size-5" />}
       >
         <EmptyState
           variant="plain"
           icon={ChartLine}
-          title="Do you use Google Analytics 4?"
-          description="Bring your organic traffic and conversions into your dashboard."
+          title={t("dashboard.ga4.connectPromptTitle")}
+          description={t("dashboard.ga4.connectPromptDescription")}
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setUsesGa4(true)}>Yes, connect GA4</Button>
+              <Button onClick={() => setUsesGa4(true)}>
+                {t("dashboard.ga4.connectYes")}
+              </Button>
               <Button
                 variant="outline"
                 disabled={dismissMutation.isPending}
@@ -60,7 +63,7 @@ export function Ga4ConnectCard({
                   dismissMutation.mutate();
                 }}
               >
-                No
+                {t("dashboard.ga4.connectNo")}
               </Button>
             </div>
           }

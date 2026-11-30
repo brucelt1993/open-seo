@@ -15,6 +15,7 @@ import {
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { IntentBadge } from "@/client/features/keywords/components";
+import { useI18n } from "@/client/i18n";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import {
@@ -52,13 +53,17 @@ export function SavedKeywordsTable({
   toolbar: ReactNode;
   footer: ReactNode;
 }) {
+  const { t, locale } = useI18n();
   const selectAnchorRef = useSelectionAnchor();
   const columns = useMemo<ColumnDef<SavedKeywordRow>[]>(
     () => [
       makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
       columnHelper.accessor("keyword", {
         header: ({ column }) => (
-          <SortableHeader column={column} label="Keyword" />
+          <SortableHeader
+            column={column}
+            label={t("savedKeywords.table.columns.keyword")}
+          />
         ),
         cell: ({ getValue }) => (
           <span className="font-medium">{getValue()}</span>
@@ -66,14 +71,22 @@ export function SavedKeywordsTable({
       }),
       columnHelper.accessor("searchVolume", {
         header: ({ column }) => (
-          <SortableHeader column={column} label="Volume" align="right" />
+          <SortableHeader
+            column={column}
+            label={t("savedKeywords.table.columns.volume")}
+            align="right"
+          />
         ),
-        cell: ({ getValue }) => formatSavedKeywordNumber(getValue()),
+        cell: ({ getValue }) => formatSavedKeywordNumber(getValue(), locale),
         meta: RIGHT_ALIGNED,
       }),
       columnHelper.accessor("cpc", {
         header: ({ column }) => (
-          <SortableHeader column={column} label="CPC" align="right" />
+          <SortableHeader
+            column={column}
+            label={t("savedKeywords.table.columns.cpc")}
+            align="right"
+          />
         ),
         cell: ({ getValue }) => {
           const value = getValue();
@@ -85,8 +98,8 @@ export function SavedKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="Competition"
-            helpText="Paid-search competition from Google Ads (0-1): higher means more advertisers bidding."
+            label={t("savedKeywords.table.columns.competition")}
+            helpText={t("savedKeywords.table.tooltips.competition")}
             align="right"
           />
         ),
@@ -100,8 +113,8 @@ export function SavedKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="Difficulty"
-            helpText="Organic ranking difficulty (0-100): higher means harder to reach Google's top 10."
+            label={t("savedKeywords.table.columns.difficulty")}
+            helpText={t("savedKeywords.table.tooltips.difficulty")}
             align="right"
           />
         ),
@@ -109,7 +122,7 @@ export function SavedKeywordsTable({
         meta: { headerClassName: "text-right", cellClassName: "text-right" },
       }),
       columnHelper.accessor("intent", {
-        header: () => "Intent",
+        header: () => t("savedKeywords.table.columns.intent"),
         cell: ({ getValue }) => (
           <IntentBadge intent={normalizeIntent(getValue())} />
         ),
@@ -117,23 +130,26 @@ export function SavedKeywordsTable({
       }),
       columnHelper.display({
         id: "tags",
-        header: () => "Tags",
+        header: () => t("savedKeywords.table.columns.tags"),
         cell: ({ row }) => <TagList tags={row.original.tags} />,
         enableSorting: false,
         meta: { cellClassName: "min-w-40 max-w-64" },
       }),
       columnHelper.accessor("fetchedAt", {
         header: ({ column }) => (
-          <SortableHeader column={column} label="Last Fetched" />
+          <SortableHeader
+            column={column}
+            label={t("savedKeywords.table.columns.lastFetched")}
+          />
         ),
         cell: ({ getValue }) => (
           <span className="text-xs text-muted-foreground">
-            {formatSavedKeywordDate(getValue())}
+            {formatSavedKeywordDate(getValue(), locale)}
           </span>
         ),
       }),
     ],
-    [selectAnchorRef],
+    [locale, selectAnchorRef, t],
   );
   const table = useDataTable({
     data: rows,
@@ -157,8 +173,8 @@ export function SavedKeywordsTable({
       isFiltered={hasActiveFilters}
       onClearFilters={onClearFilters}
       empty={{
-        title: "No saved keywords yet",
-        description: "Use the Keyword Research page to find and save keywords.",
+        title: t("savedKeywords.table.emptyTitle"),
+        description: t("savedKeywords.table.emptyDescription"),
       }}
       toolbar={toolbar}
       footer={footer}

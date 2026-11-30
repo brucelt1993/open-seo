@@ -10,6 +10,7 @@ import { EmptyState } from "@/client/components/EmptyState";
 import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
 import { getErrorCode } from "@/client/lib/error-messages";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import {
   generateKeywordSuggestions,
@@ -21,11 +22,13 @@ type KeywordSuggestionsData = Awaited<ReturnType<typeof getKeywordSuggestions>>;
 type Suggestion = KeywordSuggestionsData["suggestions"][number];
 
 // Most suggestions are the site's own topics, so only Search Console's are named.
-const REASON_NOTES: Record<KeywordSuggestionReason, string | null> = {
-  [KeywordSuggestionReason.CloseToTopThree]: "Close to top 3",
-  [KeywordSuggestionReason.CloseToPageOne]: "Close to page 1",
+const REASON_NOTE_KEYS = {
+  [KeywordSuggestionReason.CloseToTopThree]:
+    "keywords.suggestions.reason.closeToTopThree",
+  [KeywordSuggestionReason.CloseToPageOne]:
+    "keywords.suggestions.reason.closeToPageOne",
   [KeywordSuggestionReason.FromYourSite]: null,
-};
+} as const satisfies Record<KeywordSuggestionReason, TranslationKey | null>;
 
 export const keywordSuggestionsQueryOptions = (projectId: string) =>
   queryOptions({
@@ -51,19 +54,20 @@ export function KeywordSuggestions({
   groupKeywords: boolean;
   afterRecentSearches: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <section
-      aria-label="Suggested searches"
+      aria-label={t("keywords.suggestions.title")}
       className={afterRecentSearches ? "space-y-2 pt-6" : "space-y-2 pt-2"}
     >
       <h2 className="flex items-center gap-2 text-sm text-muted-foreground">
         <Lightbulb className="size-4" aria-hidden />
-        Suggested searches
+        {t("keywords.suggestions.title")}
       </h2>
       {query.isError ? (
         <QueryError
           error={query.error}
-          fallback="We couldn't load suggestions."
+          fallback={t("keywords.suggestions.loadError")}
           onRetry={() => void query.refetch()}
           isRetrying={query.isFetching}
           variant="inline"
@@ -73,38 +77,41 @@ export function KeywordSuggestions({
           {suggestions.length > 0 ? (
             // The same grid as Recent searches; each whole tile runs the search.
             <ul className="grid gap-2 md:grid-cols-2">
-              {suggestions.map((suggestion) => (
-                <li key={suggestion.keyword}>
-                  <Link
-                    from="/p/$projectId/keywords"
-                    to="/p/$projectId/keywords"
-                    params={{ projectId }}
-                    search={{
-                      q: suggestion.keyword,
-                      grp: groupKeywords ? true : undefined,
-                    }}
-                    replace
-                    className="group flex min-w-0 items-center gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <Search
-                      className="size-4 shrink-0 text-muted-foreground"
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1 font-medium break-words">
-                      {suggestion.keyword}
-                    </span>
-                    {REASON_NOTES[suggestion.reason] ? (
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {REASON_NOTES[suggestion.reason]}
+              {suggestions.map((suggestion) => {
+                const reasonKey = REASON_NOTE_KEYS[suggestion.reason];
+                return (
+                  <li key={suggestion.keyword}>
+                    <Link
+                      from="/p/$projectId/keywords"
+                      to="/p/$projectId/keywords"
+                      params={{ projectId }}
+                      search={{
+                        q: suggestion.keyword,
+                        grp: groupKeywords ? true : undefined,
+                      }}
+                      replace
+                      className="group flex min-w-0 items-center gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <Search
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1 font-medium break-words">
+                        {suggestion.keyword}
                       </span>
-                    ) : null}
-                    <ChevronRight
-                      className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-                      aria-hidden
-                    />
-                  </Link>
-                </li>
-              ))}
+                      {reasonKey ? (
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {t(reasonKey)}
+                        </span>
+                      ) : null}
+                      <ChevronRight
+                        className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+                        aria-hidden
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {query.data?.canGenerate ? (
@@ -117,6 +124,7 @@ export function KeywordSuggestions({
 }
 
 function GenerateSuggestions({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const generate = useMutation({
     mutationFn: () => generateKeywordSuggestions({ data: { projectId } }),
@@ -134,11 +142,11 @@ function GenerateSuggestions({ projectId }: { projectId: string }) {
       variant="plain"
       size="sm"
       icon={Sparkles}
-      title="Get suggestions from your website"
+      title={t("keywords.suggestions.generateTitle")}
       description={
         isHostedClientAuthMode()
-          ? "We read your site and suggest topics to research. Uses a small amount of credits."
-          : "We read your site and suggest topics to research."
+          ? t("keywords.suggestions.generateDescriptionHosted")
+          : t("keywords.suggestions.generateDescriptionSelfhost")
       }
       action={
         // *:justify-center centers the error's button under its message.
@@ -148,7 +156,7 @@ function GenerateSuggestions({ projectId }: { projectId: string }) {
             // arrives as a bare validation error, so the copy names it.
             <QueryError
               cause={generate.error}
-              fallback="We couldn't generate suggestions. Check that your website loads, then try again."
+              fallback={t("keywords.suggestions.generateError")}
               variant="inline"
             />
           ) : null}
@@ -160,7 +168,7 @@ function GenerateSuggestions({ projectId }: { projectId: string }) {
               pending={generate.isPending}
               onClick={() => generate.mutate()}
             >
-              Generate suggestions
+              {t("keywords.suggestions.generateAction")}
             </Button>
           )}
         </div>
