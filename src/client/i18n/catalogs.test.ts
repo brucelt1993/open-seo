@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import type * as React from "react";
 import { sortBy } from "remeda";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { formatPageTitle, pageHead } from "@/client/lib/pageHead";
 import { AUDIT_ISSUE_TYPES, type AuditIssueType } from "@/shared/audit-issues";
 import { RENDERED_CRAWL_TIME_LIMIT_HOURS } from "@/shared/audit-limits";
 import {
@@ -56,6 +57,13 @@ describe("client i18n catalogs", () => {
     expectTypeOf<
       RichTextProps<"nav.settings">["values"]
     >().toEqualTypeOf<undefined>();
+    const rejectPlainPageTitle = (raw: string) => [
+      // @ts-expect-error plain string is not assignable to TranslationKey
+      pageHead(raw),
+      // @ts-expect-error plain string is not assignable to TranslationKey
+      formatPageTitle(raw),
+    ];
+    expect(rejectPlainPageTitle).toBeTypeOf("function");
   });
 
   it("maintains strict key, placeholder, and rich-text tag parity between en and zh-CN catalogs", () => {
@@ -93,7 +101,7 @@ describe("client i18n catalogs", () => {
       .filter(
         (name) =>
           (name.endsWith(".ts") || name.endsWith(".tsx")) &&
-          !name.endsWith(".test.ts"),
+          !/\.test\.tsx?$/.test(name),
       )
       .map((name) => `src/client/widgets/${name}`);
 

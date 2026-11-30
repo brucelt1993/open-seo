@@ -63,7 +63,7 @@ function BacklinkFlags({ row }: { row: BacklinksRow }) {
       ) : null}
       {row.isDofollow === false ? (
         <Badge variant="outline">
-          {t("dashboard.backlinksTab.linkType.nofollow")}
+          {t("backlinks.filters.linkType.nofollow")}
         </Badge>
       ) : null}
       {row.linksCount != null && row.linksCount > 1 ? (

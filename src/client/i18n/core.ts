@@ -3,6 +3,7 @@ import {
   formatCountryNameForLocale,
   formatDateForLocale,
   formatDateTimeForLocale,
+  formatLanguageNameForLocale,
   formatNumberForLocale,
   formatRelativeTimeForLocale,
 } from "./format";
@@ -48,7 +49,7 @@ function isAppLocale(value: unknown): value is AppLocale {
 function readNavigatorLanguages(): readonly string[] {
   if (typeof navigator === "undefined") return [];
   const list: readonly string[] | undefined = navigator.languages;
-  if (list && list.length > 0) return list;
+  if (list?.length) return list;
   return navigator.language ? [navigator.language] : [];
 }
 
@@ -338,10 +339,7 @@ export function formatDateTime(
 }
 
 function resolveJustNowLabel(locale: AppLocale): string | undefined {
-  return (
-    messageCatalogs[locale]["common.time.justNow"] ??
-    (locale === "en" ? messageCatalogs.en["common.time.justNow"] : undefined)
-  );
+  return messageCatalogs[locale]["common.time.justNow"];
 }
 
 export function formatRelativeTime(
@@ -360,6 +358,14 @@ export function formatCountryName(
   locale: AppLocale = getLocale(),
 ): string {
   return formatCountryNameForLocale(countryCode, locale);
+}
+
+export function formatLanguageName(
+  languageCode: string,
+  locale: AppLocale = getLocale(),
+  fallbackLabel?: string,
+): string {
+  return formatLanguageNameForLocale(languageCode, locale, fallbackLabel);
 }
 
 export function useI18n() {
@@ -386,6 +392,8 @@ export function useI18n() {
       formatRelativeTime: (v: Date | string | number) =>
         formatRelativeTime(v, locale),
       formatCountryName: (code: string) => formatCountryName(code, locale),
+      formatLanguageName: (code: string, fallbackLabel?: string) =>
+        formatLanguageName(code, locale, fallbackLabel),
     }),
     [locale, updateLocale],
   );

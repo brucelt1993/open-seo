@@ -18,9 +18,12 @@ function changeClass(change: number | null): string {
     : "text-red-700 dark:text-destructive";
 }
 
-function changeLabel(change: number | null): string {
+function changeLabel(
+  change: number | null,
+  formatNumber: (value: number) => string,
+): string {
   if (change === null) return "—";
-  return `${change > 0 ? "+" : ""}${change}%`;
+  return `${change > 0 ? "+" : ""}${formatNumber(change)}%`;
 }
 
 /** Headline numbers with a quiet label above and the change below. A dot ties a
@@ -35,6 +38,7 @@ export function MetricRow({
     dotClass?: string;
   }[];
 }) {
+  const { formatNumber } = useI18n();
   return (
     <dl className="flex flex-wrap gap-x-6 gap-y-3">
       {metrics.map((metric) => (
@@ -54,7 +58,7 @@ export function MetricRow({
           <dd
             className={cn("text-xs tabular-nums", changeClass(metric.change))}
           >
-            {changeLabel(metric.change)}
+            {changeLabel(metric.change, formatNumber)}
           </dd>
         </div>
       ))}

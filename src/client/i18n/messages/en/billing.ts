@@ -296,10 +296,9 @@ export const billingEn = {
   "billing.fixPayment.allSetTitle": "You're all set",
   "billing.fixPayment.upToDateTitle": "Your billing is up to date",
   "billing.fixPayment.paidThrough":
-    "The payment went through and your subscription is active again.",
+    "The payment went through and your subscription is active again. <link>Back to billing</link>",
   "billing.fixPayment.nothingOutstanding":
-    "There's nothing outstanding on your account.",
-  "billing.fixPayment.backToBilling": "Back to billing",
+    "There's nothing outstanding on your account. <link>Back to billing</link>",
   "billing.fixPayment.title": "Fix your payment",
   "billing.fixPayment.memberNotice":
     "A payment for this organization didn’t go through. Only the organization owner can update the card, so please ask them to visit this page.",

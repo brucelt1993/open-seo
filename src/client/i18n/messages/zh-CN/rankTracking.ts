@@ -22,7 +22,6 @@ export const rankTrackingZhCn = {
     "当前追踪器的关键词数量已达上限（{limit} 个）。Pro 套餐支持每个追踪器 {proLimit} 个，Agency 套餐支持 {agencyLimit} 个。",
   "rankTracking.limit.agency":
     "当前追踪器的关键词数量已达上限（{limit} 个）。Agency 套餐支持每个追踪器 {agencyLimit} 个。",
-  "rankTracking.readWhatChanged": "了解最新变动",
   "rankTracking.changesAlert.body":
     "<lead>排名追踪现已支持自动识别并替换不完整的 Google 搜索结果。</lead>自 9 月起，Google 向所有排名追踪工具返回的结果均可能存在缺漏。<link>了解最新变动</link>",
   "rankTracking.runAlerts.stale":
@@ -138,7 +137,7 @@ export const rankTrackingZhCn = {
   "rankTracking.schedule.describeDaily":
     "每天 {localTime} 运行（UTC {utcTime}）",
   "rankTracking.schedule.describeWeekly":
-    "每周{weekday} {localTime} 运行（UTC {utcWeekday}{utcTime}）",
+    "每{weekday} {localTime} 运行（UTC {utcWeekday}{utcTime}）",
   "rankTracking.schedule.describeMonthly":
     "每月最后一天 {localTime} 运行（UTC {utcTime}）",
   "rankTracking.schedule.weekdays.sunday": "周日",

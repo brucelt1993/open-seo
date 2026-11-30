@@ -58,8 +58,8 @@ export const projectsZhCn = {
   "projects.settings.marketDescription":
     "除非单次查询另行指定，否则关键词、SERP 和域名数据均默认使用此处设置的国家/地区和语言。",
   "projects.settings.brandKeepConfirmed": "我们将继续追踪“{name}”。",
-  "projects.settings.brandRenameNotice": "我们将在 AI 搜索中开始监测“{name}”。",
-  "projects.settings.brandKeepAction": "继续追踪“{name}”",
+  "projects.settings.brandRenameNotice":
+    "我们将在 AI 搜索中开始监测“{name}”。<keep>继续追踪“{keepName}”</keep>",
   "projects.settings.archivedToast": "项目已归档",
   "projects.settings.archiveTitle": "归档项目",
   "projects.settings.archiveDescription":
@@ -85,6 +85,7 @@ export const projectsZhCn = {
   "projects.researchProgress.findingCompetitors": "正在查找竞争对手",
   "projects.researchProgress.preparingTopics": "正在生成主题与提示词",
   "projects.researchProgress.stepOf": "第 {current} / {total} 步",
+  "projects.researchProgress.srCurrentStep": "：{step}",
   "projects.researchProgress.duration": "这最多可能需要一分钟。",
   "projects.researchProgress.durationWithNote": "这最多可能需要一分钟。{note}",
   "projects.setupReview.completeTitle": "完成项目设置",

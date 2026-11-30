@@ -1,5 +1,6 @@
 import {
   formatCountryName as formatLocaleCountryName,
+  formatLanguageName as formatLocaleLanguageName,
   formatNumber as formatLocaleNumber,
   getLocale,
   tSync,
@@ -9,6 +10,7 @@ import { LOCATIONS } from "@/client/features/keywords/locations";
 import {
   formatLocationLabel,
   getIsoCountryCode,
+  SERP_LANGUAGE_OPTIONS,
 } from "@/shared/keyword-locations";
 import {
   BASE_KEYWORDS_PER_CONFIG,
@@ -61,6 +63,22 @@ export function formatRankTrackingLocation(
 ): string {
   if (locationName) return formatLocationLabel(locationName, 2);
   return formatRankTrackingCountry(locationCode, locale, formatCountryName);
+}
+
+export function formatRankTrackingLanguage(
+  languageCode: string,
+  locale: AppLocale = getLocale(),
+  formatLanguageName: (code: string, fallbackLabel?: string) => string = (
+    code,
+    fallbackLabel,
+  ) => formatLocaleLanguageName(code, locale, fallbackLabel),
+): string {
+  const optionLabel = SERP_LANGUAGE_OPTIONS.find(
+    (option) => option.code === languageCode,
+  )?.label;
+  return locale === "en"
+    ? (optionLabel ?? languageCode)
+    : formatLanguageName(languageCode, optionLabel);
 }
 
 export function formatKeywordLimitMessage(

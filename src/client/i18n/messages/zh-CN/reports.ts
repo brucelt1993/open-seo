@@ -43,7 +43,7 @@ export const reportsZhCn = {
   "reports.share.copyError": "无法访问剪贴板",
   "reports.share.linkNotice": "始终展示最新保存的版本，且不会被搜索引擎收录。",
   "reports.share.linkNoticeWithTime":
-    "始终展示最新保存的版本，且不会被搜索引擎收录。链接创建于 {time}。",
+    "始终展示最新保存的版本，且不会被搜索引擎收录。链接创建时间：{time}。",
   "reports.share.updateError": "更新分享设置失败",
   "reports.templates.description":
     "可供 Agent 在撰写报告时遵循的可复用写作规范：面向的读者、包含哪些章节以及行文语气。",

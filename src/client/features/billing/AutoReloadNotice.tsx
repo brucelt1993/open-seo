@@ -55,7 +55,7 @@ export function AutoReloadNotice({
   onRaise: ((monthlyLimitUsd: number) => void) | undefined;
   pending: boolean;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t, locale, formatDate } = useI18n();
 
   // A failure is news while reloads are expected; off, it is history.
   if (saved.enabled && saved.failure) {
@@ -109,7 +109,9 @@ export function AutoReloadNotice({
         <AlertDescription className="space-y-2">
           <p>
             {pausedMessage}
-            {canRaise ? ` ${t("billing.autoReload.noticeRaiseHint")}` : ""}
+            {canRaise
+              ? `${locale === "zh-CN" ? "" : " "}${t("billing.autoReload.noticeRaiseHint")}`
+              : ""}
           </p>
           {onRaise && canRaise ? (
             <Button

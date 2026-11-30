@@ -19,6 +19,7 @@ const DEFAULT_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
 const defaultNumberFormatters = new Map<AppLocale, Intl.NumberFormat>();
 const relativeTimeFormatters = new Map<AppLocale, Intl.RelativeTimeFormat>();
 const regionDisplayNames = new Map<AppLocale, Intl.DisplayNames>();
+const languageDisplayNames = new Map<AppLocale, Intl.DisplayNames>();
 
 function toDate(value: Date | string | number): Date | null {
   const date = value instanceof Date ? value : new Date(value);
@@ -104,5 +105,28 @@ export function formatCountryNameForLocale(
     return displayNames.of(normalized) ?? countryCode;
   } catch {
     return countryCode;
+  }
+}
+
+export function formatLanguageNameForLocale(
+  languageCode: string,
+  locale: AppLocale,
+  fallbackLabel?: string,
+): string {
+  const normalized = languageCode.trim();
+  if (!normalized) return fallbackLabel ?? "";
+  try {
+    let displayNames = languageDisplayNames.get(locale);
+    if (!displayNames) {
+      displayNames = new Intl.DisplayNames([locale], { type: "language" });
+      languageDisplayNames.set(locale, displayNames);
+    }
+    const formatted = displayNames.of(normalized);
+    if (!formatted || formatted.toLowerCase() === normalized.toLowerCase()) {
+      return fallbackLabel ?? languageCode;
+    }
+    return formatted;
+  } catch {
+    return fallbackLabel ?? languageCode;
   }
 }

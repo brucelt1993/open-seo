@@ -32,7 +32,7 @@ export function AreaTrendChart({
   /** Height utility for the chart. */
   className?: string;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, formatNumber } = useI18n();
   const last12 = lastTwelveMonths(trend);
   if (last12.length === 0) return null;
 
@@ -86,7 +86,13 @@ export function AreaTrendChart({
             formatCompactNumber(Number(value))
           }
         />
-        <ChartTooltip content={<ChartTooltipContent />} />
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              valueFormatter={(value) => formatNumber(Number(value))}
+            />
+          }
+        />
         <Area
           type="monotone"
           dataKey="searchVolume"

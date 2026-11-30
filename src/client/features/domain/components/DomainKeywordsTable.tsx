@@ -50,7 +50,7 @@ export function DomainKeywordsTable({
   onToggleKeyword,
   ...frame
 }: Props) {
-  const { t, locale } = useI18n();
+  const { t, locale, formatNumber: formatLocaleNumber } = useI18n();
   const selectAnchorRef = useSelectionAnchor();
   const rowSelection = useMemo<RowSelectionState>(
     () =>
@@ -119,7 +119,12 @@ export function DomainKeywordsTable({
         ),
         cell: ({ getValue }) => {
           const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
+          return value == null
+            ? "-"
+            : `$${formatLocaleNumber(value, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`;
         },
       }),
       keywordColumnHelper.display({
@@ -154,6 +159,7 @@ export function DomainKeywordsTable({
     [
       currentSortOrder,
       domain,
+      formatLocaleNumber,
       locale,
       onSortClick,
       selectAnchorRef,

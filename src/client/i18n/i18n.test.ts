@@ -24,7 +24,11 @@ vi.mock("react", async () => {
 
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PAGE_TITLE_META_NAME, pageHead } from "@/client/lib/pageHead";
+import {
+  formatPageTitle,
+  PAGE_TITLE_META_NAME,
+  pageHead,
+} from "@/client/lib/pageHead";
 import {
   getAuthErrorMessage,
   getStandardErrorMessage,
@@ -36,6 +40,7 @@ import {
   formatCountryName,
   formatDate,
   formatDateTime,
+  formatLanguageName,
   formatNumber,
   formatRelativeTime,
   getLocale,
@@ -249,7 +254,7 @@ describe("client i18n runtime", () => {
     expect(edgeHtml).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 
-  it("formats numbers, dates, relative times, and country names in English and Chinese", async () => {
+  it("formats numbers, dates, relative times, country names, and language names in English and Chinese", async () => {
     const threeHoursAgo = new Date(Date.now() - 3 * 3_600_000).toISOString();
     const justNow = new Date(Date.now() - 5_000).toISOString();
     const sampleDate = "2026-03-15T14:30:00.000Z";
@@ -258,6 +263,7 @@ describe("client i18n runtime", () => {
     expect(formatRelativeTime(threeHoursAgo)).toBe("3 hours ago");
     expect(formatSharedRelativeTime(justNow)).toBe("just now");
     expect(formatCountryName("US")).toBe("United States");
+    expect(formatLanguageName("fr")).toBe("French");
     expect(formatDate(sampleDate)).toBeTruthy();
     expect(formatDateTime(sampleDate)).toBeTruthy();
 
@@ -266,6 +272,8 @@ describe("client i18n runtime", () => {
     expect(formatRelativeTime(threeHoursAgo)).toBe("3小时前");
     expect(formatSharedRelativeTime(justNow)).toBe("刚刚");
     expect(formatCountryName("US")).toBe("美国");
+    expect(formatLanguageName("fr")).toBe("法语");
+    expect(formatLanguageName("kri", "zh-CN", "Krio")).toBe("Krio");
     expect(formatDate(sampleDate)).toContain("2026");
   });
 
@@ -277,23 +285,20 @@ describe("client i18n runtime", () => {
     expect(pluralKey(5, one, other)).toBe(other);
   });
 
-  it("translates known keys in pageHead and passes unmigrated titles verbatim", async () => {
+  it("translates pageHead and formatPageTitle across locales", async () => {
+    expect(formatPageTitle("nav.settings")).toBe("Settings - OpenSEO");
     expect(pageHead("nav.settings").meta).toEqual([
       { title: "Settings - OpenSEO" },
       { name: PAGE_TITLE_META_NAME, content: "nav.settings" },
     ]);
-    expect(pageHead("Settings").meta).toEqual([
-      { title: "Settings - OpenSEO" },
-      { name: PAGE_TITLE_META_NAME, content: "Settings" },
-    ]);
 
     await setLocale("zh-CN");
-    expect(pageHead("nav.settings").meta[0]).toEqual({
-      title: `${zhCnMessages["nav.settings"]} - OpenSEO`,
-    });
-    expect(pageHead("Settings").meta[0]).toEqual({
-      title: "Settings - OpenSEO",
-    });
+    const zhTitle = `${zhCnMessages["nav.settings"]} - OpenSEO`;
+    expect(formatPageTitle("nav.settings")).toBe(zhTitle);
+    expect(pageHead("nav.settings").meta).toEqual([
+      { title: zhTitle },
+      { name: PAGE_TITLE_META_NAME, content: "nav.settings" },
+    ]);
   });
 
   it("gates rendering in LocaleGate until zh-CN chunk settles when initial locale is zh-CN", async () => {
@@ -312,8 +317,19 @@ describe("client i18n runtime", () => {
     resolveLoad(zhCnMessages);
     await loadPromise;
     expect(renderLocaleGate()).toContain("AppMounted");
+  });
+
+  it("initializes catalogs, document lang, and preloads zh-CN via initAppI18n", async () => {
+    const storage = createMemoryStorage();
+    storage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+    const { docElement } = stubBrowserEnv({ storage });
+    docElement.lang = "";
 
     initAppI18n();
+    expect(docElement.lang).toBe("zh-CN");
+    expect(isTranslationKey("nav.settings")).toBe(true);
+    await expect(ensureLocaleLoaded("zh-CN")).resolves.toBe(true);
+    expect(tSync("nav.settings")).toBe(zhCnMessages["nav.settings"]);
   });
 
   it("exposes localized t, locale state, and formatters through useLocale and useI18n", async () => {
@@ -324,20 +340,21 @@ describe("client i18n runtime", () => {
         t,
         formatNumber: fmtNum,
         formatCountryName: fmtC,
+        formatLanguageName: fmtL,
       } = useI18n();
       return el(
         "div",
         null,
-        `${active}:${String(isReady)}|${locale}|${t("nav.dashboard")}|${fmtNum(1200)}|${fmtC("JP")}`,
+        `${active}:${String(isReady)}|${locale}|${t("nav.dashboard")}|${fmtNum(1200)}|${fmtC("JP")}|${fmtL("ja")}`,
       );
     }
 
     expect(renderToStaticMarkup(el(Sample))).toBe(
-      "<div>en:true|en|Dashboard|1,200|Japan</div>",
+      "<div>en:true|en|Dashboard|1,200|Japan|Japanese</div>",
     );
     await setLocale("zh-CN");
     expect(renderToStaticMarkup(el(Sample))).toBe(
-      "<div>zh-CN:true|zh-CN|概览|1,200|日本</div>",
+      "<div>zh-CN:true|zh-CN|概览|1,200|日本|日语</div>",
     );
   });
 

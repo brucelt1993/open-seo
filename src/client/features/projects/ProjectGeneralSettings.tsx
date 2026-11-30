@@ -246,15 +246,22 @@ function BrandChangeNote({
     );
   return (
     <p className="text-sm text-muted-foreground">
-      {t("projects.settings.brandRenameNotice", { name: renamed })}{" "}
-      <Button
-        type="button"
-        variant="link"
-        className="h-auto p-0"
-        onClick={onKeep}
-      >
-        {t("projects.settings.brandKeepAction", { name: project.name })}
-      </Button>
+      <RichText
+        id="projects.settings.brandRenameNotice"
+        values={{ name: renamed, keepName: project.name }}
+        components={{
+          keep: (children) => (
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto p-0"
+              onClick={onKeep}
+            >
+              {children}
+            </Button>
+          ),
+        }}
+      />
     </p>
   );
 }

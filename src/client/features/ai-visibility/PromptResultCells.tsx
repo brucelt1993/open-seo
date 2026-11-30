@@ -29,7 +29,7 @@ export function PromptRate({
   kind: "mentioned" | "cited";
   loading: boolean;
 }) {
-  const { t, formatNumber } = useI18n();
+  const { t, locale, formatNumber } = useI18n();
   if (loading) return <Skeleton className="h-4 w-10" />;
   const eligible =
     rows?.filter(
@@ -52,7 +52,7 @@ export function PromptRate({
           : t("aiVisibility.cells.noResultsAvailable")
       }
     >
-      {aiRate(count, eligible.length)}
+      {aiRate(count, eligible.length, locale)}
       {eligible.length > 0 && (
         <span className="text-xs text-muted-foreground">
           {t("aiVisibility.cells.fractionCount", {

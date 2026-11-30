@@ -3,7 +3,7 @@ import type { KeywordResearchRow } from "@/types/keywords";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { ScoreBadge } from "@/client/components/table/ScoreBadge";
 import { useI18n } from "@/client/i18n";
-import { formatNumber, lastTwelveMonths } from "../utils";
+import { lastTwelveMonths } from "../utils";
 import { AreaTrendChart } from "./DisplayPrimitives";
 import { IntentBadge } from "./IntentBadge";
 export { SerpAnalysisCard } from "./SerpAnalysisCard";
@@ -48,7 +48,7 @@ export function KeywordOverviewCard({
 }: {
   keyword: KeywordResearchRow;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, formatNumber } = useI18n();
   return (
     <Card size="sm" className="shrink-0">
       <CardContent className="space-y-3">
@@ -58,16 +58,25 @@ export function KeywordOverviewCard({
         </div>
         <dl className="flex flex-wrap justify-between gap-x-4 gap-y-2">
           <Stat label={t("keywords.table.columns.volume")}>
-            {formatNumber(keyword.searchVolume)}
+            {keyword.searchVolume == null
+              ? "-"
+              : formatNumber(keyword.searchVolume)}
           </Stat>
           <Stat label={t("keywords.filters.difficulty")}>
             <ScoreBadge value={keyword.keywordDifficulty} />
           </Stat>
           <Stat label={t("keywords.table.columns.cpc")}>
-            {keyword.cpc == null ? "-" : `$${keyword.cpc.toFixed(2)}`}
+            {keyword.cpc == null
+              ? "-"
+              : `$${formatNumber(keyword.cpc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </Stat>
           <Stat label={t("keywords.overview.competition")}>
-            {keyword.competition == null ? "-" : keyword.competition.toFixed(2)}
+            {keyword.competition == null
+              ? "-"
+              : formatNumber(keyword.competition, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
           </Stat>
         </dl>
         {keyword.trend.length > 0 ? (

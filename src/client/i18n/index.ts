@@ -5,6 +5,7 @@ export {
   formatCountryName,
   formatDate,
   formatDateTime,
+  formatLanguageName,
   formatNumber,
   formatRelativeTime,
   getLocale,

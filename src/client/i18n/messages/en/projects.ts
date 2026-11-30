@@ -58,8 +58,7 @@ export const projectsEn = {
     "Keyword, SERP, and domain data uses this country and language unless a call asks for a different one.",
   "projects.settings.brandKeepConfirmed": "We’ll keep tracking “{name}”.",
   "projects.settings.brandRenameNotice":
-    "We’ll start checking for “{name}” in AI search.",
-  "projects.settings.brandKeepAction": "Keep tracking “{name}”",
+    "We’ll start checking for “{name}” in AI search. <keep>Keep tracking “{keepName}”</keep>",
   "projects.settings.archivedToast": "Project archived",
   "projects.settings.archiveTitle": "Archive project",
   "projects.settings.archiveDescription":
@@ -87,6 +86,7 @@ export const projectsEn = {
   "projects.researchProgress.findingCompetitors": "Finding competitors",
   "projects.researchProgress.preparingTopics": "Preparing topics and prompts",
   "projects.researchProgress.stepOf": "Step {current} of {total}",
+  "projects.researchProgress.srCurrentStep": ": {step}",
   "projects.researchProgress.duration": "This can take up to a minute.",
   "projects.researchProgress.durationWithNote":
     "This can take up to a minute. {note}",

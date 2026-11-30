@@ -77,7 +77,7 @@ export function useBacklinksPageData({
   searchState,
   filters,
 }: UseBacklinksPageDataArgs) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const searchCardInitialValues = useMemo(
     () => ({
       target: searchState.target,
@@ -126,6 +126,7 @@ export function useBacklinksPageData({
     scope,
     !searchState.includeSpam,
     t,
+    locale,
   );
   const rowsQuery = useQuery({
     queryKey: [

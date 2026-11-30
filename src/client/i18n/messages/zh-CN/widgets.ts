@@ -31,7 +31,7 @@ export const widgetsZhCn = {
   "widgets.searchConsole.noMatchingRows": "没有符合该筛选条件的数据。",
   "widgets.searchConsole.emptyScope":
     "当前范围内没有 Search Console 数据。请尝试其他时间范围或视图。",
-  "widgets.searchConsole.firstPage": "首页",
+  "widgets.searchConsole.firstPage": "第一页",
   "widgets.searchConsole.saveKeywords": "保存关键词",
   "widgets.searchConsole.maxKeywordsLimit":
     "每次最多可选择 100 个不重复的查询词进行保存。",

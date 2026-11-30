@@ -1,4 +1,9 @@
-import { formatNumber, tSync, type AppLocale } from "@/client/i18n";
+import {
+  formatLanguageName,
+  formatNumber,
+  tSync,
+  type AppLocale,
+} from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   getIsoCountryCode,
@@ -130,17 +135,10 @@ export function localizeAiMarket(
   const fallbackLanguage =
     SERP_LANGUAGE_OPTIONS.find((option) => option.code === market.languageCode)
       ?.label ?? market.languageCode;
-  let language = fallbackLanguage;
-  if (locale !== "en") {
-    try {
-      language =
-        new Intl.DisplayNames([locale], { type: "language" }).of(
-          market.languageCode,
-        ) ?? fallbackLanguage;
-    } catch {
-      language = fallbackLanguage;
-    }
-  }
+  const language =
+    locale === "en"
+      ? fallbackLanguage
+      : formatLanguageName(market.languageCode, locale, fallbackLanguage);
   return t("aiVisibilitySetup.market.pair", { country, language });
 }
 

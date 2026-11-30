@@ -51,7 +51,7 @@ export const dashboardZhCn = {
   "dashboard.setup.competitor.placeholder": "competitor.com",
   "dashboard.setup.competitor.submit": "分析竞争对手",
   "dashboard.setup.keywords.description":
-    "输入一个描述你产品或服务的种子关键词，获取带有搜索量和竞争度的相关词推荐。",
+    "输入一个描述你产品或服务的种子关键词，获取带有搜索量和难度的相关词推荐。",
   "dashboard.setup.keywords.label": "种子关键词",
   "dashboard.setup.keywords.placeholder": "例如：跑步鞋",
   "dashboard.setup.keywords.submit": "获取关键词推荐",

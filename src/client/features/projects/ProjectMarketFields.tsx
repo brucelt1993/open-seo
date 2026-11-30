@@ -34,11 +34,17 @@ export function ProjectMarketFields({
   /** Defaults to the full country list. */
   countryOptions?: typeof LOCATION_OPTIONS;
 }) {
-  const { t } = useI18n();
+  const { locale, t, formatLanguageName } = useI18n();
   const countryId = useId();
   const languageId = useId();
   const languageItems = getLanguageOptions(value.locationCode).map(
-    (option) => ({ value: option.code, label: option.label }),
+    (option) => ({
+      value: option.code,
+      label:
+        locale === "en"
+          ? option.label
+          : formatLanguageName(option.code, option.label),
+    }),
   );
   // Most countries have exactly one language DataForSEO serves, so the
   // select is only a real choice where there's more than one.

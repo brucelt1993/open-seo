@@ -1,4 +1,4 @@
-import { formatNumber, tSync } from "@/client/i18n";
+import { formatNumber, tSync, type AppLocale } from "@/client/i18n";
 import type {
   BacklinksRowsFilters,
   ReferringDomainsFilters,
@@ -131,6 +131,7 @@ export function backlinksFilterBudgetError(
   scope: ResearchScope,
   hideSpam: boolean,
   t: typeof tSync = tSync,
+  locale?: AppLocale,
 ): string | null {
   const limit = backlinksFilterConditionLimit(scope, hideSpam);
   if (countFilterConditions(values) <= limit) return null;
@@ -138,7 +139,7 @@ export function backlinksFilterBudgetError(
     hideSpam
       ? "backlinks.filters.budgetErrorWithBestLinks"
       : "backlinks.filters.budgetError",
-    { limit: formatNumber(limit) },
+    { limit: formatNumber(limit, undefined, locale) },
   );
 }
 

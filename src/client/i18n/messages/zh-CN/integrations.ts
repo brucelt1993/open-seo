@@ -32,7 +32,7 @@ export const integrationsZhCn = {
     "无法保存此连接。请重试——如果持续失败，请联系支持团队。",
   "integrations.authError.default.title": "{what}未完成",
   "integrations.authError.default.description":
-    "与{provider}通信时出现异常。请重试——如果持续失败，请联系支持团队。",
+    "与 {provider} 通信时出现异常。请重试——如果持续失败，请联系支持团队。",
   "integrations.google.gsc.pitchTitle": "查看用户如何在 Google 上找到你",
   "integrations.google.ga4.pitchTitle": "查看你的自然流量与转化数据",
   "integrations.google.connectedToast": "已连接 {name}",

@@ -46,7 +46,11 @@ export function WebsiteResearchProgress({
             current: current + 1,
             total: steps.length,
           })}
-          <span className="sr-only">: {steps[current]}</span>
+          <span className="sr-only">
+            {t("projects.researchProgress.srCurrentStep", {
+              step: steps[current],
+            })}
+          </span>
         </p>
       )}
       <ol className="space-y-3 text-left">

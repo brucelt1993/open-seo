@@ -131,7 +131,7 @@ function KeywordsCell({
   projectId: string;
   brand: string;
   t: typeof tSync;
-  locale: AppLocale;
+  locale?: AppLocale;
 }) {
   if (keywords.length === 0) {
     return <span className="text-muted-foreground">—</span>;
@@ -239,7 +239,7 @@ export function buildTopPagesColumns({
           projectId={projectId}
           brand={brand}
           t={t}
-          locale={locale ?? "en"}
+          locale={locale}
         />
       ),
     }),

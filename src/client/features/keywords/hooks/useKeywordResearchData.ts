@@ -181,7 +181,8 @@ export function useKeywordResearchData(
       displayedLocationCode,
       request.locationName
         ? formatLocationLabel(request.locationName)
-        : LOCATIONS[displayedLocationCode] || tSync("keywords.intent.unknown"),
+        : LOCATIONS[displayedLocationCode] ||
+            tSync("common.status.unavailable"),
       request.locationName,
     );
   }, [

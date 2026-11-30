@@ -50,11 +50,6 @@ type ConfigFormValues = Omit<SaveConfigInput, "scheduleTime"> & {
   scheduleTime: LocalScheduleTime;
 };
 
-const LANGUAGE_ITEMS = SERP_LANGUAGE_OPTIONS.map((language) => ({
-  value: language.code,
-  label: language.label,
-}));
-
 function validateConfig(values: ConfigFormValues, t: typeof tSync) {
   const fields: Partial<Record<keyof ConfigFormValues, string>> = {};
   if (!values.domain.trim()) {
@@ -76,8 +71,19 @@ export function RankTrackingConfigModalContent({
   onSaved,
   onConfigCreated,
 }: RankTrackingConfigModalProps & { initialMarket: ProjectMarket }) {
-  const { t, formatNumber } = useI18n();
+  const { t, locale, formatNumber, formatLanguageName } = useI18n();
   const countryId = useId();
+  const languageItems = useMemo(
+    () =>
+      SERP_LANGUAGE_OPTIONS.map((language) => ({
+        value: language.code,
+        label:
+          locale === "en"
+            ? language.label
+            : formatLanguageName(language.code, language.label),
+      })),
+    [formatLanguageName, locale],
+  );
   const isEdit = !!existingConfig;
   const [createdConfigId, setCreatedConfigId] = useState<string>();
   // An untouched edit leaves the stored run time alone; anything that changes
@@ -272,7 +278,7 @@ export function RankTrackingConfigModalContent({
                 {(field) => (
                   <field.SelectField
                     label={t("rankTracking.configModal.languageLabel")}
-                    items={LANGUAGE_ITEMS}
+                    items={languageItems}
                     description={t(
                       "rankTracking.configModal.languageDescription",
                     )}

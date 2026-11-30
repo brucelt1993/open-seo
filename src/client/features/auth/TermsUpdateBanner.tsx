@@ -29,10 +29,18 @@ export function TermsUpdateBanner() {
     return null;
   }
 
-  const effectiveDate = formatDate(CURRENT_TERMS_EFFECTIVE_DATE, {
+  // Parse non-ISO calendar dates as UTC midnight so timeZone: "UTC" never
+  // shifts the day backward in UTC+ timezones.
+  const termsDate =
+    /^\d{4}-\d{2}-\d{2}/.test(CURRENT_TERMS_EFFECTIVE_DATE) ||
+    /(?:UTC|GMT|Z|[+-]\d{2}:?\d{2})$/i.test(CURRENT_TERMS_EFFECTIVE_DATE)
+      ? CURRENT_TERMS_EFFECTIVE_DATE
+      : `${CURRENT_TERMS_EFFECTIVE_DATE} UTC`;
+  const effectiveDate = formatDate(termsDate, {
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
 
   return (

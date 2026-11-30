@@ -27,7 +27,7 @@ export const auditZhCn = {
   "audit.launch.maxPagesLabel": "最大页面数",
   "audit.launch.maxPagesRange": "输入 {min} 到 {max} 之间的任意数值。",
   "audit.launch.maxPagesUpgrade":
-    " <link>升级套餐</link>最多可抓取 {max} 个页面。",
+    "<link>升级套餐</link>最多可抓取 {max} 个页面。",
   "audit.launch.includeLighthouse": "包含 Lighthouse 检测",
   "audit.launch.lighthouseTooltip":
     "Lighthouse 用于检测页面性能并识别具体优化问题。",
@@ -176,7 +176,7 @@ export const auditZhCn = {
     "Shopify 在 {count} 个页面上拒绝了我们的爬虫。",
   "audit.results.shopify.rateLimitCountTitleOther":
     "Shopify 在 {count} 个页面上拒绝了我们的爬虫。",
-  "audit.results.shopify.rerunWithJs": "开启渲染 JavaScript 重跑",
+  "audit.results.shopify.rerunWithJs": "开启「渲染 JavaScript」重新运行",
   "audit.results.issues.emptyTitle": "未发现问题。",
   "audit.results.issues.emptyDescription": "所有已抓取的页面均已通过检查。",
   "audit.results.issues.pageCountOne": "{count} 个页面",

@@ -20,7 +20,6 @@ export const rankTrackingEn = {
     "This tracker is at its limit of {limit} keywords. The Pro plan allows {proLimit} per tracker and the Agency plan {agencyLimit}.",
   "rankTracking.limit.agency":
     "This tracker is at its limit of {limit} keywords. The Agency plan allows {agencyLimit} per tracker.",
-  "rankTracking.readWhatChanged": "Read what changed",
   "rankTracking.changesAlert.body":
     "<lead>Rank tracking now detects and replaces incomplete Google results.</lead> Since September, Google has been serving incomplete results to all rank trackers. <link>Read what changed</link>",
   "rankTracking.runAlerts.stale":

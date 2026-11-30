@@ -6,11 +6,13 @@ import {
   applyDocumentLocale,
   ensureLocaleLoaded,
   getLocale,
+  isTranslationKey,
   registerLocaleLoader,
   registerMessages,
   useLocale,
 } from "./core";
 import { enMessages } from "./messages/en";
+import type { TranslationKey } from "./types";
 
 const zhCnLoader =
   !import.meta.env.SSR || import.meta.env.MODE === "test"
@@ -45,9 +47,9 @@ export function LocaleGate({ children }: { children: React.ReactNode }) {
   return React.createElement(React.Fragment, null, children);
 }
 
-function findActiveTitleOrKey(
+function findActiveTitleKey(
   matches: ReturnType<typeof useMatches>,
-): string | null {
+): TranslationKey | null {
   for (let i = matches.length - 1; i >= 0; i--) {
     const meta = matches[i]?.meta;
     if (!meta) continue;
@@ -58,7 +60,8 @@ function findActiveTitleOrKey(
       if (
         "name" in entry &&
         entry.name === PAGE_TITLE_META_NAME &&
-        typeof entry.content === "string"
+        typeof entry.content === "string" &&
+        isTranslationKey(entry.content)
       ) {
         return entry.content;
       }
@@ -78,9 +81,9 @@ export function DocumentTitleSync(): null {
   const { locale } = useLocale();
 
   React.useEffect(() => {
-    const titleOrKey = findActiveTitleOrKey(matches);
-    if (!titleOrKey) return;
-    document.title = formatPageTitle(titleOrKey);
+    const titleKey = findActiveTitleKey(matches);
+    if (!titleKey) return;
+    document.title = formatPageTitle(titleKey);
   }, [matches, locale]);
 
   return null;

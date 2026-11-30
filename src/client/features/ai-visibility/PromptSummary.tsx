@@ -19,7 +19,7 @@ import { aiRate } from "./shared";
 const VISIBLE_BRANDS = 4;
 
 export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
-  const { t, formatNumber } = useI18n();
+  const { t, locale, formatNumber } = useI18n();
   const [expanded, setExpanded] = useState(false);
   // Most-mentioned competitors first, so the collapsed table shows the ones that matter.
   const ranked = sort(
@@ -65,7 +65,7 @@ export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
                   total: formatNumber(brand.answers),
                 })}
               >
-                {aiRate(brand.mentions, brand.answers)}
+                {aiRate(brand.mentions, brand.answers, locale)}
                 {brand.answers > 0 && (
                   <p className="text-xs text-muted-foreground">
                     {t("aiVisibility.cells.fractionCount", {
@@ -82,7 +82,7 @@ export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
                   total: formatNumber(brand.answers),
                 })}
               >
-                {aiRate(brand.citations, brand.answers)}
+                {aiRate(brand.citations, brand.answers, locale)}
                 {brand.answers > 0 && (
                   <p className="text-xs text-muted-foreground">
                     {t("aiVisibility.cells.fractionCount", {

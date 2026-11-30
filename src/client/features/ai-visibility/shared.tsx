@@ -227,8 +227,10 @@ export function aiDate(value: string | null, locale?: AppLocale) {
   return formatted || tSync("common.status.unavailable");
 }
 
-export function aiRate(count: number, eligible: number) {
-  return eligible ? `${Math.round((count / eligible) * 100)}%` : "—";
+export function aiRate(count: number, eligible: number, locale?: AppLocale) {
+  return eligible
+    ? `${formatNumber(Math.round((count / eligible) * 100), undefined, locale)}%`
+    : "—";
 }
 
 export function aiMoney(value: number, locale?: AppLocale) {

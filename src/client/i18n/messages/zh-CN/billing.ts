@@ -277,9 +277,10 @@ export const billingZhCn = {
     "Stripe 正在使用你更新后的银行卡重试扣款，通常只需几秒钟。",
   "billing.fixPayment.allSetTitle": "付款已完成",
   "billing.fixPayment.upToDateTitle": "你的账单状态正常",
-  "billing.fixPayment.paidThrough": "扣款已成功，你的订阅已恢复有效。",
-  "billing.fixPayment.nothingOutstanding": "你的账户目前没有待处理账单。",
-  "billing.fixPayment.backToBilling": "返回账单页面",
+  "billing.fixPayment.paidThrough":
+    "扣款已成功，你的订阅已恢复有效。<link>返回账单页面</link>",
+  "billing.fixPayment.nothingOutstanding":
+    "你的账户目前没有待处理账单。<link>返回账单页面</link>",
   "billing.fixPayment.title": "处理付款失败",
   "billing.fixPayment.memberNotice":
     "该组织有一笔付款未能成功。只有组织所有者可以更新付款银行卡，请联系其访问此页面处理。",

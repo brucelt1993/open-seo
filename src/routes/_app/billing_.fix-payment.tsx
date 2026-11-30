@@ -18,10 +18,9 @@ import { QueryError } from "@/client/components/QueryState";
 import { SkeletonPage } from "@/client/components/SkeletonPresets";
 import { Spinner } from "@/client/components/Spinner";
 import { Button } from "@/client/components/ui/button";
-import { useI18n } from "@/client/i18n";
+import { RichText, useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
-
-const SUPPORT_EMAIL = "support@openseo.so";
+import { SUPPORT_EMAIL } from "@/client/lib/support";
 
 // How long the post-portal "checking" screen polls Autumn before telling the
 // user the retry is still pending, and how often it polls.
@@ -168,17 +167,23 @@ function FixPaymentPage() {
         )}
       >
         <p className="text-sm text-muted-foreground">
-          {t(
-            returned
-              ? "billing.fixPayment.paidThrough"
-              : "billing.fixPayment.nothingOutstanding",
-          )}{" "}
-          <Link
-            to={BILLING_ROUTE}
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t("billing.fixPayment.backToBilling")}
-          </Link>
+          <RichText
+            id={
+              returned
+                ? "billing.fixPayment.paidThrough"
+                : "billing.fixPayment.nothingOutstanding"
+            }
+            components={{
+              link: (children) => (
+                <Link
+                  to={BILLING_ROUTE}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {children}
+                </Link>
+              ),
+            }}
+          />
         </p>
       </Page>
     );

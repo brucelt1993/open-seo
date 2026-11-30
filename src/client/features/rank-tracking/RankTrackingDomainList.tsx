@@ -24,10 +24,10 @@ import {
 import { isScheduledRankTrackingInterval } from "@/shared/rank-tracking";
 import { formatNextCheck } from "./scheduleTime";
 import { ScheduledChecksPausedAlert } from "./ScheduledChecksPausedAlert";
-import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
 import {
   formatRankTrackingCountry,
   formatRankTrackingDevices,
+  formatRankTrackingLanguage,
   formatRankTrackingLocation,
   formatRankTrackingSchedule,
 } from "./rankTrackingLabels";
@@ -319,9 +319,7 @@ function DomainRow({
           {showLanguage && (
             <>
               &middot;{" "}
-              {SERP_LANGUAGE_OPTIONS.find(
-                (option) => option.code === summary.languageCode,
-              )?.label ?? summary.languageCode}{" "}
+              {formatRankTrackingLanguage(summary.languageCode, locale)}{" "}
             </>
           )}
           &middot; {formatRankTrackingDevices(summary.devices, t)} &middot;{" "}
