@@ -8,6 +8,7 @@ import { QueryError } from "@/client/components/QueryState";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
 import { RankTrackingConfigModal } from "@/client/features/rank-tracking/RankTrackingConfigModal";
+import { useI18n } from "@/client/i18n";
 import { rankTrackingDetailSearchSchema } from "@/types/schemas/rank-tracking-search";
 
 export const Route = createFileRoute(
@@ -18,6 +19,7 @@ export const Route = createFileRoute(
 });
 
 function RankTrackingConfigRoute() {
+  const { t } = useI18n();
   const { projectId, configId } = Route.useParams();
   const navigate = useNavigate();
   const search = Route.useSearch();
@@ -56,7 +58,7 @@ function RankTrackingConfigRoute() {
     return (
       <QueryError
         error={configsQuery.error}
-        fallback="Failed to load domain configuration"
+        fallback={t("rankTracking.detail.loadConfigError")}
         onRetry={() => void configsQuery.refetch()}
         isRetrying={configsQuery.isFetching}
       />
@@ -67,11 +69,11 @@ function RankTrackingConfigRoute() {
     return (
       <EmptyState
         kind="no-data"
-        title="Domain configuration not found"
-        description="This domain was archived or does not exist in this project."
+        title={t("rankTracking.detail.notFoundTitle")}
+        description={t("rankTracking.detail.notFoundDescription")}
         action={
           <Button variant="outline" size="sm" onClick={handleBack}>
-            Back to domains
+            {t("rankTracking.detail.backToDomainsButton")}
           </Button>
         }
       />

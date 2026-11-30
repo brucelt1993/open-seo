@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -23,6 +23,7 @@ import { SerpLocationCombobox } from "@/client/components/SerpLocationCombobox";
 import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocations";
 import { Field, FieldError, FieldLabel } from "@/client/components/ui/field";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
+import { useI18n } from "@/client/i18n";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { LocalListingChoices, type Listing } from "./LocalListingChoices";
 import { LOCAL_AREAS, localAreaItems, type LocalArea } from "./localAreas";
@@ -66,6 +67,7 @@ function ListingLookup({
   onClose: () => void;
   onSelect: (listing: Listing) => void;
 }) {
+  const { t } = useI18n();
   const market = useProjectMarket(projectId);
   const countryCode = market ? getIsoCountryCode(market.locationCode) : "us";
   usePrewarmSerpLocations(countryCode, Boolean(market));
@@ -79,15 +81,24 @@ function ListingLookup({
       if (found.length === 1) onSelect(found[0]);
     },
   });
+  const lookupSchema = useMemo(
+    () =>
+      z.object({
+        query: z
+          .string()
+          .trim()
+          .min(2, t("localSeo.trackerDialog.validation.businessNameRequired"))
+          .max(200),
+        locationName: z
+          .string()
+          .min(1, t("localSeo.trackerDialog.validation.cityRequired")),
+      }),
+    [t],
+  );
   const form = useAppForm({
     defaultValues: { query: "", locationName: "" },
     validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: z.object({
-        query: z.string().trim().min(2, "Enter the business name.").max(200),
-        locationName: z.string().min(1, "Pick the city the business is in."),
-      }),
-    },
+    validators: { onDynamic: lookupSchema },
     onSubmit: async ({ value }) => {
       await lookup.mutateAsync(value);
     },
@@ -95,30 +106,30 @@ function ListingLookup({
   const listings = lookup.data && lookup.data.length > 1 ? lookup.data : null;
   return (
     <FormDialog
-      title="Add business"
+      title={t("localSeo.trackerDialog.lookupTitle")}
       onClose={onClose}
       wide={Boolean(listings)}
       actions={
         listings ? (
           <>
             <Button variant="outline" onClick={() => lookup.reset()}>
-              Search again
+              {t("localSeo.trackerDialog.searchAgain")}
             </Button>
             <Button onClick={() => onSelect(listings[selected])}>
-              Use this listing
+              {t("localSeo.trackerDialog.useListing")}
             </Button>
           </>
         ) : (
           <>
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {t("common.actions.cancel")}
             </Button>
             <Button
               type="submit"
               form="local-business-lookup"
               pending={lookup.isPending}
             >
-              Find listing
+              {t("localSeo.trackerDialog.findListing")}
             </Button>
           </>
         )
@@ -148,8 +159,10 @@ function ListingLookup({
             <form.AppField name="query">
               {(field) => (
                 <field.TextField
-                  label="Business name"
-                  placeholder="e.g. Joe's Pizza"
+                  label={t("localSeo.trackerDialog.businessNameLabel")}
+                  placeholder={t(
+                    "localSeo.trackerDialog.businessNamePlaceholder",
+                  )}
                 />
               )}
             </form.AppField>
@@ -158,7 +171,9 @@ function ListingLookup({
                 const error = field.state.meta.errors[0]?.message;
                 return (
                   <Field data-invalid={Boolean(error) || undefined}>
-                    <FieldLabel htmlFor="local-business-city">City</FieldLabel>
+                    <FieldLabel htmlFor="local-business-city">
+                      {t("localSeo.trackerDialog.cityLabel")}
+                    </FieldLabel>
                     <SerpLocationCombobox
                       id="local-business-city"
                       value={field.state.value || undefined}
@@ -176,20 +191,19 @@ function ListingLookup({
       )}
       {lookup.isPending && (
         <p className="text-sm text-muted-foreground">
-          Searching Google Maps. This usually takes a few seconds.
+          {t("localSeo.trackerDialog.searching")}
         </p>
       )}
       {lookup.isError && (
         <QueryError
-          title="Could not look up this business"
+          title={t("localSeo.trackerDialog.lookupErrorTitle")}
           cause={lookup.error}
-          fallback="Please try again in a moment."
+          fallback={t("localSeo.trackerDialog.lookupErrorFallback")}
         />
       )}
       {lookup.isSuccess && lookup.data.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No Google Maps listing found. Check the name matches the listing and
-          the city is right.
+          {t("localSeo.trackerDialog.notFound")}
         </p>
       )}
     </FormDialog>
@@ -207,9 +221,14 @@ function TrackerSettings({
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const { business, suggestedKeywords } = listing;
   const queryClient = useQueryClient();
   const unit = useDistanceUnit();
+  const areaItems = useMemo(
+    () => localAreaItems(unit, t, formatNumber),
+    [unit, t, formatNumber],
+  );
   const create = useMutation({
     mutationFn: (input: Parameters<typeof createLocalTracker>[0]["data"]) =>
       createLocalTracker({ data: input }),
@@ -238,7 +257,7 @@ function TrackerSettings({
   });
   return (
     <FormDialog
-      title="Set up local tracking"
+      title={t("localSeo.trackerDialog.setupTitle")}
       onClose={onClose}
       actions={
         <>
@@ -247,14 +266,14 @@ function TrackerSettings({
             disabled={create.isPending}
             onClick={onClose}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             type="submit"
             form="local-tracker-settings"
             pending={create.isPending}
           >
-            Save business
+            {t("localSeo.trackerDialog.saveBusiness")}
           </Button>
         </>
       }
@@ -268,8 +287,8 @@ function TrackerSettings({
           <form.Field name="keywords">
             {(field) => (
               <KeywordFields
-                label="Keywords to track"
-                placeholder="e.g. pizza delivery"
+                label={t("localSeo.keywordsDialog.fieldLabel")}
+                placeholder={t("localSeo.keywordsDialog.fieldPlaceholder")}
                 max={MAX_LOCAL_KEYWORDS}
                 maxLength={MAX_LOCAL_KEYWORD_LENGTH}
                 value={field.state.value}
@@ -280,9 +299,9 @@ function TrackerSettings({
           <form.AppField name="area">
             {(field) => (
               <field.SelectField
-                label="Area to check"
-                description="We search Google Maps from points spread across this area."
-                items={localAreaItems(unit)}
+                label={t("localSeo.areaDialog.areaLabel")}
+                description={t("localSeo.trackerDialog.areaDescription")}
+                items={areaItems}
               />
             )}
           </form.AppField>
@@ -298,7 +317,7 @@ function TrackerSettings({
                     note={
                       business.address
                         ? undefined
-                        : "The selected listing has no public address, so Google's location may be different."
+                        : t("localSeo.trackerDialog.noAddressNote")
                     }
                   />
                 )}
@@ -310,7 +329,7 @@ function TrackerSettings({
       {create.isError && (
         <QueryError
           error={create.error}
-          fallback="Could not save this business."
+          fallback={t("localSeo.trackerDialog.saveError")}
         />
       )}
     </FormDialog>

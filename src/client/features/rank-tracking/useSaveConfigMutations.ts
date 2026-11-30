@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { useMutation } from "@tanstack/react-query";
+import { useI18n } from "@/client/i18n";
 import {
   createRankTrackingConfig,
   updateRankTrackingConfig,
@@ -40,6 +41,7 @@ export function useSaveConfigMutations(input: {
   onCreated: (configId: string) => void;
   onUpdated: () => void;
 }) {
+  const { t } = useI18n();
   const { projectId, existingConfig, onCreated, onUpdated } = input;
 
   const createMutation = useMutation({
@@ -54,7 +56,7 @@ export function useSaveConfigMutations(input: {
       }),
     onSuccess: (result) => {
       captureClientEvent("rank_tracking:config_create");
-      toast.success("Domain added for rank tracking");
+      toast.success(t("rankTracking.configModal.createdToast"));
       onCreated(result.id);
     },
   });
@@ -74,7 +76,7 @@ export function useSaveConfigMutations(input: {
       }),
     onSuccess: () => {
       captureClientEvent("rank_tracking:config_update");
-      toast.success("Configuration updated");
+      toast.success(t("rankTracking.configModal.updatedToast"));
       onUpdated();
     },
   });

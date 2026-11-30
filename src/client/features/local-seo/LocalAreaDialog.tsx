@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormDialog } from "@/client/components/FormDialog";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 import { updateLocalArea } from "@/serverFunctions/local-seo";
 import { LocalCenterField } from "./LocalCenterField";
 import type { LocalCenter } from "./LocalCenterMap";
@@ -29,8 +31,13 @@ export function LocalAreaDialog({
   };
   onClose: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   const unit = useDistanceUnit();
+  const areaItems = useMemo(
+    () => localAreaItems(unit, t, formatNumber),
+    [unit, t, formatNumber],
+  );
   const current = {
     area: localAreaOf(tracker),
     center: { latitude: tracker.latitude, longitude: tracker.longitude },
@@ -62,12 +69,12 @@ export function LocalAreaDialog({
   });
   return (
     <FormDialog
-      title="Change area"
+      title={t("localSeo.areaDialog.title")}
       onClose={onClose}
       actions={
         <>
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <form.Subscribe
             selector={(state) => !state.values.area || state.isDefaultValue}
@@ -79,7 +86,7 @@ export function LocalAreaDialog({
                 pending={save.isPending}
                 disabled={disabled}
               >
-                Save area
+                {t("localSeo.areaDialog.save")}
               </Button>
             )}
           </form.Subscribe>
@@ -91,9 +98,9 @@ export function LocalAreaDialog({
           <form.AppField name="area">
             {(field) => (
               <field.SelectField
-                label="Area to check"
-                description="New checks search this area. Earlier results are kept."
-                items={localAreaItems(unit)}
+                label={t("localSeo.areaDialog.areaLabel")}
+                description={t("localSeo.areaDialog.areaDescription")}
+                items={areaItems}
               />
             )}
           </form.AppField>
@@ -116,7 +123,10 @@ export function LocalAreaDialog({
         </form.Form>
       </form.AppForm>
       {save.isError && (
-        <QueryError error={save.error} fallback="Could not save this area." />
+        <QueryError
+          error={save.error}
+          fallback={t("localSeo.areaDialog.saveError")}
+        />
       )}
     </FormDialog>
   );

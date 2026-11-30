@@ -11,6 +11,7 @@ import {
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 import { updateLocalKeywords } from "@/serverFunctions/local-seo";
 
 export function LocalKeywordsDialog({
@@ -24,6 +25,7 @@ export function LocalKeywordsDialog({
   keywords: { keyword: string }[];
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (terms: string[]) =>
@@ -45,15 +47,15 @@ export function LocalKeywordsDialog({
   });
   return (
     <FormDialog
-      title="Manage keywords"
+      title={t("localSeo.keywordsDialog.title")}
       onClose={onClose}
       actions={
         <>
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button type="submit" form="local-keywords" pending={save.isPending}>
-            Save keywords
+            {t("localSeo.keywordsDialog.save")}
           </Button>
         </>
       }
@@ -63,13 +65,13 @@ export function LocalKeywordsDialog({
           <form.Field name="keywords">
             {(field) => (
               <KeywordFields
-                label="Keywords to track"
-                placeholder="e.g. pizza delivery"
+                label={t("localSeo.keywordsDialog.fieldLabel")}
+                placeholder={t("localSeo.keywordsDialog.fieldPlaceholder")}
                 max={MAX_LOCAL_KEYWORDS}
                 maxLength={MAX_LOCAL_KEYWORD_LENGTH}
                 value={field.state.value}
                 onChange={field.handleChange}
-                description="Each check searches every keyword at every point. Results for removed keywords are kept."
+                description={t("localSeo.keywordsDialog.fieldDescription")}
               />
             )}
           </form.Field>
@@ -78,7 +80,7 @@ export function LocalKeywordsDialog({
       {save.isError && (
         <QueryError
           error={save.error}
-          fallback="Could not save these keywords."
+          fallback={t("localSeo.keywordsDialog.saveError")}
         />
       )}
     </FormDialog>

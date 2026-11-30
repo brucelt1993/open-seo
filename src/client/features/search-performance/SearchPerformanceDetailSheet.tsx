@@ -35,6 +35,7 @@ import {
   type FilterInput,
 } from "@/client/features/search-performance/searchPerformanceQueries";
 import { TrackRankingsMenu } from "@/client/features/search-performance/TrackRankingsMenu";
+import { useI18n } from "@/client/i18n";
 
 function DetailBody({
   projectId,
@@ -47,6 +48,7 @@ function DetailBody({
   filterInput: FilterInput;
   isWeb: boolean;
 }) {
+  const { t, locale } = useI18n();
   const detailQuery = useQuery(
     detailQueryOptions(projectId, selection, filterInput),
   );
@@ -54,7 +56,7 @@ function DetailBody({
   return (
     <QueryState
       query={detailQuery}
-      errorFallback="Failed to load Search Console data"
+      errorFallback={t("searchPerformance.page.loadError")}
       loading={
         <div className="flex flex-col gap-4" aria-busy>
           <Skeleton className="h-32" />
@@ -80,26 +82,40 @@ function DetailBody({
             {isWeb ? (
               <div>
                 <h3 className="mb-1 text-sm font-medium">
-                  {isQuery
-                    ? "Pages ranking for this query"
-                    : "Queries this page ranks for"}
+                  {t(
+                    isQuery
+                      ? "searchPerformance.detail.pagesForQuery"
+                      : "searchPerformance.detail.queriesForPage",
+                  )}
                 </h3>
                 {detail.related.length === 0 ? (
                   <p className="py-2 text-sm text-muted-foreground">
-                    {isQuery
-                      ? "Google reported no pages for this query."
-                      : "Google reported no queries for this page."}
+                    {t(
+                      isQuery
+                        ? "searchPerformance.detail.noPagesForQuery"
+                        : "searchPerformance.detail.noQueriesForPage",
+                    )}
                   </p>
                 ) : (
                   <Table className={cardTableClass}>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{isQuery ? "Page" : "Query"}</TableHead>
-                        <TableHead className="text-right">Clicks</TableHead>
-                        <TableHead className="hidden text-right sm:table-cell">
-                          Impressions
+                        <TableHead>
+                          {t(
+                            isQuery
+                              ? "searchPerformance.table.columns.page"
+                              : "searchPerformance.table.columns.query",
+                          )}
                         </TableHead>
-                        <TableHead className="text-right">Position</TableHead>
+                        <TableHead className="text-right">
+                          {t("searchPerformance.table.columns.clicks")}
+                        </TableHead>
+                        <TableHead className="hidden text-right sm:table-cell">
+                          {t("searchPerformance.table.columns.impressions")}
+                        </TableHead>
+                        <TableHead className="text-right">
+                          {t("searchPerformance.table.columns.position")}
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -111,13 +127,13 @@ function DetailBody({
                             </span>
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
-                            {formatCount(row.clicks)}
+                            {formatCount(row.clicks, locale)}
                           </TableCell>
                           <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                            {formatCount(row.impressions)}
+                            {formatCount(row.impressions, locale)}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
-                            {formatPosition(row.position)}
+                            {formatPosition(row.position, locale)}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -140,6 +156,7 @@ function QueryActions({
   projectId: string;
   query: string;
 }) {
+  const { t } = useI18n();
   const save = useSaveQueriesAsKeywords(projectId);
   return (
     <SheetFooter className="flex-row flex-wrap border-t border-border px-6">
@@ -150,7 +167,7 @@ function QueryActions({
         onClick={() => save.mutate([query])}
       >
         {save.isPending ? null : <Save data-icon="inline-start" />}
-        Save as keyword
+        {t("searchPerformance.detail.saveAsKeyword")}
       </Button>
       <TrackRankingsMenu
         projectId={projectId}
@@ -182,6 +199,7 @@ export function SearchPerformanceDetailSheet({
   periodLabel: string;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   // Focus starts on the panel, not on a metric toggle inside it.
   const headerRef = useRef<HTMLDivElement>(null);
   return (
@@ -203,8 +221,12 @@ export function SearchPerformanceDetailSheet({
               className="p-6 pb-4 outline-none"
             >
               <SheetDescription>
-                {selection.dimension === "query" ? "Query" : "Page"} ·{" "}
-                {periodLabel}
+                {t(
+                  selection.dimension === "query"
+                    ? "searchPerformance.table.columns.query"
+                    : "searchPerformance.table.columns.page",
+                )}{" "}
+                · {periodLabel}
               </SheetDescription>
               <SheetTitle className="pr-8 text-lg font-semibold break-words">
                 {selection.dimension === "page" ? (

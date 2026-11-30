@@ -6,6 +6,8 @@ import {
 import { QueryError } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
+import { useI18n } from "@/client/i18n";
+import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import {
   buildLocalGrid,
   isLocalScanActive,
@@ -34,6 +36,7 @@ export function LocalKeywordMap({
   search: LocalSeoSearch;
   onSearchChange: (search: LocalSeoSearch) => void;
 }) {
+  const { t, formatDateTime } = useI18n();
   const query = useQuery({
     queryKey: ["localSeo", projectId, "scan", selectedScan?.id],
     queryFn: () =>
@@ -66,8 +69,17 @@ export function LocalKeywordMap({
           <h3 className="text-sm font-semibold">{keyword.keyword}</h3>
           <p className="text-xs text-muted-foreground">
             {selectedScan
-              ? `${historical ? "Saved check" : "Latest check"} · ${new Date(selectedScan.createdAt).toLocaleString()}`
-              : "Not checked yet"}
+              ? t(
+                  historical
+                    ? "localSeo.keywordMap.savedCheck"
+                    : "localSeo.keywordMap.latestCheck",
+                  {
+                    time: formatDateTime(
+                      parseDbTimestamp(selectedScan.createdAt),
+                    ),
+                  },
+                )
+              : t("localSeo.keywordMap.notChecked")}
           </p>
         </div>
         {historical && (
@@ -76,7 +88,7 @@ export function LocalKeywordMap({
             variant="ghost"
             onClick={() => onSearchChange({ keyword: keyword.id })}
           >
-            Back to latest
+            {t("localSeo.keywordMap.backToLatest")}
           </Button>
         )}
       </div>
@@ -84,7 +96,7 @@ export function LocalKeywordMap({
       {query.isError && (
         <QueryError
           error={query.error}
-          fallback="Failed to load ranking results."
+          fallback={t("localSeo.keywordMap.loadError")}
           onRetry={() => void query.refetch()}
         />
       )}
@@ -117,7 +129,7 @@ export function LocalKeywordMap({
         ) : (
           <Card className="justify-center px-6 py-0 shadow-none">
             <p className="text-center text-sm text-muted-foreground">
-              Run a check to see where this business ranks across the area.
+              {t("localSeo.keywordMap.emptyPrompt")}
             </p>
           </Card>
         )}

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Copy, Download, ExternalLink } from "lucide-react";
-import { reverse, sortBy } from "remeda";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { QueryState } from "@/client/components/QueryState";
@@ -27,15 +26,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { buildCsv, type CsvValue } from "@/client/lib/csv";
+import { buildCsv } from "@/client/lib/csv";
 import { exportRows } from "@/client/lib/exportRows";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getRankKeywordHistory } from "@/serverFunctions/rank-tracking";
-import type { RankKeywordHistoryPoint } from "@/serverFunctions/rank-tracking";
-import { LOCATIONS } from "@/client/features/keywords/locations";
-import { formatLocationLabel } from "@/shared/keyword-locations";
+import { useI18n } from "@/client/i18n";
 import { googleSerpUrl } from "@/shared/google-serp-url";
-import { csvChange } from "./RankTrackingExport";
+import { parseDbTimestamp } from "@/client/lib/db-timestamp";
+import {
+  DEVICE_COLOR,
+  buildChartData,
+  buildHistoryRows,
+  deriveDevices,
+  deviceLabel,
+  historyExportRow,
+  slugify,
+} from "./keywordTrendData";
+import { formatRankTrackingLocation } from "./rankTrackingLabels";
 import { DeviceRankCell } from "./RankTrackingTableParts";
 import {
   RankTrendChart,
@@ -43,18 +50,6 @@ import {
   TrendRangeToggle,
   type TrendSeries,
 } from "./RankTrackingTrendChart";
-import {
-  formatExportTimestamp,
-  parseDbTimestamp,
-} from "@/client/lib/db-timestamp";
-
-const DEVICE_STYLE: Record<
-  "desktop" | "mobile",
-  { label: string; color: string }
-> = {
-  desktop: { label: "Desktop", color: "#2563eb" },
-  mobile: { label: "Mobile", color: "#e69f00" },
-};
 
 export interface KeywordTrendTarget {
   trackingKeywordId: string;
@@ -82,6 +77,7 @@ export function KeywordTrendModal({
   serpDepth: number;
   onClose: () => void;
 }) {
+  const { t, locale, formatDate, formatCountryName } = useI18n();
   const [sinceDays, setSinceDays] = useState(730);
 
   const historyQuery = useQuery({
@@ -122,8 +118,8 @@ export function KeywordTrendModal({
 
   const series: TrendSeries[] = devices.map((device) => ({
     dataKey: device,
-    name: DEVICE_STYLE[device].label,
-    color: DEVICE_STYLE[device].color,
+    name: deviceLabel(device, t),
+    color: DEVICE_COLOR[device],
     strokeDasharray: "4 3",
   }));
 
@@ -146,12 +142,24 @@ export function KeywordTrendModal({
   }, [points]);
 
   const historyRows = useMemo(() => buildHistoryRows(points), [points]);
+  const historyHeaders = useMemo(
+    () => [
+      t("rankTracking.trendModal.export.dateUtc"),
+      t("rankTracking.trendModal.export.device"),
+      t("rankTracking.trendModal.export.position"),
+      t("rankTracking.trendModal.export.change"),
+    ],
+    [t],
+  );
 
   const handleCopy = () => {
     void navigator.clipboard.writeText(
-      buildCsv(HISTORY_HEADERS, historyRows.map(historyExportRow)),
+      buildCsv(
+        historyHeaders,
+        historyRows.map((row) => historyExportRow(row, t)),
+      ),
     );
-    toast.success("Copied to clipboard");
+    toast.success(t("rankTracking.trendModal.copiedToast"));
     captureClientEvent("rank_tracking:keyword_trend_copy");
   };
 
@@ -159,8 +167,8 @@ export function KeywordTrendModal({
     void exportRows({
       format: "csv",
       feature: "rank_tracking_keyword_trend",
-      headers: HISTORY_HEADERS,
-      rows: historyRows.map(historyExportRow),
+      headers: historyHeaders,
+      rows: historyRows.map((row) => historyExportRow(row, t)),
       filename: `rank-history-${slugify(target.keyword)}`,
     });
     captureClientEvent("rank_tracking:keyword_trend_export");
@@ -178,11 +186,15 @@ export function KeywordTrendModal({
           <div className="space-y-1">
             <DialogTitle>{target.keyword}</DialogTitle>
             <DialogDescription className="text-xs">
-              {domain} &middot;{" "}
-              {locationName
-                ? formatLocationLabel(locationName, 2)
-                : (LOCATIONS[locationCode] ?? "US")}{" "}
-              &middot; Position over time
+              {t("rankTracking.trendModal.subtitle", {
+                domain,
+                location: formatRankTrackingLocation(
+                  locationCode,
+                  locationName,
+                  locale,
+                  formatCountryName,
+                ),
+              })}
             </DialogDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -190,7 +202,7 @@ export function KeywordTrendModal({
               variant="outline"
               size="sm"
               nativeButton={false}
-              title="Search this keyword on Google with the tracked language, country, and city"
+              title={t("rankTracking.trendModal.openOnGoogleTitle")}
               render={
                 <a
                   href={googleSerpUrl(target.keyword, {
@@ -204,7 +216,7 @@ export function KeywordTrendModal({
               }
             >
               <ExternalLink data-icon="inline-start" />
-              Open on Google
+              {t("rankTracking.trendModal.openOnGoogle")}
             </Button>
             <TrendRangeToggle value={sinceDays} onChange={setSinceDays} />
           </div>
@@ -212,7 +224,7 @@ export function KeywordTrendModal({
 
         <QueryState
           query={historyQuery}
-          errorFallback="Failed to load keyword history"
+          errorFallback={t("rankTracking.trendModal.loadError")}
           loading={<Skeleton className="h-56 w-full" />}
         >
           {() =>
@@ -238,7 +250,7 @@ export function KeywordTrendModal({
                       typeof item.dataKey === "string" &&
                       bottomBandKeys.has(`${checkedAt}:${item.dataKey}`) ? (
                       <span className="font-normal text-muted-foreground">
-                        Not found
+                        {t("rankTracking.trendModal.notFound")}
                       </span>
                     ) : (
                       String(value)
@@ -249,11 +261,11 @@ export function KeywordTrendModal({
                 <div className="flex items-center justify-end gap-2">
                   <Button variant="ghost" size="xs" onClick={handleCopy}>
                     <Copy data-icon="inline-start" />
-                    Copy
+                    {t("common.actions.copy")}
                   </Button>
                   <Button variant="ghost" size="xs" onClick={handleExport}>
                     <Download data-icon="inline-start" />
-                    Export CSV
+                    {t("common.actions.exportCsv")}
                   </Button>
                 </div>
 
@@ -261,10 +273,20 @@ export function KeywordTrendModal({
                   <Table containerClassName="max-h-64">
                     <TableHeader className="sticky top-0 z-10 bg-popover">
                       <TableRow>
-                        <TableHead>Date</TableHead>
-                        {devices.length > 1 && <TableHead>Device</TableHead>}
-                        <TableHead>Position</TableHead>
-                        <TableHead>Δ vs previous check</TableHead>
+                        <TableHead>
+                          {t("rankTracking.trendModal.columns.date")}
+                        </TableHead>
+                        {devices.length > 1 && (
+                          <TableHead>
+                            {t("rankTracking.trendModal.columns.device")}
+                          </TableHead>
+                        )}
+                        <TableHead>
+                          {t("rankTracking.trendModal.columns.position")}
+                        </TableHead>
+                        <TableHead>
+                          {t("rankTracking.trendModal.columns.change")}
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -278,13 +300,11 @@ export function KeywordTrendModal({
                         return (
                           <TableRow key={`${r.device}-${r.checkedAt}-${idx}`}>
                             <TableCell className="text-xs whitespace-nowrap">
-                              {parseDbTimestamp(
-                                r.checkedAt,
-                              ).toLocaleDateString()}
+                              {formatDate(parseDbTimestamp(r.checkedAt))}
                             </TableCell>
                             {devices.length > 1 && (
                               <TableCell className="text-xs">
-                                {DEVICE_STYLE[r.device].label}
+                                {deviceLabel(r.device, t)}
                               </TableCell>
                             )}
                             <TableCell>
@@ -296,10 +316,12 @@ export function KeywordTrendModal({
                                       <span className="cursor-help text-xs text-muted-foreground underline decoration-dotted underline-offset-2" />
                                     }
                                   >
-                                    Not found
+                                    {t("rankTracking.trendModal.notFound")}
                                   </TooltipTrigger>
                                   <TooltipContent>
-                                    Not ranking, or incomplete results
+                                    {t(
+                                      "rankTracking.trendModal.notFoundTooltip",
+                                    )}
                                   </TooltipContent>
                                 </Tooltip>
                               ) : (
@@ -349,93 +371,4 @@ export function KeywordTrendModal({
       </DialogContent>
     </Dialog>
   );
-}
-
-// ---------------------------------------------------------------------------
-// Data shaping
-// ---------------------------------------------------------------------------
-
-function deriveDevices(
-  points: RankKeywordHistoryPoint[],
-): Array<"desktop" | "mobile"> {
-  const present = new Set(points.map((p) => p.device));
-  return (["desktop", "mobile"] as const).filter((d) => present.has(d));
-}
-
-interface ChartRow extends Record<string, unknown> {
-  checkedAt: number;
-  desktop?: number;
-  mobile?: number;
-}
-
-/**
- * Pivot flat rows into chart rows keyed by checkedAt (ms). A null position is
- * plotted at `serpDepth` so it renders inside the muted bottom band and the
- * line connects down to it (a drop), rather than leaving a silent gap.
- */
-function buildChartData(
-  points: RankKeywordHistoryPoint[],
-  serpDepth: number,
-): ChartRow[] {
-  const byTime = new Map<number, ChartRow>();
-  for (const p of points) {
-    const ts = parseDbTimestamp(p.checkedAt).getTime();
-    const row = byTime.get(ts) ?? { checkedAt: ts };
-    row[p.device] = p.position === null ? serpDepth : p.position;
-    byTime.set(ts, row);
-  }
-  return sortBy([...byTime.values()], (row) => row.checkedAt);
-}
-
-interface HistoryRow {
-  device: "desktop" | "mobile";
-  checkedAt: string;
-  position: number | null;
-  previousPosition: number | null;
-}
-
-/**
- * One row per snapshot (newest first) with the previous-check position for the
- * same device, so the Δ column can reuse DeviceRankCell's 4-case logic.
- */
-function buildHistoryRows(points: RankKeywordHistoryPoint[]): HistoryRow[] {
-  const prevByDevice = new Map<"desktop" | "mobile", number | null>();
-  const rows: HistoryRow[] = [];
-  // points are oldest-first; walk forward to capture the prior position.
-  for (const p of points) {
-    const hadPrevious = prevByDevice.has(p.device);
-    rows.push({
-      device: p.device,
-      checkedAt: p.checkedAt,
-      position: p.position,
-      previousPosition: hadPrevious
-        ? (prevByDevice.get(p.device) ?? null)
-        : null,
-    });
-    prevByDevice.set(p.device, p.position);
-  }
-  return reverse(rows);
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-const HISTORY_HEADERS = [
-  "Date (UTC)",
-  "Device",
-  "Position",
-  "Change vs previous",
-];
-
-function historyExportRow(row: HistoryRow): CsvValue[] {
-  return [
-    formatExportTimestamp(row.checkedAt),
-    DEVICE_STYLE[row.device].label,
-    row.position ?? "",
-    csvChange(row.position, row.previousPosition),
-  ];
 }

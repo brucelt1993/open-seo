@@ -1,3 +1,4 @@
+import { tSync } from "@/client/i18n";
 import { formatExportTimestamp } from "@/client/lib/db-timestamp";
 import { exportRows } from "@/client/lib/exportRows";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -8,9 +9,12 @@ import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 export function csvChange(
   current: number | null,
   previous: number | null,
+  t: typeof tSync = tSync,
 ): number | string {
-  if (previous === null) return current !== null ? "new" : "";
-  if (current === null) return "lost";
+  if (previous === null) {
+    return current !== null ? t("rankTracking.export.changeNew") : "";
+  }
+  if (current === null) return t("rankTracking.export.changeLost");
   return previous - current;
 }
 
@@ -19,31 +23,34 @@ function buildRankTrackingExport(
   showDesktop: boolean,
   showMobile: boolean,
   locationName?: string | null,
+  t: typeof tSync = tSync,
 ): { headers: string[]; rows: (string | number)[][] } {
   const headers = [
-    "Keyword",
+    t("rankTracking.export.keyword"),
     // Exports lack the table's tooltip, so name the city inline.
     locationName
-      ? `Local volume (${formatLocationLabel(locationName, 2)})`
-      : "Volume",
-    "KD",
-    "CPC",
+      ? t("rankTracking.export.localVolume", {
+          location: formatLocationLabel(locationName, 2),
+        })
+      : t("rankTracking.export.volume"),
+    t("rankTracking.export.kd"),
+    t("rankTracking.export.cpc"),
     ...(showDesktop
       ? [
-          "Desktop Position",
-          "Desktop Change",
-          "Desktop URL",
-          "Desktop SERP Features",
-          "Desktop Checked At (UTC)",
+          t("rankTracking.export.desktopPosition"),
+          t("rankTracking.export.desktopChange"),
+          t("rankTracking.export.desktopUrl"),
+          t("rankTracking.export.desktopSerpFeatures"),
+          t("rankTracking.export.desktopCheckedAt"),
         ]
       : []),
     ...(showMobile
       ? [
-          "Mobile Position",
-          "Mobile Change",
-          "Mobile URL",
-          "Mobile SERP Features",
-          "Mobile Checked At (UTC)",
+          t("rankTracking.export.mobilePosition"),
+          t("rankTracking.export.mobileChange"),
+          t("rankTracking.export.mobileUrl"),
+          t("rankTracking.export.mobileSerpFeatures"),
+          t("rankTracking.export.mobileCheckedAt"),
         ]
       : []),
   ];
@@ -57,7 +64,7 @@ function buildRankTrackingExport(
     ...(showDesktop
       ? [
           row.desktop.position ?? "",
-          csvChange(row.desktop.position, row.desktop.previousPosition),
+          csvChange(row.desktop.position, row.desktop.previousPosition, t),
           row.desktop.rankingUrl ?? "",
           row.desktop.serpFeatures.join(", "),
           row.desktop.checkedAt
@@ -68,7 +75,7 @@ function buildRankTrackingExport(
     ...(showMobile
       ? [
           row.mobile.position ?? "",
-          csvChange(row.mobile.position, row.mobile.previousPosition),
+          csvChange(row.mobile.position, row.mobile.previousPosition, t),
           row.mobile.rankingUrl ?? "",
           row.mobile.serpFeatures.join(", "),
           row.mobile.checkedAt
@@ -88,13 +95,15 @@ export function exportRankTracking(args: {
   domain: string;
   locationName?: string | null;
   scope?: "selection";
+  t?: typeof tSync;
 }) {
-  const { format, scope } = args;
+  const { format, scope, t = tSync } = args;
   const { headers, rows } = buildRankTrackingExport(
     args.rows,
     args.showDesktop,
     args.showMobile,
     args.locationName,
+    t,
   );
   // CSV file download keeps cents-formatted CPC for human readability;
   // clipboard/Sheets export uses raw numbers (see buildRankTrackingExport).

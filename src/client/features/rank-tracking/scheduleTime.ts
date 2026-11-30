@@ -1,18 +1,34 @@
+import {
+  formatDateTime,
+  getLocale,
+  tSync,
+  type AppLocale,
+} from "@/client/i18n";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import type {
   RankCheckScheduleTime,
   RankTrackingConfig,
 } from "@/types/schemas/rank-tracking";
 
-export const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+export const WEEKDAY_KEYS = [
+  "rankTracking.schedule.weekdays.sunday",
+  "rankTracking.schedule.weekdays.monday",
+  "rankTracking.schedule.weekdays.tuesday",
+  "rankTracking.schedule.weekdays.wednesday",
+  "rankTracking.schedule.weekdays.thursday",
+  "rankTracking.schedule.weekdays.friday",
+  "rankTracking.schedule.weekdays.saturday",
+] as const;
+
+const WEEKDAY_SHORT_KEYS = [
+  "rankTracking.schedule.weekdaysShort.sunday",
+  "rankTracking.schedule.weekdaysShort.monday",
+  "rankTracking.schedule.weekdaysShort.tuesday",
+  "rankTracking.schedule.weekdaysShort.wednesday",
+  "rankTracking.schedule.weekdaysShort.thursday",
+  "rankTracking.schedule.weekdaysShort.friday",
+  "rankTracking.schedule.weekdaysShort.saturday",
+] as const;
 
 /** A weekday and time as the user picks it, in the browser's timezone. */
 export type LocalScheduleTime = {
@@ -72,12 +88,18 @@ export function browserTimeZoneLabel(): string {
 export function describeSchedule(
   interval: Exclude<RankTrackingConfig["scheduleInterval"], "manual">,
   time: LocalScheduleTime,
+  t: typeof tSync = tSync,
+  locale: AppLocale = getLocale(),
 ): string {
   const date = nextLocalOccurrence(time);
-  const localTime = date.toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const localTime = formatDateTime(
+    date,
+    {
+      hour: "numeric",
+      minute: "2-digit",
+    },
+    locale,
+  );
   const utcTime = date.toLocaleTimeString("en-GB", {
     timeZone: "UTC",
     hour: "2-digit",
@@ -85,23 +107,35 @@ export function describeSchedule(
   });
   const utcWeekday =
     interval === "weekly" && date.getUTCDay() !== date.getDay()
-      ? `${WEEKDAYS[date.getUTCDay()].slice(0, 3)} `
+      ? `${t(WEEKDAY_SHORT_KEYS[date.getUTCDay()])} `
       : "";
-  const when =
-    interval === "daily"
-      ? "daily"
-      : interval === "weekly"
-        ? `weekly on ${WEEKDAYS[time.weekday]}s`
-        : "on the last day of each month";
-  return `Runs ${when} at ${localTime} (${utcWeekday}${utcTime} UTC)`;
+  if (interval === "daily") {
+    return t("rankTracking.schedule.describeDaily", { localTime, utcTime });
+  }
+  if (interval === "weekly") {
+    return t("rankTracking.schedule.describeWeekly", {
+      weekday: t(WEEKDAY_KEYS[time.weekday]),
+      localTime,
+      utcWeekday,
+      utcTime,
+    });
+  }
+  return t("rankTracking.schedule.describeMonthly", { localTime, utcTime });
 }
 
-export function formatNextCheck(nextCheckAt: string): string {
-  return parseDbTimestamp(nextCheckAt).toLocaleString([], {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+export function formatNextCheck(
+  nextCheckAt: string,
+  locale: AppLocale = getLocale(),
+): string {
+  return formatDateTime(
+    parseDbTimestamp(nextCheckAt),
+    {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    },
+    locale,
+  );
 }

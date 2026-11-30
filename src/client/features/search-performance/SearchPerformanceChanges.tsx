@@ -35,6 +35,7 @@ import {
   type DetailSelection,
   type FilterInput,
 } from "@/client/features/search-performance/searchPerformanceQueries";
+import { useI18n } from "@/client/i18n";
 import type { getSearchPerformanceChanges } from "@/serverFunctions/searchPerformance";
 import type { SearchPerformanceTableDimension } from "@/types/schemas/search-performance";
 
@@ -65,6 +66,7 @@ function ChangeTable({
   showPosition: boolean;
   onSelect: (key: string) => void;
 }) {
+  const { t, locale } = useI18n();
   return (
     <div>
       <h3 className="mb-1 flex items-center gap-1.5 text-sm font-medium">
@@ -80,11 +82,15 @@ function ChangeTable({
               <TableHead>{keyLabel}</TableHead>
               {showPosition ? (
                 <TableHead className="hidden text-right sm:table-cell">
-                  Position
+                  {t("searchPerformance.table.columns.position")}
                 </TableHead>
               ) : null}
-              <TableHead className="text-right">Clicks</TableHead>
-              <TableHead className="text-right">Change</TableHead>
+              <TableHead className="text-right">
+                {t("searchPerformance.table.columns.clicks")}
+              </TableHead>
+              <TableHead className="text-right">
+                {t("searchPerformance.table.columns.change")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -106,20 +112,22 @@ function ChangeTable({
                     <TableCell className="hidden text-right whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
                       {row.prevPosition === null
                         ? "—"
-                        : formatPosition(row.prevPosition)}
+                        : formatPosition(row.prevPosition, locale)}
                       <span aria-hidden className="px-1">
                         →
                       </span>
-                      <span className="sr-only">to</span>
+                      <span className="sr-only">
+                        {t("searchPerformance.changes.positionTo")}
+                      </span>
                       <span className="text-foreground">
                         {row.position === null
                           ? "—"
-                          : formatPosition(row.position)}
+                          : formatPosition(row.position, locale)}
                       </span>
                     </TableCell>
                   ) : null}
                   <TableCell className="text-right tabular-nums">
-                    {formatCount(row.clicks)}
+                    {formatCount(row.clicks, locale)}
                   </TableCell>
                   <TableCell
                     className={cn(
@@ -127,7 +135,7 @@ function ChangeTable({
                       changeClass(change > 0),
                     )}
                   >
-                    {formatClickChange(change)}
+                    {formatClickChange(change, locale)}
                   </TableCell>
                 </TableRow>
               );
@@ -158,22 +166,26 @@ export function BiggestChangesCard({
   comparedWith: string;
   onSelect: (selection: DetailSelection) => void;
 }) {
+  const { t } = useI18n();
   const [picked, setPicked] =
     useState<SearchPerformanceTableDimension>("query");
   const dimension = isWeb ? picked : "page";
   const changesQuery = useQuery(
     changesQueryOptions(projectId, dimension, filterInput),
   );
-  const noun = dimension === "query" ? "queries" : "pages";
-  const keyLabel = dimension === "query" ? "Query" : "Page";
+  const keyLabel = t(
+    dimension === "query"
+      ? "searchPerformance.table.columns.query"
+      : "searchPerformance.table.columns.page",
+  );
 
   return (
     <CardShell
-      title="Biggest changes"
+      title={t("searchPerformance.changes.title")}
       icon={<TrendingUpDown className="size-5" />}
       titleInfo={
         <span className={cardMetaClass} title={comparedWith}>
-          vs previous period
+          {t("searchPerformance.changes.vsPrevious")}
         </span>
       }
       action={
@@ -185,12 +197,12 @@ export function BiggestChangesCard({
             items={[
               {
                 value: "query",
-                label: "Queries",
+                label: t("searchPerformance.tabs.queries"),
                 icon: <Search className="size-3.5" />,
               },
               {
                 value: "page",
-                label: "Pages",
+                label: t("searchPerformance.tabs.pages"),
                 icon: <FileText className="size-3.5" />,
               },
             ]}
@@ -200,7 +212,7 @@ export function BiggestChangesCard({
     >
       <QueryState
         query={changesQuery}
-        errorFallback="Failed to load changes"
+        errorFallback={t("searchPerformance.changes.loadError")}
         loading={
           <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
             <SkeletonTableRows rows={5} columns={3} />
@@ -213,24 +225,32 @@ export function BiggestChangesCard({
           !changes.connected ? null : (
             <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
               <ChangeTable
-                title="Gained clicks"
+                title={t("searchPerformance.changes.gainedClicks")}
                 icon={
                   <TrendingUp className="size-4 text-green-700 dark:text-success" />
                 }
                 rows={changes.gained}
                 keyLabel={keyLabel}
-                emptyText={`No ${noun} gained clicks.`}
+                emptyText={t(
+                  dimension === "query"
+                    ? "searchPerformance.changes.emptyGainedQueries"
+                    : "searchPerformance.changes.emptyGainedPages",
+                )}
                 showPosition={isWeb}
                 onSelect={(key) => onSelect({ dimension, key })}
               />
               <ChangeTable
-                title="Lost clicks"
+                title={t("searchPerformance.changes.lostClicks")}
                 icon={
                   <TrendingDown className="size-4 text-red-700 dark:text-destructive" />
                 }
                 rows={changes.lost}
                 keyLabel={keyLabel}
-                emptyText={`No ${noun} lost clicks.`}
+                emptyText={t(
+                  dimension === "query"
+                    ? "searchPerformance.changes.emptyLostQueries"
+                    : "searchPerformance.changes.emptyLostPages",
+                )}
                 showPosition={isWeb}
                 onSelect={(key) => onSelect({ dimension, key })}
               />

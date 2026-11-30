@@ -2,6 +2,7 @@ import { createColumnHelper, type ColumnDef } from "@tanstack/react-table";
 import type { MutableRefObject } from "react";
 import { makeSelectionColumn } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
+import { formatNumber, getLocale, tSync, type AppLocale } from "@/client/i18n";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
 import type {
@@ -20,18 +21,33 @@ export type SearchPerformanceTableRow = Extract<
 type DimensionRow = SearchPerformanceTableRow;
 type StrikingRow = Report["strikingDistance"][number];
 
-const numberFormat = new Intl.NumberFormat("en-US");
-
-export function formatCount(value: number): string {
-  return numberFormat.format(Math.round(value));
+export function formatCount(
+  value: number,
+  locale: AppLocale = getLocale(),
+): string {
+  return formatNumber(Math.round(value), undefined, locale);
 }
 
-export function formatCtr(value: number): string {
-  return `${(value * 100).toFixed(1)}%`;
+export function formatCtr(
+  value: number,
+  locale: AppLocale = getLocale(),
+): string {
+  return `${formatNumber(
+    value * 100,
+    { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+    locale,
+  )}%`;
 }
 
-export function formatPosition(value: number): string {
-  return value.toFixed(1);
+export function formatPosition(
+  value: number,
+  locale: AppLocale = getLocale(),
+): string {
+  return formatNumber(
+    value,
+    { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+    locale,
+  );
 }
 
 // The --success and --destructive tokens are too light for small text on a
@@ -43,8 +59,11 @@ export function changeClass(improved: boolean): string {
 }
 
 /** A change in clicks with its sign, for example +137 or −21. */
-export function formatClickChange(change: number): string {
-  return `${change >= 0 ? "+" : "−"}${formatCount(Math.abs(change))}`;
+export function formatClickChange(
+  change: number,
+  locale: AppLocale = getLocale(),
+): string {
+  return `${change >= 0 ? "+" : "−"}${formatCount(Math.abs(change), locale)}`;
 }
 
 const rightAligned = {
@@ -57,6 +76,8 @@ const dimensionHelper = createColumnHelper<DimensionRow>();
 export function buildDimensionColumns(
   keyLabel: string,
   showPosition: boolean,
+  t: typeof tSync = tSync,
+  locale: AppLocale = getLocale(),
 ): ColumnDef<DimensionRow>[] {
   const columns: ColumnDef<DimensionRow>[] = [
     dimensionHelper.accessor("key", {
@@ -76,9 +97,13 @@ export function buildDimensionColumns(
     }),
     dimensionHelper.accessor("clicks", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Clicks" align="right" />
+        <SortableHeader
+          column={column}
+          label={t("searchPerformance.table.columns.clicks")}
+          align="right"
+        />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ getValue }) => formatCount(getValue(), locale),
       meta: rightAligned,
     }),
     // Against the previous period. Unknown when the row was outside that
@@ -90,7 +115,11 @@ export function buildDimensionColumns(
         id: "change",
         sortUndefined: "last",
         header: ({ column }) => (
-          <SortableHeader column={column} label="Change" align="right" />
+          <SortableHeader
+            column={column}
+            label={t("searchPerformance.table.columns.change")}
+            align="right"
+          />
         ),
         cell: ({ getValue }) => {
           const change = getValue();
@@ -100,7 +129,7 @@ export function buildDimensionColumns(
             <span
               className={change === 0 ? undefined : changeClass(change > 0)}
             >
-              {formatClickChange(change)}
+              {formatClickChange(change, locale)}
             </span>
           );
         },
@@ -109,16 +138,24 @@ export function buildDimensionColumns(
     ),
     dimensionHelper.accessor("impressions", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Impressions" align="right" />
+        <SortableHeader
+          column={column}
+          label={t("searchPerformance.table.columns.impressions")}
+          align="right"
+        />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ getValue }) => formatCount(getValue(), locale),
       meta: rightAligned,
     }),
     dimensionHelper.accessor("ctr", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="CTR" align="right" />
+        <SortableHeader
+          column={column}
+          label={t("searchPerformance.table.columns.ctr")}
+          align="right"
+        />
       ),
-      cell: ({ getValue }) => formatCtr(getValue()),
+      cell: ({ getValue }) => formatCtr(getValue(), locale),
       meta: rightAligned,
     }),
   ];
@@ -127,9 +164,13 @@ export function buildDimensionColumns(
     ...columns,
     dimensionHelper.accessor("position", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Position" align="right" />
+        <SortableHeader
+          column={column}
+          label={t("searchPerformance.table.columns.position")}
+          align="right"
+        />
       ),
-      cell: ({ getValue }) => formatPosition(getValue()),
+      cell: ({ getValue }) => formatPosition(getValue(), locale),
       meta: rightAligned,
     }),
   ];
@@ -139,12 +180,14 @@ const strikingHelper = createColumnHelper<StrikingRow>();
 
 export function buildStrikingColumns(
   anchorRef: MutableRefObject<SelectionAnchor | null>,
+  t: typeof tSync = tSync,
+  locale: AppLocale = getLocale(),
 ): ColumnDef<StrikingRow>[] {
   return [
     makeSelectionColumn<StrikingRow>(anchorRef),
     strikingHelper.accessor("query", {
       enableSorting: false,
-      header: () => "Query",
+      header: () => t("searchPerformance.table.columns.query"),
       cell: ({ getValue }) => (
         <span className="block max-w-xs truncate" title={getValue()}>
           {getValue()}
@@ -153,7 +196,7 @@ export function buildStrikingColumns(
     }),
     strikingHelper.accessor("page", {
       enableSorting: false,
-      header: () => "Page",
+      header: () => t("searchPerformance.table.columns.page"),
       // GSC page keys are canonical http(s) URLs of the verified property;
       // the scheme check is defense-in-depth before rendering an href.
       cell: ({ getValue }) => (
@@ -170,23 +213,35 @@ export function buildStrikingColumns(
     }),
     strikingHelper.accessor("impressions", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Impressions" align="right" />
+        <SortableHeader
+          column={column}
+          label={t("searchPerformance.table.columns.impressions")}
+          align="right"
+        />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ getValue }) => formatCount(getValue(), locale),
       meta: rightAligned,
     }),
     strikingHelper.accessor("clicks", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Clicks" align="right" />
+        <SortableHeader
+          column={column}
+          label={t("searchPerformance.table.columns.clicks")}
+          align="right"
+        />
       ),
-      cell: ({ getValue }) => formatCount(getValue()),
+      cell: ({ getValue }) => formatCount(getValue(), locale),
       meta: rightAligned,
     }),
     strikingHelper.accessor("position", {
       header: ({ column }) => (
-        <SortableHeader column={column} label="Position" align="right" />
+        <SortableHeader
+          column={column}
+          label={t("searchPerformance.table.columns.position")}
+          align="right"
+        />
       ),
-      cell: ({ getValue }) => formatPosition(getValue()),
+      cell: ({ getValue }) => formatPosition(getValue(), locale),
       meta: rightAligned,
     }),
   ];

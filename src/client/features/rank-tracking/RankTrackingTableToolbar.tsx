@@ -7,6 +7,7 @@ import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Progress } from "@/client/components/ui/progress";
 import { Spinner } from "@/client/components/ui/spinner";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { MoreMenu } from "./ToolbarMenus";
 
@@ -17,6 +18,7 @@ const USUAL_CHECK_MS = 60 * 60_000;
  * against how long one usually takes, and stops short of full for slower ones.
  */
 function RankCheckProgress({ startedAt }: { startedAt: string }) {
+  const { t } = useI18n();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000);
@@ -26,7 +28,7 @@ function RankCheckProgress({ startedAt }: { startedAt: string }) {
   return (
     <Progress
       className="ml-1 w-36"
-      aria-label="Rank check progress"
+      aria-label={t("rankTracking.toolbar.progressAriaLabel")}
       value={clamp(elapsedMs / USUAL_CHECK_MS, { min: 0.03, max: 0.95 })}
       max={1}
     />
@@ -73,6 +75,7 @@ export function RankTrackingTableToolbar({
   checkDisabled: boolean;
   hasData: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <div className="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2 border-y border-border">
       {/* History needs at least two checks to compare; until then the toggle
@@ -84,12 +87,12 @@ export function RankTrackingTableToolbar({
             {
               value: "table" as const,
               icon: <Table className="size-3.5" />,
-              label: "Latest",
+              label: t("rankTracking.toolbar.latest"),
             },
             {
               value: "history" as const,
               icon: <CalendarDays className="size-3.5" />,
-              label: "History",
+              label: t("rankTracking.toolbar.history"),
             },
           ]}
           value={viewMode}
@@ -103,11 +106,13 @@ export function RankTrackingTableToolbar({
         aria-pressed={showFilters}
         className="aria-pressed:bg-muted aria-pressed:text-foreground"
         onClick={onToggleFilters}
-        title="Toggle table filters"
+        title={t("rankTracking.toolbar.toggleFiltersTitle")}
       >
         <SlidersHorizontal data-icon="inline-start" />
-        Filters
-        {activeFilterCount > 0 && <Badge size="sm">{activeFilterCount}</Badge>}
+        {t("common.table.filters")}
+        {activeFilterCount > 0 && (
+          <Badge size="sm">{formatNumber(activeFilterCount)}</Badge>
+        )}
       </Button>
 
       {isRunning && latestRun ? (
@@ -115,8 +120,17 @@ export function RankTrackingTableToolbar({
           <Spinner className="text-primary" />
           <span>
             {latestRun.status === "pending"
-              ? "Preparing..."
-              : `Getting rankings for ${latestRun.keywordsTotal || "?"} keyword${latestRun.keywordsTotal !== 1 ? "s" : ""}...`}
+              ? t("rankTracking.toolbar.preparing")
+              : latestRun.keywordsTotal > 0
+                ? t(
+                    pluralKey(
+                      latestRun.keywordsTotal,
+                      "rankTracking.toolbar.gettingRankingsOne",
+                      "rankTracking.toolbar.gettingRankingsOther",
+                    ),
+                    { count: formatNumber(latestRun.keywordsTotal) },
+                  )
+                : t("rankTracking.toolbar.gettingRankingsUnknown")}
           </span>
           {latestRun.status === "running" && (
             <RankCheckProgress startedAt={latestRun.startedAt} />
@@ -124,7 +138,14 @@ export function RankTrackingTableToolbar({
         </div>
       ) : (
         <span className="text-sm text-muted-foreground">
-          {keywordCount} keywords
+          {t(
+            pluralKey(
+              keywordCount,
+              "rankTracking.toolbar.keywordCountOne",
+              "rankTracking.toolbar.keywordCountOther",
+            ),
+            { count: formatNumber(keywordCount) },
+          )}
         </span>
       )}
 
@@ -132,7 +153,7 @@ export function RankTrackingTableToolbar({
 
       <ExportMenu
         actions={["sheets", "csv", "copy-list"]}
-        copyListLabel="Copy keywords"
+        copyListLabel={t("rankTracking.toolbar.copyKeywords")}
         onExport={onExport}
         disabled={!hasData}
       />

@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useMemo, type ComponentProps } from "react";
 import { Line, LineChart, ReferenceArea } from "recharts";
 import { TrendingUp } from "lucide-react";
 import { EmptyState } from "@/client/components/EmptyState";
@@ -14,6 +14,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/client/components/ui/chart";
+import { formatDate, getLocale, useI18n, type AppLocale } from "@/client/i18n";
 
 export interface TrendSeries {
   /** key into each data row holding the position value (1 = best, serpDepth = bottom band) */
@@ -46,6 +47,8 @@ export function RankTrendChart({
    * single keyword's position line, not for an averaged value. */
   showBottomBand?: boolean;
 }) {
+  const { t, locale } = useI18n();
+  const timeAxis = useMemo(() => createTimeAxis(locale), [locale]);
   const config: ChartConfig = Object.fromEntries(
     series.map((s) => [s.dataKey, { label: s.name, color: s.color }]),
   );
@@ -53,9 +56,9 @@ export function RankTrendChart({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>Google position (1 = best)</span>
+        <span>{t("rankTracking.chart.yAxisHint")}</span>
         <span className="inline-flex items-center gap-1">
-          Better <span aria-hidden>↑</span>
+          {t("rankTracking.chart.better")} <span aria-hidden>↑</span>
         </span>
       </div>
       <ChartContainer config={config} className="h-56">
@@ -74,7 +77,7 @@ export function RankTrendChart({
               ifOverflow="extendDomain"
             />
           )}
-          <ChartXAxis {...TIME_AXIS} />
+          <ChartXAxis {...timeAxis} />
           <ChartYAxis
             reversed
             domain={[1, serpDepth]}
@@ -84,7 +87,7 @@ export function RankTrendChart({
           <ChartTooltip
             content={
               <ChartTooltipContent
-                labelFormatter={formatDateLabel}
+                labelFormatter={(label) => formatDateLabel(label, locale)}
                 valueFormatter={valueFormatter}
               />
             }
@@ -110,38 +113,30 @@ export function RankTrendChart({
 }
 
 /** X axis for charts keyed by a `checkedAt` timestamp in ms. */
-export const TIME_AXIS = {
-  dataKey: "checkedAt",
-  type: "number",
-  scale: "time",
-  domain: ["dataMin", "dataMax"],
-  tickFormatter: formatDateTick,
-} as const;
-
-function formatDateTick(value: number): string {
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
+export function createTimeAxis(locale: AppLocale = getLocale()) {
+  return {
+    dataKey: "checkedAt",
+    type: "number",
+    scale: "time",
+    domain: ["dataMin", "dataMax"],
+    tickFormatter: (value: number) =>
+      formatDate(value, { month: "short", day: "numeric" }, locale),
+  } as const;
 }
 
 /** Tooltip label for a `checkedAt` timestamp: "Sep 28, 2026". */
-export function formatDateLabel(label: unknown): string {
+export function formatDateLabel(
+  label: unknown,
+  locale: AppLocale = getLocale(),
+): string {
   return typeof label === "number"
-    ? new Date(label).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
+    ? formatDate(
+        label,
+        { month: "short", day: "numeric", year: "numeric" },
+        locale,
+      )
     : "";
 }
-
-/** 30d / 90d / All range toggle shared by the modal and overview charts. */
-const TREND_RANGES = [
-  { value: "30", icon: null, label: "30d" },
-  { value: "90", icon: null, label: "90d" },
-  { value: "730", icon: null, label: "All" },
-];
 
 export function TrendRangeToggle({
   value,
@@ -150,10 +145,19 @@ export function TrendRangeToggle({
   value: number;
   onChange: (sinceDays: number) => void;
 }) {
+  const { t } = useI18n();
+  const items = useMemo(
+    () => [
+      { value: "30", icon: null, label: t("rankTracking.chart.ranges.30d") },
+      { value: "90", icon: null, label: t("rankTracking.chart.ranges.90d") },
+      { value: "730", icon: null, label: t("rankTracking.chart.ranges.all") },
+    ],
+    [t],
+  );
   return (
     <SegmentedToggle
       showLabels
-      items={TREND_RANGES}
+      items={items}
       value={String(value)}
       onChange={(next) => onChange(Number(next))}
     />
@@ -162,15 +166,20 @@ export function TrendRangeToggle({
 
 /** Shown instead of a trend chart until there are two checks to connect. */
 export function TrendEmptyState({ checks }: { checks: number }) {
+  const { t } = useI18n();
   return (
     <EmptyState
       icon={TrendingUp}
       size="sm"
-      title={checks === 0 ? "No history yet" : "Only 1 check so far"}
+      title={
+        checks === 0
+          ? t("rankTracking.chart.emptyNoHistoryTitle")
+          : t("rankTracking.chart.emptyOneCheckTitle")
+      }
       description={
         checks === 0
-          ? "Run a check to start tracking positions over time."
-          : "The trend fills in after the next check."
+          ? t("rankTracking.chart.emptyNoHistoryDescription")
+          : t("rankTracking.chart.emptyOneCheckDescription")
       }
     />
   );

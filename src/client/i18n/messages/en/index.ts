@@ -8,10 +8,13 @@ import { errorsEn } from "./errors";
 import { helpEn } from "./help";
 import { integrationsEn } from "./integrations";
 import { keywordsEn } from "./keywords";
+import { localSeoEn } from "./localSeo";
 import { navEn } from "./nav";
 import { onboardingEn } from "./onboarding";
 import { projectsEn } from "./projects";
+import { rankTrackingEn } from "./rankTracking";
 import { savedKeywordsEn } from "./savedKeywords";
+import { searchPerformanceEn } from "./searchPerformance";
 import { settingsEn } from "./settings";
 import { widgetsEn } from "./widgets";
 
@@ -32,6 +35,9 @@ export const enMessages = {
   ...savedKeywordsEn,
   ...domainEn,
   ...backlinksEn,
+  ...rankTrackingEn,
+  ...localSeoEn,
+  ...searchPerformanceEn,
 } as const;
 
 export type EnMessages = typeof enMessages;

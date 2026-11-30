@@ -1,13 +1,15 @@
 import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
 import { BackLink, PageHeader } from "@/client/components/PageHeader";
+import { useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/p/$projectId/rank-tracking")({
-  head: () => pageHead("Rank Tracking"),
+  head: () => pageHead("nav.rankTracking"),
   component: RankTrackingLayout,
 });
 
 function RankTrackingLayout() {
+  const { t } = useI18n();
   // Only the domain detail route has a config id, and only it links back.
   const { projectId, configId } = useParams({ strict: false });
 
@@ -15,12 +17,12 @@ function RankTrackingLayout() {
     <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
-          title="Rank Tracking"
-          description="Track keyword positions across domains"
+          title={t("nav.rankTracking")}
+          description={t("rankTracking.page.description")}
           backLink={
             projectId && configId ? (
               <BackLink to="/p/$projectId/rank-tracking" params={{ projectId }}>
-                Tracked domains
+                {t("rankTracking.page.backToDomains")}
               </BackLink>
             ) : undefined
           }

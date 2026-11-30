@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { tSync, useI18n } from "@/client/i18n";
 import {
   SEARCH_PERFORMANCE_RANGES,
   type SearchPerformanceDateRange,
@@ -10,15 +12,18 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 
-export const DATE_RANGE_LABELS: Record<SearchPerformanceDateRange, string> = {
-  last_7_days: "Last 7 days",
-  last_28_days: "Last 28 days",
-  last_3_months: "Last 3 months",
-};
-const RANGE_OPTIONS = SEARCH_PERFORMANCE_RANGES.map((value) => ({
-  value,
-  label: DATE_RANGE_LABELS[value],
-}));
+const DATE_RANGE_KEYS = {
+  last_7_days: "searchPerformance.dateRange.last7Days",
+  last_28_days: "searchPerformance.dateRange.last28Days",
+  last_3_months: "searchPerformance.dateRange.last3Months",
+} as const satisfies Record<SearchPerformanceDateRange, string>;
+
+export function getDateRangeLabel(
+  range: SearchPerformanceDateRange,
+  t: typeof tSync = tSync,
+): string {
+  return t(DATE_RANGE_KEYS[range]);
+}
 
 function isDateRange(value: string): value is SearchPerformanceDateRange {
   return SEARCH_PERFORMANCE_RANGES.some((option) => option === value);
@@ -33,9 +38,18 @@ export function DateRangeSelect({
   onChange: (value: SearchPerformanceDateRange) => void;
   triggerClassName?: string;
 }) {
+  const { t } = useI18n();
+  const rangeOptions = useMemo(
+    () =>
+      SEARCH_PERFORMANCE_RANGES.map((range) => ({
+        value: range,
+        label: getDateRangeLabel(range, t),
+      })),
+    [t],
+  );
   return (
     <Select
-      items={RANGE_OPTIONS}
+      items={rangeOptions}
       value={value}
       onValueChange={(next) => {
         if (next != null && isDateRange(next)) onChange(next);
@@ -44,12 +58,12 @@ export function DateRangeSelect({
       <SelectTrigger
         size="sm"
         className={triggerClassName}
-        aria-label="Date range"
+        aria-label={t("searchPerformance.dateRange.ariaLabel")}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {RANGE_OPTIONS.map((option) => (
+        {rangeOptions.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
           </SelectItem>

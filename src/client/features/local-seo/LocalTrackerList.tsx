@@ -8,7 +8,8 @@ import {
   deleteLocalTracker,
   listLocalTrackers,
 } from "@/serverFunctions/local-seo";
-import { localAreaLabel } from "@/shared/local-seo";
+import { useI18n } from "@/client/i18n";
+import { formatLocalAreaLabel } from "./localAreas";
 import { useDistanceUnit } from "./useDistanceUnit";
 import {
   Card,
@@ -31,6 +32,7 @@ export function LocalTrackerList({
   projectId: string;
   onAdd: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   const unit = useDistanceUnit();
   const [deleteTarget, setDeleteTarget] = useState<Tracker | null>(null);
@@ -43,9 +45,7 @@ export function LocalTrackerList({
       deleteLocalTracker({ data: { projectId, trackerId } }),
     onSuccess: async ({ deleted }, trackerId) => {
       if (!deleted) {
-        toast.error(
-          "Wait for the current check to finish, then delete this business.",
-        );
+        toast.error(t("localSeo.list.deleteBusyToast"));
         return;
       }
       // Drop the detail entry too, or a later visit to that URL renders the
@@ -57,26 +57,26 @@ export function LocalTrackerList({
         queryKey: ["localSeo", projectId, "trackers"],
       });
       setDeleteTarget(null);
-      toast.success("Business deleted");
+      toast.success(t("localSeo.list.deletedToast"));
     },
   });
   return (
     <Card className="gap-0 py-0">
       <CardHeader className="px-5 pt-4 pb-3">
         <CardTitle>
-          <h2 className="text-sm font-semibold">Tracked Businesses</h2>
+          <h2 className="text-sm font-semibold">{t("localSeo.list.title")}</h2>
         </CardTitle>
         <CardAction className="self-center">
           <Button size="sm" onClick={onAdd}>
             <Plus data-icon="inline-start" />
-            Add Business
+            {t("localSeo.list.addBusiness")}
           </Button>
         </CardAction>
       </CardHeader>
       <div className="divide-y divide-border border-t border-border">
         <QueryState
           query={query}
-          errorFallback="Failed to load tracked businesses"
+          errorFallback={t("localSeo.list.loadError")}
           loading={
             <div className="space-y-3 p-5">
               <Skeleton className="h-4 w-48" />
@@ -89,8 +89,8 @@ export function LocalTrackerList({
               <EmptyState
                 variant="plain"
                 illustration={<LocalGridIllustration />}
-                title="See where you rank on Google Maps"
-                description="Rankings change from block to block. Add your business to check a keyword across the surrounding area."
+                title={t("localSeo.list.emptyTitle")}
+                description={t("localSeo.list.emptyDescription")}
               />
             ) : (
               trackers.map((tracker) => (
@@ -103,7 +103,9 @@ export function LocalTrackerList({
                     params={{ projectId, trackerId: tracker.id }}
                     search={{}}
                     className="absolute inset-0 z-0"
-                    aria-label={`Open ${tracker.title}`}
+                    aria-label={t("localSeo.list.openAriaLabel", {
+                      title: tracker.title,
+                    })}
                   />
                   <div className="pointer-events-none min-w-0 flex-1">
                     <p className="truncate font-medium">{tracker.title}</p>
@@ -111,15 +113,18 @@ export function LocalTrackerList({
                       {tracker.address}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {localAreaLabel(tracker, unit)} · Mobile
+                      {formatLocalAreaLabel(tracker, unit, t, formatNumber)} ·{" "}
+                      {t("localSeo.device.mobile")}
                     </p>
                   </div>
                   <Button
                     variant="ghost"
                     size="icon-xs"
                     className="relative z-10 text-muted-foreground hover:text-destructive"
-                    title="Delete business"
-                    aria-label={`Delete ${tracker.title}`}
+                    title={t("localSeo.list.deleteTitleAttr")}
+                    aria-label={t("localSeo.list.deleteAriaLabel", {
+                      title: tracker.title,
+                    })}
                     onClick={() => setDeleteTarget(tracker)}
                   >
                     <Trash2 className="size-4" />
@@ -133,15 +138,16 @@ export function LocalTrackerList({
       </div>
       {deleteTarget && (
         <ConfirmDialog
-          title={`Delete ${deleteTarget.title}?`}
-          confirmLabel="Delete"
+          title={t("localSeo.list.deleteConfirmTitle", {
+            title: deleteTarget.title,
+          })}
+          confirmLabel={t("common.actions.delete")}
           destructive
           pending={remove.isPending}
           onConfirm={() => remove.mutate(deleteTarget.id)}
           onClose={() => setDeleteTarget(null)}
         >
-          Its keywords and ranking history are deleted too. This cannot be
-          undone.
+          {t("localSeo.list.deleteConfirmBody")}
         </ConfirmDialog>
       )}
     </Card>

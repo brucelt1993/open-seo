@@ -5,6 +5,7 @@ import {
   FieldDescription,
   FieldLabel,
 } from "@/client/components/ui/field";
+import { useI18n } from "@/client/i18n";
 import type { LocalCenter } from "./LocalCenterMap";
 
 const CenterMap = lazy(() => import("./LocalCenterMap"));
@@ -24,9 +25,10 @@ export function LocalCenterField({
   /** A second line under the instructions. */
   note?: string;
 }) {
+  const { t } = useI18n();
   return (
     <Field>
-      <FieldLabel>Grid center</FieldLabel>
+      <FieldLabel>{t("localSeo.centerField.label")}</FieldLabel>
       <div className="h-64 overflow-hidden rounded-lg border border-border">
         <Suspense fallback={<Skeleton className="h-full rounded-none" />}>
           <CenterMap
@@ -41,7 +43,7 @@ export function LocalCenterField({
         </Suspense>
       </div>
       <FieldDescription>
-        Drag the pin or click the map to move the grid.
+        {t("localSeo.centerField.description")}
       </FieldDescription>
       {note && <FieldDescription>{note}</FieldDescription>}
     </Field>

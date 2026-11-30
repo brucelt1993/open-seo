@@ -19,6 +19,7 @@ import {
   type Report,
   type SearchPerformanceTableRow,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { pluralKey, tSync, useI18n } from "@/client/i18n";
 import { normalizeExportValue, type CsvValue } from "@/client/lib/csv";
 import { exportRows } from "@/client/lib/exportRows";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -33,11 +34,17 @@ export type ExportTarget = "csv" | "sheets";
 
 type ExportTable = { filename: string; headers: string[]; rows: CsvValue[][] };
 
-function strikingExportTable(report: Report): ExportTable {
+function strikingExportTable(report: Report, t: typeof tSync): ExportTable {
   const stamp = `${report.range.startDate}-to-${report.range.endDate}`;
   return {
     filename: `search-performance-striking-distance-${stamp}`,
-    headers: ["Query", "Page", "Impressions", "Clicks", "Position"],
+    headers: [
+      t("searchPerformance.export.query"),
+      t("searchPerformance.export.page"),
+      t("searchPerformance.export.impressions"),
+      t("searchPerformance.export.clicks"),
+      t("searchPerformance.export.position"),
+    ],
     rows: report.strikingDistance.map((row) => [
       row.query,
       row.page,
@@ -55,16 +62,21 @@ function dimensionExportTable(
   rows: ExportRow[],
   stamp: string,
   showPosition: boolean,
+  t: typeof tSync,
 ): ExportTable {
   const isPage = dimension === "page";
   return {
     filename: `search-performance-${isPage ? "pages" : "queries"}-${stamp}`,
     headers: [
-      isPage ? "Page" : "Query",
-      "Clicks",
-      "Impressions",
-      "CTR (%)",
-      ...(showPosition ? ["Position"] : []),
+      t(
+        isPage
+          ? "searchPerformance.export.page"
+          : "searchPerformance.export.query",
+      ),
+      t("searchPerformance.export.clicks"),
+      t("searchPerformance.export.impressions"),
+      t("searchPerformance.export.ctrPercent"),
+      ...(showPosition ? [t("searchPerformance.export.position")] : []),
     ],
     rows: rows.map((row) => [
       row.key,
@@ -89,22 +101,31 @@ function runExport(table: ExportTable, target: ExportTarget): Promise<void> {
 export function exportStriking(
   report: Report,
   target: ExportTarget,
+  t: typeof tSync = tSync,
 ): Promise<void> {
-  return runExport(strikingExportTable(report), target);
+  return runExport(strikingExportTable(report, t), target);
 }
 
 /** Export the full queries/pages dataset (fetched separately, not the visible
  *  page) so pagination never truncates a download. */
-export function exportDimensionRows(
-  dimension: SearchPerformanceTableDimension,
-  rows: ExportRow[],
-  range: Report["range"],
-  target: ExportTarget,
-  showPosition: boolean,
-): Promise<void> {
+export function exportDimensionRows({
+  dimension,
+  rows,
+  range,
+  target,
+  showPosition,
+  t = tSync,
+}: {
+  dimension: SearchPerformanceTableDimension;
+  rows: ExportRow[];
+  range: Report["range"];
+  target: ExportTarget;
+  showPosition: boolean;
+  t?: typeof tSync;
+}): Promise<void> {
   const stamp = `${range.startDate}-to-${range.endDate}`;
   return runExport(
-    dimensionExportTable(dimension, rows, stamp, showPosition),
+    dimensionExportTable(dimension, rows, stamp, showPosition, t),
     target,
   );
 }
@@ -131,9 +152,10 @@ export function DimensionTable({
   selectedKey: string | null;
   onSelect: (key: string) => void;
 }) {
+  const { t, locale } = useI18n();
   const columns = useMemo(
-    () => buildDimensionColumns(keyLabel, showPosition),
-    [keyLabel, showPosition],
+    () => buildDimensionColumns(keyLabel, showPosition, t, locale),
+    [keyLabel, showPosition, t, locale],
   );
   const table = useDataTable({
     data: rows,
@@ -152,17 +174,17 @@ export function DimensionTable({
       empty={
         isPastEnd
           ? {
-              title: "No rows on this page",
-              description: "This page is past the end of the results.",
+              title: t("searchPerformance.table.pastEndTitle"),
+              description: t("searchPerformance.table.pastEndDescription"),
               action: (
                 <Button variant="outline" size="sm" onClick={onFirstPage}>
-                  Go to first page
+                  {t("searchPerformance.table.goToFirstPage")}
                 </Button>
               ),
             }
           : {
-              title: "No Search Console data yet",
-              description: "Search Console data can take a few days to appear.",
+              title: t("searchPerformance.table.emptyTitle"),
+              description: t("searchPerformance.table.emptyDescription"),
             }
       }
     />
@@ -174,6 +196,7 @@ export function useSaveQueriesAsKeywords(
   projectId: string,
   onSaved?: () => void,
 ) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (keywords: string[]) =>
@@ -187,7 +210,14 @@ export function useSaveQueriesAsKeywords(
         queryKey: ["savedKeywords", projectId],
       });
       toast.success(
-        `Saved ${keywords.length} ${keywords.length === 1 ? "keyword" : "keywords"}`,
+        t(
+          pluralKey(
+            keywords.length,
+            "searchPerformance.striking.savedOne",
+            "searchPerformance.striking.savedOther",
+          ),
+          { count: formatNumber(keywords.length) },
+        ),
       );
       onSaved?.();
     },
@@ -213,9 +243,13 @@ export function StrikingDistanceTable({
   isFiltered: boolean;
   onClearFilters: () => void;
 }) {
+  const { t, locale, formatNumber } = useI18n();
   const anchorRef = useSelectionAnchor();
   const [rowSelection, setRowSelection] = useState({});
-  const columns = useMemo(() => buildStrikingColumns(anchorRef), [anchorRef]);
+  const columns = useMemo(
+    () => buildStrikingColumns(anchorRef, t, locale),
+    [anchorRef, t, locale],
+  );
   const table = useDataTable({
     data: rows,
     columns,
@@ -245,10 +279,17 @@ export function StrikingDistanceTable({
         .join("\n");
       await navigator.clipboard.writeText(text);
       toast.success(
-        `Copied ${selectedQueries.length} ${selectedQueries.length === 1 ? "keyword" : "keywords"}`,
+        t(
+          pluralKey(
+            selectedQueries.length,
+            "searchPerformance.striking.copiedOne",
+            "searchPerformance.striking.copiedOther",
+          ),
+          { count: formatNumber(selectedQueries.length) },
+        ),
       );
     } catch {
-      toast.error("Couldn't copy to clipboard");
+      toast.error(t("common.errors.copyFailed"));
     }
   };
 
@@ -258,8 +299,7 @@ export function StrikingDistanceTable({
     <>
       <div className="p-4">
         <p className="mb-3 text-sm text-muted-foreground">
-          Queries ranking at positions 5 to 20, sorted by impressions. Improve
-          the listed page to move them into the top results.
+          {t("searchPerformance.striking.description")}
         </p>
         <DataTable
           table={table}
@@ -268,22 +308,21 @@ export function StrikingDistanceTable({
           empty={
             isPastEnd
               ? {
-                  title: "No rows on this page",
-                  description: "This page is past the end of the results.",
+                  title: t("searchPerformance.table.pastEndTitle"),
+                  description: t("searchPerformance.table.pastEndDescription"),
                   action: (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => onPageChange(1)}
                     >
-                      Go to first page
+                      {t("searchPerformance.table.goToFirstPage")}
                     </Button>
                   ),
                 }
               : {
-                  title: "No striking-distance queries",
-                  description:
-                    "Queries ranking at positions 5 to 20 will appear here.",
+                  title: t("searchPerformance.striking.emptyTitle"),
+                  description: t("searchPerformance.striking.emptyDescription"),
                 }
           }
         />
@@ -302,7 +341,13 @@ export function StrikingDistanceTable({
       )}
       <TableBulkActionBar
         selectedCount={selectedQueries.length}
-        selectedLabel={selectedQueries.length === 1 ? "query" : "queries"}
+        selectedLabel={t(
+          pluralKey(
+            selectedQueries.length,
+            "searchPerformance.striking.selectedQueryOne",
+            "searchPerformance.striking.selectedQueryOther",
+          ),
+        )}
         onClear={() => setRowSelection({})}
         actions={
           <div className="flex items-center gap-1 px-1.5">
@@ -310,7 +355,7 @@ export function StrikingDistanceTable({
               icon={<Copy className="size-3.5" />}
               onClick={() => void copyKeywords()}
             >
-              Copy keywords
+              {t("searchPerformance.striking.copyKeywords")}
             </TableBulkActionButton>
             <TableBulkActionButton
               icon={
@@ -323,7 +368,7 @@ export function StrikingDistanceTable({
               onClick={() => save.mutate(selectedQueries)}
               disabled={save.isPending}
             >
-              Save as keywords
+              {t("searchPerformance.striking.saveAsKeywords")}
             </TableBulkActionButton>
             <TrackRankingsMenu
               projectId={projectId}

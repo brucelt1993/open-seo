@@ -6,6 +6,8 @@ import { Badge } from "@/client/components/ui/badge";
 import { DataTable, useDataTable } from "@/client/components/table/DataTable";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { RANK_TRACKING_HEADER_CLASS } from "@/client/features/rank-tracking/RankTrackingColumns";
+import { useI18n } from "@/client/i18n";
+import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
 import type { getLocalTracker } from "@/serverFunctions/local-seo";
 
@@ -43,6 +45,7 @@ export function LocalKeywordsTable({
   onSelect: (keywordId: string, scanId?: string) => void;
   onManage: () => void;
 }) {
+  const { t, formatNumber, formatDateTime } = useI18n();
   const { keywords, scans, checks } = data;
   const [sorting, setSorting] = useState<SortingState>([
     { id: "keyword", desc: false },
@@ -56,16 +59,17 @@ export function LocalKeywordsTable({
     [keywords, scans],
   );
   const columns = useMemo<ColumnDef<KeywordRow>[]>(() => {
+    const keywordLabel = t("localSeo.table.columns.keyword");
     const keywordColumn: ColumnDef<KeywordRow> = {
       id: "keyword",
       accessorKey: "keyword",
       header: ({ column }) =>
         history ? (
-          "Keyword"
+          keywordLabel
         ) : (
           <SortableHeader
             column={column}
-            label="Keyword"
+            label={keywordLabel}
             className={RANK_TRACKING_HEADER_CLASS}
           />
         ),
@@ -75,7 +79,7 @@ export function LocalKeywordsTable({
           type="button"
           className="text-left font-medium decoration-dotted underline-offset-2 hover:underline"
           aria-pressed={row.id === selectedKeywordId}
-          title="View ranking map"
+          title={t("localSeo.table.viewMapTitle")}
           onClick={(event) => {
             event.stopPropagation();
             onSelect(row.id);
@@ -94,16 +98,19 @@ export function LocalKeywordsTable({
         ).map(
           (check): ColumnDef<KeywordRow> => ({
             id: check.id,
-            header: () => (
-              <span title={new Date(check.createdAt).toLocaleString()}>
-                {new Date(check.createdAt).toLocaleString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </span>
-            ),
+            header: () => {
+              const checkedAt = parseDbTimestamp(check.createdAt);
+              return (
+                <span title={formatDateTime(checkedAt)}>
+                  {formatDateTime(checkedAt, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </span>
+              );
+            },
             meta: {
               headerClassName: "min-w-36 text-right",
               cellClassName: "text-right",
@@ -121,15 +128,20 @@ export function LocalKeywordsTable({
                   type="button"
                   className="font-mono text-xs decoration-dotted underline-offset-2 hover:underline aria-pressed:text-primary"
                   aria-pressed={scan.id === selectedScanId}
-                  title={`View map for ${row.original.keyword}, ${new Date(check.createdAt).toLocaleString()}`}
+                  title={t("localSeo.table.viewHistoricalMapTitle", {
+                    keyword: row.original.keyword,
+                    time: formatDateTime(parseDbTimestamp(check.createdAt)),
+                  })}
                   onClick={(event) => {
                     event.stopPropagation();
                     onSelect(row.id, scan.id);
                   }}
                 >
                   {scan.status === LocalScanStatus.Failed
-                    ? "Failed"
-                    : (scan.summary?.averageRank ?? "—")}
+                    ? t("localSeo.table.failedCell")
+                    : scan.summary?.averageRank != null
+                      ? formatNumber(scan.summary.averageRank)
+                      : "—"}
                 </button>
               );
             },
@@ -144,11 +156,14 @@ export function LocalKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="Avg. rank"
+            label={t("localSeo.table.columns.averageRank")}
             className={RANK_TRACKING_HEADER_CLASS}
           />
         ),
-        cell: ({ row }) => row.original.latest?.summary?.averageRank ?? "—",
+        cell: ({ row }) =>
+          row.original.latest?.summary?.averageRank != null
+            ? formatNumber(row.original.latest.summary.averageRank)
+            : "—",
         meta: { cellClassName: "font-mono text-xs" },
         sortUndefined: "last",
       },
@@ -158,14 +173,14 @@ export function LocalKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="Top-3 coverage"
+            label={t("localSeo.table.columns.top3Coverage")}
             className={RANK_TRACKING_HEADER_CLASS}
           />
         ),
         cell: ({ row }) =>
           row.original.latest?.summary?.top3Percent == null
             ? "—"
-            : `${row.original.latest.summary.top3Percent}%`,
+            : `${formatNumber(row.original.latest.summary.top3Percent)}%`,
         meta: { cellClassName: "font-mono text-xs" },
         sortUndefined: "last",
       },
@@ -175,13 +190,13 @@ export function LocalKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="Points found"
+            label={t("localSeo.table.columns.pointsFound")}
             className={RANK_TRACKING_HEADER_CLASS}
           />
         ),
         cell: ({ row }) =>
           row.original.latest?.summary
-            ? `${row.original.latest.summary.found}/${row.original.latest.summary.completed}`
+            ? `${formatNumber(row.original.latest.summary.found)}/${formatNumber(row.original.latest.summary.completed)}`
             : "—",
         meta: { cellClassName: "font-mono text-xs" },
         sortUndefined: "last",
@@ -192,7 +207,7 @@ export function LocalKeywordsTable({
         header: ({ column }) => (
           <SortableHeader
             column={column}
-            label="Last checked"
+            label={t("localSeo.table.columns.lastChecked")}
             className={RANK_TRACKING_HEADER_CLASS}
           />
         ),
@@ -201,7 +216,17 @@ export function LocalKeywordsTable({
         sortUndefined: "last",
       },
     ];
-  }, [history, checks, scans, onSelect, selectedKeywordId, selectedScanId]);
+  }, [
+    history,
+    checks,
+    scans,
+    onSelect,
+    selectedKeywordId,
+    selectedScanId,
+    t,
+    formatNumber,
+    formatDateTime,
+  ]);
   const table = useDataTable({
     data: rows,
     columns,
@@ -217,12 +242,11 @@ export function LocalKeywordsTable({
       activeRowId={selectedKeywordId}
       onRowClick={(row) => onSelect(row.id)}
       empty={{
-        title: "Add keywords to start tracking",
-        description:
-          "Enter the searches customers use to find this business. Then check its rankings across the map.",
+        title: t("localSeo.table.emptyTitle"),
+        description: t("localSeo.table.emptyDescription"),
         action: (
           <Button size="sm" onClick={onManage}>
-            Add keywords
+            {t("localSeo.table.addKeywords")}
           </Button>
         ),
       }}
@@ -230,18 +254,26 @@ export function LocalKeywordsTable({
   );
 }
 
+const SCAN_STATUS_KEY = {
+  [LocalScanStatus.Queued]: "localSeo.table.status.queued",
+  [LocalScanStatus.Running]: "localSeo.table.status.running",
+  [LocalScanStatus.Partial]: "localSeo.table.status.partial",
+  [LocalScanStatus.Failed]: "localSeo.table.status.failed",
+} as const;
+
 function LastChecked({ scan }: { scan: KeywordRow["latest"] }) {
-  if (!scan) return "Not checked";
+  const { t, formatDateTime } = useI18n();
+  if (!scan) return t("localSeo.table.notChecked");
   return (
     <span className="flex flex-wrap items-center gap-2">
-      {new Date(scan.createdAt).toLocaleString()}
+      {formatDateTime(parseDbTimestamp(scan.createdAt))}
       {scan.status !== LocalScanStatus.Completed && (
         <Badge
           variant={
             scan.status === LocalScanStatus.Failed ? "destructive" : "secondary"
           }
         >
-          {scan.status === LocalScanStatus.Running ? "Checking" : scan.status}
+          {t(SCAN_STATUS_KEY[scan.status])}
         </Badge>
       )}
     </span>

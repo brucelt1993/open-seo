@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { RankRowsIllustration } from "@/client/components/EmptyIllustrations";
-import { LOCATIONS } from "@/client/features/keywords/locations";
+import { useI18n } from "@/client/i18n";
 import {
   AlertTriangle,
   Archive,
@@ -21,17 +21,16 @@ import {
   getRankTrackingConfigSummaries,
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
-import {
-  devicesLabel,
-  isScheduledRankTrackingInterval,
-  scheduleLabel,
-} from "@/shared/rank-tracking";
+import { isScheduledRankTrackingInterval } from "@/shared/rank-tracking";
 import { formatNextCheck } from "./scheduleTime";
 import { ScheduledChecksPausedAlert } from "./ScheduledChecksPausedAlert";
+import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
 import {
-  formatLocationLabel,
-  SERP_LANGUAGE_OPTIONS,
-} from "@/shared/keyword-locations";
+  formatRankTrackingCountry,
+  formatRankTrackingDevices,
+  formatRankTrackingLocation,
+  formatRankTrackingSchedule,
+} from "./rankTrackingLabels";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { EmptyState } from "@/client/components/EmptyState";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
@@ -76,6 +75,7 @@ export function RankTrackingDomainList({
   onSearchChange: (next: RankTrackingListSearch) => void;
   onAddDomain: () => void;
 }) {
+  const { t, locale, formatCountryName } = useI18n();
   const queryClient = useQueryClient();
   const [archiveTarget, setArchiveTarget] = useState<ConfigSummary | null>(
     null,
@@ -115,21 +115,28 @@ export function RankTrackingDomainList({
   const allSummaries = useMemo(() => summaries ?? [], [summaries]);
   const filteredSummaries = applyDomainListFilters(allSummaries, filters);
   const filterOptions = useMemo(() => {
-    const options = getDomainListFilterOptions(allSummaries);
+    const options = getDomainListFilterOptions(allSummaries, {
+      locale,
+      t,
+      formatCountryName,
+    });
     // A shared link can filter on a value no tracked domain has. Show it so
     // the select matches the URL.
     const { device, loc } = search;
     if (device && !options.devices.some((o) => o.value === device)) {
-      options.devices.push({ value: device, label: devicesLabel(device) });
+      options.devices.push({
+        value: device,
+        label: formatRankTrackingDevices(device, t),
+      });
     }
     if (loc && !options.locations.some((o) => o.value === String(loc))) {
       options.locations.push({
         value: String(loc),
-        label: LOCATIONS[loc] ?? String(loc),
+        label: formatRankTrackingCountry(loc, locale, formatCountryName),
       });
     }
     return options;
-  }, [allSummaries, search]);
+  }, [allSummaries, search, locale, t, formatCountryName]);
   const activeFilterCount = countActiveDomainListFilters(filters);
 
   const archiveMutation = useMutation({
@@ -145,7 +152,7 @@ export function RankTrackingDomainList({
       void queryClient.invalidateQueries({
         queryKey: ["rankTrackingConfigs", projectId],
       });
-      toast.success("Domain archived");
+      toast.success(t("rankTracking.domainList.archivedToast"));
     },
   });
 
@@ -159,12 +166,14 @@ export function RankTrackingDomainList({
       <Card className="gap-0 py-0">
         <CardHeader className="px-5 pt-4 pb-3">
           <CardTitle>
-            <h2 className="text-sm font-semibold">Tracked Domains</h2>
+            <h2 className="text-sm font-semibold">
+              {t("rankTracking.domainList.title")}
+            </h2>
           </CardTitle>
           <CardAction className="self-center">
             <Button size="sm" onClick={onAddDomain}>
               <Plus data-icon="inline-start" />
-              Add Domain
+              {t("rankTracking.domainList.addDomain")}
             </Button>
           </CardAction>
         </CardHeader>
@@ -183,7 +192,7 @@ export function RankTrackingDomainList({
             <div className="px-5 py-4">
               <QueryError
                 error={summariesQuery.error}
-                fallback="Failed to load tracked domains"
+                fallback={t("rankTracking.domainList.loadError")}
                 onRetry={() => void summariesQuery.refetch()}
                 isRetrying={summariesQuery.isFetching}
               />
@@ -202,18 +211,18 @@ export function RankTrackingDomainList({
             <EmptyState
               variant="plain"
               illustration={<RankRowsIllustration />}
-              title="Track your Google rankings over time"
-              description="Add a domain and the keywords you care about to see when their positions move."
+              title={t("rankTracking.domainList.emptyTitle")}
+              description={t("rankTracking.domainList.emptyDescription")}
             />
           ) : filteredSummaries.length === 0 ? (
             <EmptyState
               variant="plain"
               kind="filtered"
-              title="No matching tracked domains"
-              description="Try clearing search or adjusting filters."
+              title={t("rankTracking.domainList.filteredTitle")}
+              description={t("rankTracking.domainList.filteredDescription")}
               action={
                 <Button variant="outline" size="sm" onClick={clearFilters}>
-                  Clear filters
+                  {t("widgets.table.clearFilters")}
                 </Button>
               }
             />
@@ -239,15 +248,16 @@ export function RankTrackingDomainList({
 
         {archiveTarget && (
           <ConfirmDialog
-            title={`Archive ${archiveTarget.domain}?`}
-            confirmLabel="Archive"
+            title={t("rankTracking.domainList.archiveTitle", {
+              domain: archiveTarget.domain,
+            })}
+            confirmLabel={t("rankTracking.domainList.archiveConfirm")}
             destructive
             pending={archiveMutation.isPending}
             onConfirm={() => archiveMutation.mutate(archiveTarget.id)}
             onClose={() => setArchiveTarget(null)}
           >
-            Scheduled checks will stop and this domain will be hidden from the
-            list. Ranking history is preserved.
+            {t("rankTracking.domainList.archiveDescription")}
           </ConfirmDialog>
         )}
       </Card>
@@ -257,15 +267,16 @@ export function RankTrackingDomainList({
 
 /** A spent auto-reload budget holds credits back, so it isn't "out of credits". */
 function CreditsSkipNotice() {
+  const { t } = useI18n();
   const { autoReloadState } = useCreditBalance();
-  const reason =
+  const message =
     autoReloadState === "budget_spent"
-      ? "monthly auto-reload budget reached"
-      : "out of credits";
+      ? t("rankTracking.domainList.skipBudgetSpent")
+      : t("rankTracking.domainList.skipOutOfCredits");
   return (
     <div className="mt-1 flex items-center gap-2 text-xs text-destructive">
       <CircleAlert className="size-3" />
-      Scheduled check skipped: {reason}
+      {message}
       {/* Above the row link, like the archive button. */}
       <span className="pointer-events-auto relative z-10">
         <GetCreditsButton />
@@ -285,20 +296,26 @@ function DomainRow({
   showLanguage: boolean;
   onArchive: () => void;
 }) {
+  const { t, locale, formatDate, formatNumber, formatCountryName } = useI18n();
   return (
     <div className="relative flex w-full items-center gap-4 px-5 py-3.5 transition-colors hover:bg-foreground/[0.03]">
       <Link
         to="/p/$projectId/rank-tracking/$configId"
         params={{ projectId, configId: summary.id }}
         className="absolute inset-0 z-0"
-        aria-label={`Open ${summary.domain}`}
+        aria-label={t("rankTracking.domainList.openAriaLabel", {
+          domain: summary.domain,
+        })}
       />
       <div className="min-w-0 flex-1 pointer-events-none">
         <p className="font-medium truncate">{summary.domain}</p>
         <p className="text-xs text-muted-foreground">
-          {summary.locationName
-            ? formatLocationLabel(summary.locationName, 2)
-            : (LOCATIONS[summary.locationCode] ?? "US")}{" "}
+          {formatRankTrackingLocation(
+            summary.locationCode,
+            summary.locationName,
+            locale,
+            formatCountryName,
+          )}{" "}
           {showLanguage && (
             <>
               &middot;{" "}
@@ -307,25 +324,33 @@ function DomainRow({
               )?.label ?? summary.languageCode}{" "}
             </>
           )}
-          &middot; {devicesLabel(summary.devices)} &middot;{" "}
-          {scheduleLabel(summary.scheduleInterval)}
+          &middot; {formatRankTrackingDevices(summary.devices, t)} &middot;{" "}
+          {formatRankTrackingSchedule(summary.scheduleInterval, t)}
           {summary.scheduleInterval !== "manual" && summary.nextCheckAt && (
-            <> &middot; Next: {formatNextCheck(summary.nextCheckAt)}</>
+            <>
+              {" "}
+              &middot;{" "}
+              {t("rankTracking.domainList.nextCheck", {
+                time: formatNextCheck(summary.nextCheckAt, locale),
+              })}
+            </>
           )}
           {summary.lastRunCompletedAt && (
             <>
               {" "}
-              &middot; Last:{" "}
-              {parseDbTimestamp(
-                summary.lastRunCompletedAt,
-              ).toLocaleDateString()}
+              &middot;{" "}
+              {t("rankTracking.domainList.lastCheck", {
+                date: formatDate(parseDbTimestamp(summary.lastRunCompletedAt)),
+              })}
               {summary.lastRunIncomplete && (
                 <Tooltip>
                   <TooltipTrigger
                     render={
                       // Above the row link, like the archive button.
                       <span
-                        aria-label="Last check incomplete"
+                        aria-label={t(
+                          "rankTracking.domainList.incompleteAriaLabel",
+                        )}
                         className="pointer-events-auto relative z-10 ml-1 inline-flex cursor-help align-text-bottom"
                       />
                     }
@@ -333,7 +358,7 @@ function DomainRow({
                     <Info className="size-3.5" aria-hidden />
                   </TooltipTrigger>
                   <TooltipContent>
-                    Some results from the last check are missing.
+                    {t("rankTracking.domainList.incompleteTooltip")}
                   </TooltipContent>
                 </Tooltip>
               )}
@@ -346,7 +371,7 @@ function DomainRow({
         {summary.lastSkipReason === "plan_required" && (
           <p className="flex items-center gap-1 text-xs text-warning">
             <AlertTriangle className="size-3" />
-            Scheduled check skipped — paid plan required
+            {t("rankTracking.domainList.skipPlanRequired")}
           </p>
         )}
       </div>
@@ -354,9 +379,11 @@ function DomainRow({
         {summary.keywordCount > 0 && (
           <div className="text-center">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
-              Keywords
+              {t("rankTracking.domainList.keywordsLabel")}
             </p>
-            <p className="font-mono font-medium">{summary.keywordCount}</p>
+            <p className="font-mono font-medium">
+              {formatNumber(summary.keywordCount)}
+            </p>
           </div>
         )}
       </div>
@@ -364,8 +391,10 @@ function DomainRow({
         variant="ghost"
         size="icon-xs"
         className="relative z-10 text-muted-foreground hover:text-destructive"
-        title="Archive domain"
-        aria-label={`Archive ${summary.domain}`}
+        title={t("rankTracking.domainList.archiveTitleAttr")}
+        aria-label={t("rankTracking.domainList.archiveAriaLabel", {
+          domain: summary.domain,
+        })}
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();

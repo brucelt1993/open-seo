@@ -6,6 +6,7 @@ import {
   Marker,
   useMapEvents,
 } from "react-leaflet";
+import { useI18n } from "@/client/i18n";
 import { buildLocalGrid } from "@/shared/local-seo";
 import { GoogleMapsTiles } from "./GoogleMapsTiles";
 
@@ -47,6 +48,7 @@ export default function LocalCenterMap({
   spacingKm: number;
   onCenterChange: (center: LocalCenter) => void;
 }) {
+  const { t } = useI18n();
   const marker = useRef<LeafletMarker>(null);
   const points = buildLocalGrid(center, gridSize, spacingKm);
   return (
@@ -56,7 +58,7 @@ export default function LocalCenterMap({
       scrollWheelZoom={false}
       attributionControl={false}
       className="z-0 h-full w-full"
-      aria-label="Grid center on a Google Maps basemap"
+      aria-label={t("localSeo.centerField.mapAriaLabel")}
     >
       <GoogleMapsTiles projectId={projectId} />
       <MoveOnClick onMove={onCenterChange} />
@@ -79,7 +81,7 @@ export default function LocalCenterMap({
         position={[center.latitude, center.longitude]}
         icon={centerIcon}
         draggable
-        title="Grid center"
+        title={t("localSeo.centerField.pinTitle")}
         eventHandlers={{
           dragend: () => {
             if (marker.current)
