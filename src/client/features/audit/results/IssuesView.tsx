@@ -8,7 +8,12 @@ import {
   type IssueSeverity,
 } from "@/shared/audit-issues";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
-import { SeverityBadge } from "@/client/features/audit/shared";
+import {
+  SEVERITY_LABEL_KEYS,
+  SeverityBadge,
+} from "@/client/features/audit/shared";
+import { getLocalizedIssueDescriptor } from "@/client/i18n/auditIssues";
+import { pluralKey, type tSync, useI18n } from "@/client/i18n";
 import { EmptyState } from "@/client/components/EmptyState";
 import { QueryState } from "@/client/components/QueryState";
 import { Skeleton } from "@/client/components/ui/skeleton";
@@ -23,12 +28,6 @@ const SEVERITY_RULE: Record<IssueSeverity, string> = {
   critical: "border-l-destructive/60",
   warning: "border-l-warning/60",
   info: "border-l-info/60",
-};
-
-const SEVERITY_LABEL: Record<IssueSeverity, string> = {
-  critical: "Critical",
-  warning: "Warning",
-  info: "Info",
 };
 
 interface IssueGroup {
@@ -51,9 +50,12 @@ export function resolveIssueSeverity(issue: {
     : "info";
 }
 
-function toIssueGroups(summaries: IssueGroupSummary[]): IssueGroup[] {
+function toIssueGroups(
+  summaries: IssueGroupSummary[],
+  t: typeof tSync,
+): IssueGroup[] {
   const groups = summaries.map((summary) => {
-    const descriptor = getIssueDescriptor(summary.issueType);
+    const descriptor = getLocalizedIssueDescriptor(summary.issueType, t);
     return {
       issueType: summary.issueType,
       severity: resolveIssueSeverity(summary),
@@ -81,7 +83,8 @@ export function IssuesView({
   issueGroups: IssueGroupSummary[];
   tabs: ReactNode;
 }) {
-  const groups = useMemo(() => toIssueGroups(issueGroups), [issueGroups]);
+  const { t } = useI18n();
+  const groups = useMemo(() => toIssueGroups(issueGroups, t), [issueGroups, t]);
 
   const sections = useMemo(
     () =>
@@ -100,8 +103,8 @@ export function IssuesView({
       {groups.length === 0 ? (
         <EmptyState
           variant="plain"
-          title="No issues found."
-          description="Every crawled page passed the issue checks."
+          title={t("audit.results.issues.emptyTitle")}
+          description={t("audit.results.issues.emptyDescription")}
         />
       ) : (
         <div>
@@ -125,6 +128,7 @@ function IssueSection({
   auditRef: AuditRef;
   section: { severity: IssueSeverity; groups: IssueGroup[] };
 }) {
+  const { t, formatNumber } = useI18n();
   const issueCount = section.groups.reduce(
     (sum, group) => sum + group.count,
     0,
@@ -134,8 +138,8 @@ function IssueSection({
     <div className="border-t border-border first:border-t-0">
       <div className="flex items-center gap-2 bg-muted/50 px-4 py-1.5 border-b border-border">
         <SeverityBadge severity={section.severity}>
-          {SEVERITY_LABEL[section.severity]}
-          <span className="tabular-nums">{issueCount}</span>
+          {t(SEVERITY_LABEL_KEYS[section.severity])}
+          <span className="tabular-nums">{formatNumber(issueCount)}</span>
         </SeverityBadge>
       </div>
       <div className="divide-y divide-border">
@@ -154,6 +158,7 @@ function IssueRow({
   auditRef: AuditRef;
   group: IssueGroup;
 }) {
+  const { t, formatNumber } = useI18n();
   const [open, setOpen] = useState(false);
 
   return (
@@ -174,7 +179,14 @@ function IssueRow({
           {group.title}
         </span>
         <span className="text-xs tabular-nums text-muted-foreground shrink-0">
-          {group.count} {group.count === 1 ? "page" : "pages"}
+          {t(
+            pluralKey(
+              group.count,
+              "audit.results.issues.pageCountOne",
+              "audit.results.issues.pageCountOther",
+            ),
+            { count: formatNumber(group.count) },
+          )}
         </span>
         <ChevronRight
           className={`size-4 shrink-0 text-muted-foreground transition-transform ${
@@ -192,7 +204,9 @@ function IssueRow({
           )}
           {group.howToFix && (
             <p className="text-sm max-w-prose">
-              <span className="font-medium">How to fix: </span>
+              <span className="font-medium">
+                {t("audit.results.issues.howToFixLabel")}
+              </span>
               <span className="text-foreground/80">{group.howToFix}</span>
             </p>
           )}
@@ -211,6 +225,7 @@ function AffectedUrlList({
   auditRef: AuditRef;
   group: IssueGroup;
 }) {
+  const { t, formatNumber } = useI18n();
   const query = useQuery({
     queryKey: ["audit-issues", auditRef, group.issueType],
     queryFn: () =>
@@ -235,7 +250,7 @@ function AffectedUrlList({
             <Skeleton className="h-4 w-1/2" />
           </div>
         }
-        errorFallback="Could not load the affected URLs"
+        errorFallback={t("audit.results.issues.urlsLoadError")}
       >
         {(issues) => (
           <>
@@ -258,7 +273,9 @@ function AffectedUrlList({
             ))}
             {remaining > 0 && (
               <div className="px-3 py-2 text-xs text-muted-foreground">
-                …and {remaining} more — export the issues CSV for the full list.
+                {t("audit.results.issues.remainingUrlsHint", {
+                  count: formatNumber(remaining),
+                })}
               </div>
             )}
           </>

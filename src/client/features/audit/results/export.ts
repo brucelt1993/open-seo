@@ -4,7 +4,8 @@ import type {
   AuditLighthouseRow,
   AuditPageRow,
 } from "@/client/features/audit/results/types";
-import { getIssueDescriptor } from "@/shared/audit-issues";
+import { tSync } from "@/client/i18n";
+import { getLocalizedIssueDescriptor } from "@/client/i18n/auditIssues";
 import type { CsvValue } from "@/client/lib/csv";
 import { exportRows } from "@/client/lib/exportRows";
 import { getAuditIssues, getAuditPages } from "@/serverFunctions/audit";
@@ -28,22 +29,33 @@ async function fetchAllRows<T>(
   }
 }
 
-async function withExportToast(run: () => Promise<void>) {
-  const toastId = toast.loading("Preparing export…");
+async function withExportToast(
+  run: () => Promise<void>,
+  t: typeof tSync = tSync,
+) {
+  const toastId = toast.loading(t("audit.export.preparingToast"));
   try {
     await run();
   } catch {
-    toast.error("Could not export the audit results");
+    toast.error(t("audit.export.failedToast"));
   } finally {
     toast.dismiss(toastId);
   }
 }
 
-const ISSUES_HEADERS = ["Severity", "Issue", "URL", "Details", "How To Fix"];
+function issuesHeaders(t: typeof tSync): string[] {
+  return [
+    t("audit.export.issues.severity"),
+    t("audit.export.issues.issue"),
+    t("audit.export.issues.url"),
+    t("audit.export.issues.details"),
+    t("audit.export.issues.howToFix"),
+  ];
+}
 
-function issuesRows(issues: AuditIssueRow[]): CsvValue[][] {
+function issuesRows(issues: AuditIssueRow[], t: typeof tSync): CsvValue[][] {
   return issues.map((issue) => {
-    const descriptor = getIssueDescriptor(issue.issueType);
+    const descriptor = getLocalizedIssueDescriptor(issue.issueType, t);
     return [
       issue.severity,
       descriptor?.title ?? issue.issueType,
@@ -54,7 +66,11 @@ function issuesRows(issues: AuditIssueRow[]): CsvValue[][] {
   });
 }
 
-export function exportIssues(ref: AuditRef, format: AuditExportFormat) {
+export function exportIssues(
+  ref: AuditRef,
+  format: AuditExportFormat,
+  t: typeof tSync = tSync,
+) {
   void withExportToast(async () => {
     const issues = await fetchAllRows((page) =>
       getAuditIssues({
@@ -64,13 +80,16 @@ export function exportIssues(ref: AuditRef, format: AuditExportFormat) {
     await exportRows({
       format,
       feature: "audit_issues",
-      headers: ISSUES_HEADERS,
-      rows: issuesRows(issues),
+      headers: issuesHeaders(t),
+      rows: issuesRows(issues, t),
       filename: "audit-issues",
       records:
         format === "json"
           ? issues.map((issue) => {
-              const descriptor = getIssueDescriptor(issue.issueType);
+              const descriptor = getLocalizedIssueDescriptor(
+                issue.issueType,
+                t,
+              );
               return {
                 severity: issue.severity,
                 issueType: issue.issueType,
@@ -84,19 +103,21 @@ export function exportIssues(ref: AuditRef, format: AuditExportFormat) {
             })
           : undefined,
     });
-  });
+  }, t);
 }
 
-const PAGES_HEADERS = [
-  "URL",
-  "Status",
-  "Title",
-  "H1",
-  "Words",
-  "Images",
-  "Missing Alt",
-  "Response Time (ms)",
-];
+function pagesHeaders(t: typeof tSync): string[] {
+  return [
+    t("audit.export.pages.url"),
+    t("audit.export.pages.status"),
+    t("audit.export.pages.title"),
+    t("audit.export.pages.h1"),
+    t("audit.export.pages.words"),
+    t("audit.export.pages.images"),
+    t("audit.export.pages.missingAlt"),
+    t("audit.export.pages.responseTimeMs"),
+  ];
+}
 
 function pagesRows(pages: AuditPageRow[]): CsvValue[][] {
   return pages.map((page) => [
@@ -111,7 +132,11 @@ function pagesRows(pages: AuditPageRow[]): CsvValue[][] {
   ]);
 }
 
-export function exportPages(ref: AuditRef, format: AuditExportFormat) {
+export function exportPages(
+  ref: AuditRef,
+  format: AuditExportFormat,
+  t: typeof tSync = tSync,
+) {
   void withExportToast(async () => {
     const pages = await fetchAllRows(async (page) => {
       const result = await getAuditPages({
@@ -122,7 +147,7 @@ export function exportPages(ref: AuditRef, format: AuditExportFormat) {
     await exportRows({
       format,
       feature: "audit_pages",
-      headers: PAGES_HEADERS,
+      headers: pagesHeaders(t),
       rows: pagesRows(pages),
       filename: "audit-pages",
       records: pages.map((page) => ({
@@ -136,29 +161,32 @@ export function exportPages(ref: AuditRef, format: AuditExportFormat) {
         responseTimeMs: page.responseTimeMs,
       })),
     });
-  });
+  }, t);
 }
 
-const PERFORMANCE_HEADERS = [
-  "URL",
-  "Device",
-  "Performance",
-  "Accessibility",
-  "SEO",
-  "LCP (ms)",
-  "CLS",
-  "INP (ms)",
-  "TTFB (ms)",
-];
+function performanceHeaders(t: typeof tSync): string[] {
+  return [
+    t("audit.export.performance.url"),
+    t("audit.export.performance.device"),
+    t("audit.export.performance.performance"),
+    t("audit.export.performance.accessibility"),
+    t("audit.export.performance.seo"),
+    t("audit.export.performance.lcpMs"),
+    t("audit.export.performance.cls"),
+    t("audit.export.performance.inpMs"),
+    t("audit.export.performance.ttfbMs"),
+  ];
+}
 
 export function exportPerformance(
   lighthouse: AuditLighthouseRow[],
   format: AuditExportFormat,
+  t: typeof tSync = tSync,
 ) {
   void exportRows({
     format,
     feature: "audit_performance",
-    headers: PERFORMANCE_HEADERS,
+    headers: performanceHeaders(t),
     rows: lighthouse.map((result) => [
       result.pageUrl ?? "",
       result.strategy,

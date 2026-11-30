@@ -23,13 +23,14 @@ import {
 } from "@/client/features/audit/launch/types";
 import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import { ExcludePathsField } from "@/client/features/audit/launch/ExcludePathsField";
+import { RichText, useI18n } from "@/client/i18n";
 import { getFieldError, getFormError } from "@/client/lib/forms";
 import {
   isEveryAppClientAuthMode,
   isHostedClientAuthMode,
 } from "@/lib/auth-mode";
 import { PAID_MAX_AUDIT_PAGES } from "@/shared/audit-limits";
-import { renderingEstimateText } from "@/shared/audit-rendering";
+import { renderingHoldUsd } from "@/shared/audit-rendering";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 
 type Props = {
@@ -47,11 +48,13 @@ export function LaunchFormCard({
   canRenderJavaScript,
   outOfCredits,
 }: Props) {
+  const { t } = useI18n();
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Start New Audit</h2>
+          <h2>{t("audit.launch.formTitle")}</h2>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -69,7 +72,7 @@ export function LaunchFormCard({
               return (
                 <Input
                   className="lg:col-span-9"
-                  aria-label="Site URL"
+                  aria-label={t("audit.launch.urlAriaLabel")}
                   aria-invalid={urlError ? true : undefined}
                   placeholder="https://example.com"
                   value={field.state.value}
@@ -92,7 +95,9 @@ export function LaunchFormCard({
                 className="w-full lg:col-span-3"
                 pending={isSubmitting}
               >
-                {isSubmitting ? "Starting..." : "Start Audit"}
+                {isSubmitting
+                  ? t("audit.launch.starting")
+                  : t("audit.launch.startButton")}
               </Button>
             )}
           </launchForm.Subscribe>
@@ -126,9 +131,13 @@ function LaunchOptions({
   commitMaxPagesInput,
   maxPagesLimit,
 }: Props) {
+  const { t, formatNumber } = useI18n();
+
   return (
     <Field className="rounded-lg border border-border p-3">
-      <FieldLabel htmlFor="audit-max-pages">Max pages</FieldLabel>
+      <FieldLabel htmlFor="audit-max-pages">
+        {t("audit.launch.maxPagesLabel")}
+      </FieldLabel>
       <launchForm.Field name="maxPagesInput">
         {(field) => (
           <Input
@@ -151,15 +160,22 @@ function LaunchOptions({
         )}
       </launchForm.Field>
       <FieldDescription>
-        Enter any value from {MIN_PAGES} to {maxPagesLimit.toLocaleString()}.
+        {t("audit.launch.maxPagesRange", {
+          min: formatNumber(MIN_PAGES),
+          max: formatNumber(maxPagesLimit),
+        })}
         {maxPagesLimit < PAID_MAX_AUDIT_PAGES ? (
-          <>
-            {" "}
-            <Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }}>
-              Upgrade
-            </Link>{" "}
-            to crawl up to {PAID_MAX_AUDIT_PAGES.toLocaleString()} pages.
-          </>
+          <RichText
+            id="audit.launch.maxPagesUpgrade"
+            values={{ max: formatNumber(PAID_MAX_AUDIT_PAGES) }}
+            components={{
+              link: (children) => (
+                <Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }}>
+                  {children}
+                </Link>
+              ),
+            }}
+          />
         ) : null}
       </FieldDescription>
     </Field>
@@ -167,6 +183,8 @@ function LaunchOptions({
 }
 
 function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
+  const { t } = useI18n();
+
   return (
     <Field className="rounded-lg border border-border p-3">
       <div className="flex items-center gap-2">
@@ -181,9 +199,9 @@ function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
         </launchForm.Field>
         <FieldLabel
           htmlFor="audit-run-lighthouse"
-          title="Lighthouse measures the performance of your pages and identifies issues."
+          title={t("audit.launch.lighthouseTooltip")}
         >
-          Include Lighthouse
+          {t("audit.launch.includeLighthouse")}
         </FieldLabel>
       </div>
 
@@ -193,8 +211,7 @@ function LighthouseOptions({ launchForm }: Pick<Props, "launchForm">) {
         {(runLighthouse) =>
           runLighthouse ? (
             <FieldDescription>
-              We choose a sample of 20 pages to audit, removing pages from
-              duplicate templates.
+              {t("audit.launch.lighthouseDescription")}
             </FieldDescription>
           ) : null
         }
@@ -208,6 +225,8 @@ function RenderingOptions({
   maxPagesLimit,
   canRenderJavaScript,
 }: Pick<Props, "launchForm" | "maxPagesLimit" | "canRenderJavaScript">) {
+  const { t } = useI18n();
+
   return (
     <Field className="rounded-lg border border-border p-3">
       <div className="flex items-center gap-2">
@@ -223,9 +242,9 @@ function RenderingOptions({
         </launchForm.Field>
         <FieldLabel
           htmlFor="audit-render-javascript"
-          title="Loads each page in a browser before auditing it. Slower."
+          title={t("audit.launch.renderJsTooltip")}
         >
-          Render JavaScript
+          {t("audit.launch.renderJsLabel")}
         </FieldLabel>
       </div>
 
@@ -239,9 +258,11 @@ function RenderingOptions({
           {({ renderJavaScript, maxPagesInput }) =>
             renderJavaScript ? (
               <FieldDescription>
-                {renderingEstimateText(
-                  clampMaxPagesInput(maxPagesInput, maxPagesLimit),
-                )}
+                {t("audit.launch.renderingEstimate", {
+                  amount: renderingHoldUsd(
+                    clampMaxPagesInput(maxPagesInput, maxPagesLimit),
+                  ),
+                })}
               </FieldDescription>
             ) : null
           }
@@ -249,23 +270,31 @@ function RenderingOptions({
       )}
       {canRenderJavaScript === false && isEveryAppClientAuthMode() && (
         <FieldDescription>
-          JavaScript rendering isn't set up on your Every App gateway yet. An
-          owner or admin sets it with{" "}
-          <code>pnpm everyapp secret set CONTEXT_API_KEY</code>.
+          <RichText
+            id="audit.launch.renderJsEveryAppSetup"
+            components={{
+              code: (children) => <code>{children}</code>,
+            }}
+          />
         </FieldDescription>
       )}
       {canRenderJavaScript === false && !isEveryAppClientAuthMode() && (
         <FieldDescription>
-          This deployment has no browser, so rendering needs a Context.dev API
-          key. Set <code>CONTEXT_API_KEY</code>, restart OpenSEO, then reload
-          this page.{" "}
-          <a
-            href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#render-javascript-in-site-audits"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Setup guide
-          </a>
+          <RichText
+            id="audit.launch.renderJsSelfHostSetup"
+            components={{
+              code: (children) => <code>{children}</code>,
+              link: (children) => (
+                <a
+                  href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#render-javascript-in-site-audits"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {children}
+                </a>
+              ),
+            }}
+          />
         </FieldDescription>
       )}
     </Field>

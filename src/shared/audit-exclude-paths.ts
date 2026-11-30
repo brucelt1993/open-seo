@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 export const MAX_EXCLUDE_PATHS = 20;
-const MAX_EXCLUDE_PATH_LENGTH = 200;
+export const MAX_EXCLUDE_PATH_LENGTH = 200;
 
 const excludePathSchema = z
   .string()

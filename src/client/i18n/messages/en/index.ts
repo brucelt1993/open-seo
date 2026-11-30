@@ -1,3 +1,5 @@
+import { auditEn } from "./audit";
+import { auditIssuesEn } from "./auditIssues";
 import { authEn } from "./auth";
 import { backlinksEn } from "./backlinks";
 import { billingEn } from "./billing";
@@ -38,6 +40,8 @@ export const enMessages = {
   ...rankTrackingEn,
   ...localSeoEn,
   ...searchPerformanceEn,
+  ...auditEn,
+  ...auditIssuesEn,
 } as const;
 
 export type EnMessages = typeof enMessages;

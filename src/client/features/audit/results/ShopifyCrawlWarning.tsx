@@ -17,6 +17,7 @@ import { Button } from "@/client/components/ui/button";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import { extractHostname } from "@/client/features/audit/shared";
+import { RichText, useI18n } from "@/client/i18n";
 import { listCrawlerCredentials } from "@/serverFunctions/crawlerAccess";
 import {
   SHOPIFY_CRAWLER_ACCESS_DOC_URL,
@@ -42,6 +43,7 @@ export function ShopifyCrawlWarning({
   projectId: string;
   audit: AuditResultsData["audit"];
 }) {
+  const { locale, t, formatDate } = useI18n();
   const host = extractHostname(audit.startUrl);
   const usedCredentialId = audit.config.crawlerCredentialId;
 
@@ -52,7 +54,8 @@ export function ShopifyCrawlWarning({
   const canStoreCrawlerAccess = !useCrawlerAccessNeedsSetup(projectId);
   const setupHint = canStoreCrawlerAccess ? null : (
     <p className="text-muted-foreground">
-      A signature can't be saved here until crawler access is set up.{" "}
+      {t("audit.results.shopify.setupBlockedHint")}
+      {locale === "en" ? " " : null}
       <CrawlerAccessSetupHint />
     </p>
   );
@@ -94,7 +97,9 @@ export function ShopifyCrawlWarning({
       disabled={isSaving}
       onClick={() => rerunMutation.mutate()}
     >
-      {rerunMutation.isPending ? "Starting…" : "Re-run audit"}
+      {rerunMutation.isPending
+        ? t("audit.launch.startingShort")
+        : t("audit.results.rerunAudit")}
     </Button>
   );
 
@@ -109,25 +114,33 @@ export function ShopifyCrawlWarning({
         {signedAndStillLimited ? <ShieldAlert /> : <ShieldCheck />}
         <AlertDescription className="text-foreground">
           {signedAndStillLimited ? (
-            <>
-              Shopify limited this crawl despite your signature. To check that
-              it was created for <span className="font-mono">{host}</span>,
-              paste it again in{" "}
-              <Link
-                to="/p/$projectId/settings/integrations"
-                params={{ projectId }}
-              >
-                Project settings
-              </Link>
-              . If it was, Shopify is still throttling this store: re-run the
-              audit later or with fewer pages.
-            </>
+            <RichText
+              id="audit.results.shopify.signedStillLimited"
+              values={{ host }}
+              components={{
+                host: (children) => (
+                  <span className="font-mono">{children}</span>
+                ),
+                link: (children) => (
+                  <Link
+                    to="/p/$projectId/settings/integrations"
+                    params={{ projectId }}
+                  >
+                    {children}
+                  </Link>
+                ),
+              }}
+            />
           ) : (
-            <>
-              Crawler access is saved for{" "}
-              <span className="font-mono">{host}</span>. Re-run the audit to
-              crawl with it.
-            </>
+            <RichText
+              id="audit.results.shopify.credentialSaved"
+              values={{ host }}
+              components={{
+                host: (children) => (
+                  <span className="font-mono">{children}</span>
+                ),
+              }}
+            />
           )}
         </AlertDescription>
         <div className="col-start-2 mt-2">{rerunButton}</div>
@@ -141,29 +154,29 @@ export function ShopifyCrawlWarning({
       <div className="min-w-0 space-y-3">
         {expiredCredential?.expiresAt ? (
           <>
-            <AlertTitle>
-              Your Shopify signature for this store has expired.
-            </AlertTitle>
+            <AlertTitle>{t("audit.results.shopify.expiredTitle")}</AlertTitle>
             {setupHint}
             <p className="text-muted-foreground">
-              It ran out on{" "}
-              {new Date(expiredCredential.expiresAt).toLocaleDateString()}, so
-              requests after that went out unsigned and Shopify limited them.
-              {canStoreCrawlerAccess
-                ? " Signatures can't be renewed: create a fresh one in Shopify admin and paste it below to replace the stored values."
-                : null}
+              {t(
+                canStoreCrawlerAccess
+                  ? "audit.results.shopify.expiredDescriptionWithForm"
+                  : "audit.results.shopify.expiredDescriptionReadOnly",
+                {
+                  date: formatDate(expiredCredential.expiresAt),
+                },
+              )}
             </p>
           </>
         ) : (
           <>
-            <AlertTitle>Shopify limited this crawl.</AlertTitle>
+            <AlertTitle>{t("audit.results.shopify.limitedTitle")}</AlertTitle>
             {setupHint}
             <p className="text-muted-foreground">
-              Shopify rate-limits crawlers it hasn't authorized, so parts of
-              this report are missing.
-              {canStoreCrawlerAccess
-                ? " If you own this store, authorizing OpenSEO takes about a minute."
-                : null}
+              {t(
+                canStoreCrawlerAccess
+                  ? "audit.results.shopify.limitedDescriptionWithForm"
+                  : "audit.results.shopify.limitedDescriptionReadOnly",
+              )}
             </p>
           </>
         )}
@@ -171,15 +184,19 @@ export function ShopifyCrawlWarning({
         {canStoreCrawlerAccess ? (
           <>
             <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+              <li>{t("audit.results.shopify.step1")}</li>
               <li>
-                In Shopify admin, go to Online Store &rarr; Preferences &rarr;
-                Crawler access and click Create signature.
+                <RichText
+                  id="audit.results.shopify.step2"
+                  values={{ host }}
+                  components={{
+                    host: (children) => (
+                      <span className="font-mono">{children}</span>
+                    ),
+                  }}
+                />
               </li>
-              <li>
-                Pick the domain <span className="font-mono">{host}</span> and an
-                expiry (up to 3 months).
-              </li>
-              <li>Paste the two values below.</li>
+              <li>{t("audit.results.shopify.step3")}</li>
             </ol>
 
             {/* Keyed by host: the report stays mounted when the audit changes. */}
@@ -200,7 +217,7 @@ export function ShopifyCrawlWarning({
             target="_blank"
             rel="noreferrer"
           >
-            Shopify's crawler access guide
+            {t("audit.results.shopify.guideLink")}
           </a>
         </div>
       </div>

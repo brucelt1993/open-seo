@@ -8,7 +8,11 @@ import {
 import { downloadFile } from "@/client/lib/download";
 import { QueryError } from "@/client/components/QueryState";
 import { TableCard } from "@/client/components/ui/table";
-import { getErrorCode } from "@/client/lib/error-messages";
+import { type tSync, useI18n } from "@/client/i18n";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import { exportRows } from "@/client/lib/exportRows";
 import type { CategoryTab, ExportPayload, LighthouseIssue } from "./types";
 import { categoryLabel, issuesToTable } from "./utils";
@@ -30,6 +34,7 @@ export function LighthouseIssuesScreen({
   category: CategoryTab;
   auditId: string | undefined;
 }) {
+  const { t } = useI18n();
   const navigate = useNavigate({
     from: "/p/$projectId/audit/issues/$resultId",
   });
@@ -72,12 +77,13 @@ export function LighthouseIssuesScreen({
     category,
     exportMutation,
     allIssues: issuesQuery.data?.issues ?? [],
+    t,
   });
 
   // Runs stored before issue details were kept have no issues to list.
   const emptyMessage =
     issuesQuery.data != null && !issuesQuery.data.hasIssueDetails
-      ? "This Lighthouse run was saved without issue details. Re-run the audit to see them."
+      ? t("audit.lighthouse.noIssueDetails")
       : undefined;
 
   return (
@@ -104,7 +110,7 @@ export function LighthouseIssuesScreen({
             <div className="p-4">
               <QueryError
                 error={issuesQuery.error}
-                fallback="Failed to load Lighthouse issues."
+                fallback={t("audit.lighthouse.loadError")}
                 // A missing result stays missing, so retry cannot help.
                 onRetry={
                   getErrorCode(issuesQuery.error) === "NOT_FOUND"
@@ -152,6 +158,7 @@ function useLighthouseIssuesActions({
   allIssues,
   category,
   exportMutation,
+  t,
 }: {
   allIssues: LighthouseIssue[];
   category: CategoryTab;
@@ -160,12 +167,13 @@ function useLighthouseIssuesActions({
       data: ExportPayload,
     ) => Promise<{ filename: string; content: string }>;
   };
+  t: typeof tSync;
 }) {
   const visibleIssues =
     category === "all"
       ? allIssues
       : allIssues.filter((issue) => issue.category === category);
-  const selectedCategoryLabel = categoryLabel(category);
+  const selectedCategoryLabel = categoryLabel(category, t);
   const categoryCounts = getCategoryCounts(allIssues);
   const severityCounts = getSeverityCounts(visibleIssues);
 
@@ -173,11 +181,11 @@ function useLighthouseIssuesActions({
     try {
       const exported = await exportMutation.mutateAsync(data);
       downloadFile(exported.content, exported.filename, "application/json");
-      toast.success("Download started");
+      toast.success(t("audit.lighthouse.downloadStarted"));
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to export payload";
-      toast.error(message);
+      toast.error(
+        getStandardErrorMessage(error, t("audit.lighthouse.exportFailed")),
+      );
     }
   };
 
@@ -189,7 +197,7 @@ function useLighthouseIssuesActions({
     void exportRows({
       format,
       feature: `lighthouse_issues_${variant}`,
-      ...issuesToTable(rows),
+      ...issuesToTable(rows, t),
       filename: `lighthouse-${variant}-${category}-issues`,
     });
   };
@@ -200,9 +208,9 @@ function useLighthouseIssuesActions({
       await navigator.clipboard.writeText(exported.content);
       toast.success(toastMessage);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to copy payload";
-      toast.error(message);
+      toast.error(
+        getStandardErrorMessage(error, t("audit.lighthouse.copyFailed")),
+      );
     }
   };
 

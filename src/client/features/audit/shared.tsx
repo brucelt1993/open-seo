@@ -12,6 +12,14 @@ import {
 import { cn } from "cn";
 import { Badge } from "@/client/components/ui/badge";
 import { Spinner } from "@/client/components/ui/spinner";
+import {
+  formatDate as formatI18nDate,
+  formatDateTime as formatI18nDateTime,
+  RichText,
+  useI18n,
+  type AppLocale,
+  type TranslationKey,
+} from "@/client/i18n";
 import { getAuditCapabilities } from "@/serverFunctions/audit";
 import type { IssueSeverity } from "@/shared/audit-issues";
 import { AuditStatus } from "@/shared/audit-status";
@@ -33,28 +41,38 @@ export function extractHostname(url: string): string {
   }
 }
 
-export function formatDate(dateStr: string): string {
-  return parseDbTimestamp(dateStr).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+export function formatDate(dateStr: string, locale?: AppLocale): string {
+  return formatI18nDate(
+    parseDbTimestamp(dateStr),
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    },
+    locale,
+  );
 }
 
-export function formatStartedAt(dateStr: string): string {
-  return parseDbTimestamp(dateStr).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+export function formatStartedAt(dateStr: string, locale?: AppLocale): string {
+  return formatI18nDateTime(
+    parseDbTimestamp(dateStr),
+    {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    },
+    locale,
+  );
 }
 
 export function StatusBadge({ status }: { status: AuditStatus }) {
+  const { t } = useI18n();
+
   if (status === AuditStatus.Running) {
     return (
       <Badge variant="info">
-        <Spinner /> Running
+        <Spinner /> {t("audit.status.running")}
       </Badge>
     );
   }
@@ -62,7 +80,7 @@ export function StatusBadge({ status }: { status: AuditStatus }) {
   if (status === AuditStatus.Completed) {
     return (
       <Badge variant="success">
-        <CheckCircle /> Done
+        <CheckCircle /> {t("audit.status.done")}
       </Badge>
     );
   }
@@ -70,14 +88,14 @@ export function StatusBadge({ status }: { status: AuditStatus }) {
   if (status === AuditStatus.Refused) {
     return (
       <Badge variant="destructive">
-        <Ban /> Blocked
+        <Ban /> {t("audit.status.blocked")}
       </Badge>
     );
   }
 
   return (
     <Badge variant="destructive">
-      <AlertCircle /> Failed
+      <AlertCircle /> {t("audit.status.failed")}
     </Badge>
   );
 }
@@ -110,13 +128,14 @@ export const SCORE_TEXT_CLASS: Record<ScoreTone, string> = {
 };
 
 export function LighthouseScoreBadge({ score }: { score: number | null }) {
+  const { formatNumber } = useI18n();
   const tone = scoreTone(score);
-  if (tone == null) {
+  if (tone == null || score == null) {
     return <span className="text-xs text-muted-foreground">-</span>;
   }
   return (
     <span className={cn("text-sm font-medium", SCORE_TEXT_CLASS[tone])}>
-      {score}
+      {formatNumber(score)}
     </span>
   );
 }
@@ -129,6 +148,12 @@ const SEVERITY_BADGE: Record<
   warning: { variant: "warning", icon: TriangleAlert },
   info: { variant: "info", icon: Info },
 };
+
+export const SEVERITY_LABEL_KEYS = {
+  critical: "audit.severity.critical",
+  warning: "audit.severity.warning",
+  info: "audit.severity.info",
+} as const satisfies Record<IssueSeverity, TranslationKey>;
 
 /** The one way audit and Lighthouse pages show an issue severity. */
 export function SeverityBadge({
@@ -168,38 +193,36 @@ export function BotProtectionAdvice({
 }) {
   const canRender =
     useAuditCapabilities(projectId).data?.canRenderJavaScript === true;
-  const desktopCrawlers = (
-    <>
-      <a
-        href="https://github.com/PhialsBasement/LibreCrawl"
-        target="_blank"
-        rel="noreferrer"
-      >
-        LibreCrawl
-      </a>{" "}
-      or{" "}
-      <a
-        href="https://www.screamingfrog.co.uk/seo-spider/"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Screaming Frog
-      </a>
-    </>
-  );
+  const messageKey =
+    !rendered && canRender
+      ? "audit.advice.botProtection.canRender"
+      : rendered
+        ? "audit.advice.botProtection.rendered"
+        : "audit.advice.botProtection.desktopOnly";
 
-  if (!rendered && canRender) {
-    return (
-      <>
-        Turn on Render JavaScript and run the audit again. To avoid the extra
-        cost, use a free desktop crawler like {desktopCrawlers}.
-      </>
-    );
-  }
   return (
-    <>
-      {rendered ? "Rendering couldn't get past it. " : null}
-      Try a free desktop crawler like {desktopCrawlers}.
-    </>
+    <RichText
+      id={messageKey}
+      components={{
+        libreCrawl: (children) => (
+          <a
+            href="https://github.com/PhialsBasement/LibreCrawl"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {children}
+          </a>
+        ),
+        screamingFrog: (children) => (
+          <a
+            href="https://www.screamingfrog.co.uk/seo-spider/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {children}
+          </a>
+        ),
+      }}
+    />
   );
 }

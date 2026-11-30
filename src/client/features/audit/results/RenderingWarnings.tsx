@@ -5,9 +5,11 @@ import {
   AlertTitle,
 } from "@/client/components/ui/alert";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
+import { pluralKey, useI18n } from "@/client/i18n";
 
 /** Report notices about JavaScript: app shells, and pages a render missed. */
 export function RenderingWarnings({ data }: { data: AuditResultsData }) {
+  const { t, formatNumber } = useI18n();
   const rendered = data.audit.config.renderJavaScript;
   const hasShells = data.issueGroups.some(
     (group) => group.issueType === "javascript-rendering-suspected",
@@ -19,13 +21,11 @@ export function RenderingWarnings({ data }: { data: AuditResultsData }) {
       {hasShells && (
         <Alert variant="warning">
           <ShieldAlert />
-          <AlertTitle>
-            Some pages may need JavaScript to show their content.
-          </AlertTitle>
+          <AlertTitle>{t("audit.results.rendering.shellsTitle")}</AlertTitle>
           <AlertDescription>
             {rendered
-              ? "They were still loading after rendering, so we couldn't check them."
-              : "Turn on Render JavaScript and run the audit again to check them."}
+              ? t("audit.results.rendering.shellsDescriptionRendered")
+              : t("audit.results.rendering.shellsDescriptionUnrendered")}
           </AlertDescription>
         </Alert>
       )}
@@ -34,18 +34,24 @@ export function RenderingWarnings({ data }: { data: AuditResultsData }) {
         <Alert variant="warning">
           <ShieldAlert />
           <AlertTitle>
-            We couldn't read {unreadCount}{" "}
-            {unreadCount === 1 ? "page" : "pages"}.
+            {t(
+              pluralKey(
+                unreadCount,
+                "audit.results.rendering.unreadTitleOne",
+                "audit.results.rendering.unreadTitleOther",
+              ),
+              { count: formatNumber(unreadCount) },
+            )}
           </AlertTitle>
           <AlertDescription>
-            To see them, open Pages and filter Crawl result by Failed.
+            {t("audit.results.rendering.unreadDescription")}
           </AlertDescription>
         </Alert>
       )}
 
       {rendered && (
         <p className="text-sm text-muted-foreground">
-          JavaScript rendering was enabled for this audit.
+          {t("audit.results.rendering.enabledNote")}
         </p>
       )}
     </>

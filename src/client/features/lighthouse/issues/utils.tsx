@@ -1,17 +1,20 @@
+import { tSync } from "@/client/i18n";
 import type { CsvValue } from "@/client/lib/csv";
 import type { CategoryTab, LighthouseIssue } from "./types";
 
-const ISSUE_HEADERS = [
-  "Category",
-  "Severity",
-  "Score",
-  "Title",
-  "Display Value",
-  "Description",
-  "Impact (ms)",
-  "Impact (bytes)",
-  "Affected Items",
-];
+function issueHeaders(t: typeof tSync): string[] {
+  return [
+    t("audit.lighthouse.export.category"),
+    t("audit.lighthouse.export.severity"),
+    t("audit.lighthouse.export.score"),
+    t("audit.lighthouse.export.title"),
+    t("audit.lighthouse.export.displayValue"),
+    t("audit.lighthouse.export.description"),
+    t("audit.lighthouse.export.impactMs"),
+    t("audit.lighthouse.export.impactBytes"),
+    t("audit.lighthouse.export.affectedItems"),
+  ];
+}
 
 function issuesToRows(issues: LighthouseIssue[]): CsvValue[][] {
   return issues.map((issue) => [
@@ -27,12 +30,24 @@ function issuesToRows(issues: LighthouseIssue[]): CsvValue[][] {
   ]);
 }
 
-export function issuesToTable(issues: LighthouseIssue[]) {
-  return { headers: ISSUE_HEADERS, rows: issuesToRows(issues) };
+export function issuesToTable(
+  issues: LighthouseIssue[],
+  t: typeof tSync = tSync,
+) {
+  return { headers: issueHeaders(t), rows: issuesToRows(issues) };
 }
 
-export function categoryLabel(category: CategoryTab) {
-  if (category === "best-practices") return "Best practices";
-  if (category === "all") return "All";
-  return `${category.charAt(0).toUpperCase()}${category.slice(1)}`;
+export function categoryLabel(category: CategoryTab, t: typeof tSync = tSync) {
+  switch (category) {
+    case "all":
+      return t("audit.lighthouse.categories.all");
+    case "performance":
+      return t("audit.lighthouse.categories.performance");
+    case "accessibility":
+      return t("audit.lighthouse.categories.accessibility");
+    case "best-practices":
+      return t("audit.lighthouse.categories.bestPractices");
+    case "seo":
+      return t("audit.lighthouse.categories.seo");
+  }
 }

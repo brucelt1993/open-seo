@@ -17,6 +17,7 @@ import type {
   PagesFilters,
   PerformanceFilters,
 } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
+import { useI18n } from "@/client/i18n";
 
 export function PagesFilterBar({
   filters,
@@ -29,60 +30,62 @@ export function PagesFilterBar({
   activeFilterCount: number;
   onReset: () => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <DataTableFilterPanel activeCount={activeFilterCount} onReset={onReset}>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
         <TextFilter
-          label="Search"
+          label={t("audit.results.filters.search")}
           value={filters.query}
-          placeholder="URL, title, meta"
+          placeholder={t("audit.results.pages.filters.searchPlaceholder")}
           onChange={(query) => onChange({ ...filters, query })}
         />
         <SelectFilter
-          label="Status"
+          label={t("audit.results.filters.status")}
           value={filters.status}
           onChange={(status) => onChange({ ...filters, status })}
           options={[
-            ["all", "All"],
+            ["all", t("audit.results.filters.all")],
             ["ok", "2xx"],
             ["redirect", "3xx"],
             ["error", "4xx/5xx"],
-            ["missing", "Missing"],
+            ["missing", t("audit.results.pages.filters.statusMissing")],
           ]}
         />
         <SelectFilter
-          label="Crawl result"
+          label={t("audit.results.pages.filters.crawlResult")}
           value={filters.fetchClass}
           onChange={(fetchClass) => onChange({ ...filters, fetchClass })}
           options={[
-            ["all", "All"],
-            ["ok", "Read"],
-            ["error", "Failed"],
-            ["blocked", "Blocked"],
-            ["rate_limited", "Rate limited"],
+            ["all", t("audit.results.filters.all")],
+            ["ok", t("audit.results.pages.filters.crawlRead")],
+            ["error", t("audit.results.pages.filters.crawlFailed")],
+            ["blocked", t("audit.results.pages.filters.crawlBlocked")],
+            ["rate_limited", t("audit.results.pages.filters.crawlRateLimited")],
           ]}
         />
         <SelectFilter
-          label="Alt text"
+          label={t("audit.results.pages.filters.altText")}
           value={filters.missingAlt}
           onChange={(missingAlt) => onChange({ ...filters, missingAlt })}
           options={[
-            ["all", "All"],
-            ["yes", "Missing alt"],
-            ["no", "No missing alt"],
+            ["all", t("audit.results.filters.all")],
+            ["yes", t("audit.results.pages.filters.missingAlt")],
+            ["no", t("audit.results.pages.filters.noMissingAlt")],
           ]}
         />
       </div>
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <RangeFilter
-          label="Words"
+          label={t("audit.results.pages.filters.words")}
           min={filters.minWords}
           max={filters.maxWords}
           onMinChange={(minWords) => onChange({ ...filters, minWords })}
           onMaxChange={(maxWords) => onChange({ ...filters, maxWords })}
         />
         <RangeFilter
-          label="Speed ms"
+          label={t("audit.results.pages.filters.speedMs")}
           min={filters.minResponseMs}
           max={filters.maxResponseMs}
           onMinChange={(minResponseMs) =>
@@ -108,37 +111,39 @@ export function PerformanceFilterBar({
   activeFilterCount: number;
   onReset: () => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <DataTableFilterPanel activeCount={activeFilterCount} onReset={onReset}>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
         <TextFilter
-          label="Search"
+          label={t("audit.results.filters.search")}
           value={filters.query}
-          placeholder="URL"
+          placeholder={t("audit.results.performance.filters.searchPlaceholder")}
           onChange={(query) => onChange({ ...filters, query })}
         />
         <SelectFilter
-          label="Device"
+          label={t("audit.results.performance.filters.device")}
           value={filters.device}
           onChange={(device) => onChange({ ...filters, device })}
           options={[
-            ["all", "All"],
-            ["desktop", "Desktop"],
-            ["mobile", "Mobile"],
+            ["all", t("audit.results.filters.all")],
+            ["desktop", t("audit.results.performance.devices.desktop")],
+            ["mobile", t("audit.results.performance.devices.mobile")],
           ]}
         />
         <SelectFilter
-          label="Status"
+          label={t("audit.results.filters.status")}
           value={filters.status}
           onChange={(status) => onChange({ ...filters, status })}
           options={[
-            ["all", "All"],
-            ["ok", "OK"],
-            ["failed", "Failed"],
+            ["all", t("audit.results.filters.all")],
+            ["ok", t("audit.results.performance.filters.ok")],
+            ["failed", t("audit.results.performance.filters.failed")],
           ]}
         />
         <TextFilter
-          label="Max LCP s"
+          label={t("audit.results.performance.filters.maxLcpSeconds")}
           value={filters.maxLcpSeconds}
           placeholder="2.5"
           type="number"
@@ -147,14 +152,14 @@ export function PerformanceFilterBar({
       </div>
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <RangeFilter
-          label="Perf"
+          label={t("audit.results.performance.filters.perf")}
           min={filters.minPerf}
           max={filters.maxPerf}
           onMinChange={(minPerf) => onChange({ ...filters, minPerf })}
           onMaxChange={(maxPerf) => onChange({ ...filters, maxPerf })}
         />
         <RangeFilter
-          label="SEO"
+          label={t("audit.results.performance.filters.seo")}
           min={filters.minSeo}
           max={filters.maxSeo}
           onMinChange={(minSeo) => onChange({ ...filters, minSeo })}
@@ -179,11 +184,16 @@ export function ResultsTableToolbar({
   resultCount: number;
   totalCount: number;
 }) {
+  const { t, formatNumber } = useI18n();
+
   return (
     <DataTableToolbar
       actions={
         <span className="text-sm tabular-nums text-muted-foreground">
-          {resultCount.toLocaleString()} of {totalCount.toLocaleString()}
+          {t("audit.results.filters.countOfTotal", {
+            count: formatNumber(resultCount),
+            total: formatNumber(totalCount),
+          })}
         </span>
       }
     >

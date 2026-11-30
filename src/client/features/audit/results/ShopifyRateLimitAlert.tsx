@@ -4,8 +4,9 @@ import { Button } from "@/client/components/ui/button";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import { useAuditCapabilities } from "@/client/features/audit/shared";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import { renderingCostText } from "@/shared/audit-rendering";
+import { renderingHoldUsd } from "@/shared/audit-rendering";
 import { AuditStatus } from "@/shared/audit-status";
 
 /**
@@ -23,6 +24,7 @@ export function ShopifyRateLimitAlert({
   audit: AuditResultsData["audit"];
   rateLimitedCount: number;
 }) {
+  const { t, formatNumber } = useI18n();
   const capabilitiesQuery = useAuditCapabilities(projectId);
   const rendered = audit.config.renderJavaScript === true;
   const renderOnRerun =
@@ -41,8 +43,15 @@ export function ShopifyRateLimitAlert({
       <ShieldAlert />
       <AlertTitle>
         {audit.status === AuditStatus.Refused
-          ? "Shopify refused our crawler, so this audit couldn't reach any pages."
-          : `Shopify refused our crawler on ${rateLimitedCount} ${rateLimitedCount === 1 ? "page" : "pages"}.`}
+          ? t("audit.results.shopify.rateLimitRefusedTitle")
+          : t(
+              pluralKey(
+                rateLimitedCount,
+                "audit.results.shopify.rateLimitCountTitleOne",
+                "audit.results.shopify.rateLimitCountTitleOther",
+              ),
+              { count: formatNumber(rateLimitedCount) },
+            )}
       </AlertTitle>
       <div className="col-start-2 mt-2 flex flex-wrap items-center gap-3">
         <Button
@@ -52,15 +61,17 @@ export function ShopifyRateLimitAlert({
           onClick={() => rerun.mutate()}
         >
           {rerun.isPending
-            ? "Starting…"
+            ? t("audit.launch.startingShort")
             : renderOnRerun && !rendered
-              ? "Re-run with Render JavaScript"
-              : "Re-run audit"}
+              ? t("audit.results.shopify.rerunWithJs")
+              : t("audit.results.rerunAudit")}
         </Button>
         {/* Only hosted plans pay for rendering, so only they see a price. */}
         {renderOnRerun && isHostedClientAuthMode() && (
           <span className="text-muted-foreground">
-            {renderingCostText(audit.config.maxPages)}
+            {t("audit.launch.renderingCostAmount", {
+              amount: renderingHoldUsd(audit.config.maxPages),
+            })}
           </span>
         )}
       </div>

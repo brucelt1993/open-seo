@@ -1,4 +1,6 @@
 import type { TranslationKey } from "../../types";
+import { auditZhCn } from "./audit";
+import { auditIssuesZhCn } from "./auditIssues";
 import { authZhCn } from "./auth";
 import { backlinksZhCn } from "./backlinks";
 import { billingZhCn } from "./billing";
@@ -39,4 +41,6 @@ export const zhCnMessages: Record<TranslationKey, string> = {
   ...rankTrackingZhCn,
   ...localSeoZhCn,
   ...searchPerformanceZhCn,
+  ...auditZhCn,
+  ...auditIssuesZhCn,
 };

@@ -17,7 +17,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { SeverityBadge } from "@/client/features/audit/shared";
-import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
+import { getLocalizedIssueDescriptor } from "@/client/i18n/auditIssues";
 
 import {
   formatCtr,
@@ -50,12 +50,6 @@ import {
 } from "@/client/components/ui/table";
 import type { DashboardAuditSummary } from "@/server/features/dashboard/services/DashboardService";
 import { AuditStatus } from "@/shared/audit-status";
-
-// Plain string-keyed view of the registry: issue types from the DB are not
-// statically guaranteed to be registry keys.
-const issueTitles: Record<string, string | undefined> = Object.fromEntries(
-  Object.entries(AUDIT_ISSUE_TYPES).map(([key, value]) => [key, value.title]),
-);
 
 export function GscCard({
   projectId,
@@ -376,7 +370,8 @@ export function AuditHealthCard({
             {audit.topIssues.map((issue) => (
               <TableRow key={issue.issueType}>
                 <TableCell>
-                  {issueTitles[issue.issueType] ?? issue.issueType}
+                  {getLocalizedIssueDescriptor(issue.issueType, t)?.title ??
+                    issue.issueType}
                 </TableCell>
                 <TableCell>
                   <SeverityBadge severity={issue.severity}>

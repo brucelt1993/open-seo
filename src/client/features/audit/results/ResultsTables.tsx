@@ -30,6 +30,7 @@ import {
   numericNullsLast,
   stringNullsLast,
 } from "@/client/components/table/nullSafeSort";
+import { type tSync, useI18n } from "@/client/i18n";
 
 const performanceColumnHelper = createColumnHelper<PerformanceRowData>();
 
@@ -44,6 +45,7 @@ export function PerformanceTable({
   lighthouse: AuditLighthouseRow[];
   tabs: ReactNode;
 }) {
+  const { t, formatNumber } = useI18n();
   const [filters, setFilters] = useState<PerformanceFilters>(
     EMPTY_PERFORMANCE_FILTERS,
   );
@@ -68,8 +70,8 @@ export function PerformanceTable({
     EMPTY_PERFORMANCE_FILTERS,
   );
   const columns = useMemo(
-    () => buildPerformanceColumns({ auditId, projectId }),
-    [auditId, projectId],
+    () => buildPerformanceColumns({ auditId, projectId, t, formatNumber }),
+    [auditId, projectId, t, formatNumber],
   );
   const table = useDataTable({
     data: filteredRows,
@@ -84,7 +86,7 @@ export function PerformanceTable({
   return (
     <DataTable
       table={table}
-      empty={{ title: "No Lighthouse results" }}
+      empty={{ title: t("audit.results.performance.emptyTitle") }}
       isFiltered={activeFilterCount > 0}
       onClearFilters={resetFilters}
       toolbar={
@@ -114,13 +116,22 @@ export function PerformanceTable({
 function buildPerformanceColumns({
   auditId,
   projectId,
+  t,
+  formatNumber,
 }: {
   auditId: string;
   projectId: string;
+  t: typeof tSync;
+  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
 }): ColumnDef<PerformanceRowData>[] {
   return [
     performanceColumnHelper.accessor("pagePath", {
-      header: ({ column }) => <SortableHeader column={column} label="URL" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.url")}
+        />
+      ),
       cell: ({ getValue }) => (
         <span className="text-xs">{getValue() ?? "-"}</span>
       ),
@@ -128,24 +139,44 @@ function buildPerformanceColumns({
       meta: { cellClassName: "max-w-[180px] truncate" },
     }),
     performanceColumnHelper.accessor("strategy", {
-      header: ({ column }) => <SortableHeader column={column} label="Device" />,
-      cell: ({ getValue }) => (
-        <span className="capitalize text-xs">{getValue()}</span>
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.device")}
+        />
       ),
+      cell: ({ getValue }) => {
+        const strategy = getValue();
+        const label =
+          strategy === "desktop"
+            ? t("audit.results.performance.devices.desktop")
+            : strategy === "mobile"
+              ? t("audit.results.performance.devices.mobile")
+              : strategy;
+        return <span className="text-xs">{label}</span>;
+      },
     }),
     performanceColumnHelper.display({
       id: "status",
-      header: ({ column }) => <SortableHeader column={column} label="Status" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.status")}
+        />
+      ),
       cell: ({ row }) => {
         const isFailed = isLighthouseFailure(row.original);
         const failureMessage =
-          row.original.errorMessage ?? "Lighthouse returned no category scores";
+          row.original.errorMessage ??
+          t("audit.results.performance.noScoresError");
         return isFailed ? (
           <Badge variant="destructive" title={failureMessage}>
-            failed
+            {t("audit.results.performance.statusFailed")}
           </Badge>
         ) : (
-          <Badge variant="success">ok</Badge>
+          <Badge variant="success">
+            {t("audit.results.performance.statusOk")}
+          </Badge>
         );
       },
       enableSorting: true,
@@ -154,26 +185,53 @@ function buildPerformanceColumns({
         Number(isLighthouseFailure(right.original)),
     }),
     performanceColumnHelper.accessor("performanceScore", {
-      header: ({ column }) => <SortableHeader column={column} label="Perf" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.perf")}
+        />
+      ),
       cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
       sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("accessibilityScore", {
-      header: ({ column }) => <SortableHeader column={column} label="A11y" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.a11y")}
+        />
+      ),
       cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
       sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("seoScore", {
-      header: ({ column }) => <SortableHeader column={column} label="SEO" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.seo")}
+        />
+      ),
       cell: ({ getValue }) => <LighthouseScoreBadge score={getValue()} />,
       sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("lcpMs", {
-      header: ({ column }) => <SortableHeader column={column} label="LCP" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.lcp")}
+        />
+      ),
       cell: ({ getValue }) => {
         const value = getValue();
         return value ? (
-          <span className="text-xs">{(value / 1000).toFixed(1)}s</span>
+          <span className="text-xs">
+            {t("audit.units.seconds", {
+              value: formatNumber(value / 1000, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              }),
+            })}
+          </span>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         );
@@ -181,11 +239,21 @@ function buildPerformanceColumns({
       sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("cls", {
-      header: ({ column }) => <SortableHeader column={column} label="CLS" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.cls")}
+        />
+      ),
       cell: ({ getValue }) => {
         const value = getValue();
         return value != null ? (
-          <span className="text-xs">{value.toFixed(3)}</span>
+          <span className="text-xs">
+            {formatNumber(value, {
+              minimumFractionDigits: 3,
+              maximumFractionDigits: 3,
+            })}
+          </span>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         );
@@ -193,11 +261,18 @@ function buildPerformanceColumns({
       sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("inpMs", {
-      header: ({ column }) => <SortableHeader column={column} label="INP" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.inp")}
+        />
+      ),
       cell: ({ getValue }) => {
         const value = getValue();
         return value ? (
-          <span className="text-xs">{Math.round(value)}ms</span>
+          <span className="text-xs">
+            {t("audit.units.ms", { value: formatNumber(Math.round(value)) })}
+          </span>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         );
@@ -205,11 +280,18 @@ function buildPerformanceColumns({
       sortingFn: numericNullsLast,
     }),
     performanceColumnHelper.accessor("ttfbMs", {
-      header: ({ column }) => <SortableHeader column={column} label="TTFB" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.performance.columns.ttfb")}
+        />
+      ),
       cell: ({ getValue }) => {
         const value = getValue();
         return value ? (
-          <span className="text-xs">{Math.round(value)}ms</span>
+          <span className="text-xs">
+            {t("audit.units.ms", { value: formatNumber(Math.round(value)) })}
+          </span>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>
         );
@@ -218,7 +300,7 @@ function buildPerformanceColumns({
     }),
     performanceColumnHelper.display({
       id: "issues",
-      header: () => "Issues",
+      header: () => t("audit.results.performance.columns.issues"),
       cell: ({ row }) =>
         row.original.r2Key && !isLighthouseFailure(row.original) ? (
           <Button
@@ -232,7 +314,7 @@ function buildPerformanceColumns({
               />
             }
           >
-            View issues
+            {t("audit.results.performance.viewIssues")}
           </Button>
         ) : (
           <span className="text-xs text-muted-foreground">-</span>

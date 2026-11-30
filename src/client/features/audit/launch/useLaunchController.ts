@@ -14,6 +14,7 @@ import {
   clampMaxPagesInput,
   type LaunchFormValues,
 } from "@/client/features/audit/launch/types";
+import { formatNumber, tSync } from "@/client/i18n";
 import {
   createFormValidationErrors,
   shouldValidateFieldOnChange,
@@ -22,11 +23,13 @@ import {
   getErrorCode,
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
-import { renderingCreditsNeededText } from "@/shared/audit-rendering";
+import { renderingHoldUsd } from "@/shared/audit-rendering";
 import { useAuditCapabilities } from "@/client/features/audit/shared";
 import {
   excludePathsSchema,
   findExcludingPath,
+  MAX_EXCLUDE_PATH_LENGTH,
+  MAX_EXCLUDE_PATHS,
   splitExcludePathsInput,
 } from "@/shared/audit-exclude-paths";
 
@@ -37,7 +40,10 @@ function getLaunchValidationErrors(
 ) {
   return createFormValidationErrors({
     fields: {
-      url: !value.url.trim() && validate.url ? "Please enter a URL." : null,
+      url:
+        !value.url.trim() && validate.url
+          ? tSync("audit.launch.validation.urlRequired")
+          : null,
       excludePathsInput: validate.excludePaths
         ? getExcludePathsError(value)
         : null,
@@ -46,10 +52,28 @@ function getLaunchValidationErrors(
 }
 
 function getExcludePathsError(value: LaunchFormValues) {
-  const parsed = excludePathsSchema.safeParse(
-    splitExcludePathsInput(value.excludePathsInput),
-  );
-  if (!parsed.success) return parsed.error.issues[0].message;
+  const paths = splitExcludePathsInput(value.excludePathsInput);
+  const parsed = excludePathsSchema.safeParse(paths);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    if (issue.code === "too_big") {
+      return issue.path.length === 0
+        ? tSync("audit.launch.validation.tooManyExcludePaths", {
+            max: formatNumber(MAX_EXCLUDE_PATHS),
+          })
+        : tSync("audit.launch.validation.excludePathTooLong", {
+            max: formatNumber(MAX_EXCLUDE_PATH_LENGTH),
+          });
+    }
+    if (issue.code === "custom") {
+      const idx = typeof issue.path[0] === "number" ? issue.path[0] : -1;
+      const badPath = idx >= 0 ? (paths[idx] ?? "") : "";
+      return tSync("audit.launch.validation.invalidExcludePath", {
+        path: badPath,
+      });
+    }
+    return issue.message;
+  }
   // The form takes a bare domain; the server adds the scheme the same way.
   const url = value.url.trim();
   const excludingPath = findExcludingPath(
@@ -57,7 +81,9 @@ function getExcludePathsError(value: LaunchFormValues) {
     /^https?:\/\//i.test(url) ? url : `https://${url}`,
   );
   return excludingPath
-    ? `"${excludingPath}" excludes the URL the audit starts from.`
+    ? tSync("audit.launch.validation.excludesStartUrl", {
+        path: excludingPath,
+      })
     : null;
 }
 
@@ -124,7 +150,7 @@ export function useLaunchController({
           renderJavaScript: value.renderJavaScript,
           excludePaths: splitExcludePathsInput(value.excludePathsInput),
         });
-        toast.success("Audit started!");
+        toast.success(tSync("audit.launch.startedToast"));
         onAuditStarted(result.auditId);
       } catch (error) {
         // Starting an audit refuses for credits only when the rendering hold
@@ -134,8 +160,11 @@ export function useLaunchController({
           getErrorCode(error) === "INSUFFICIENT_CREDITS";
         setOutOfCredits(creditsShort);
         const message = creditsShort
-          ? renderingCreditsNeededText(effectiveMaxPages)
-          : getStandardErrorMessage(error, "Failed to start audit");
+          ? tSync("audit.launch.renderingCreditsNeeded", {
+              count: formatNumber(effectiveMaxPages),
+              amount: renderingHoldUsd(effectiveMaxPages),
+            })
+          : getStandardErrorMessage(error, tSync("audit.launch.startFailed"));
         formApi.setErrorMap({
           onSubmit: createFormValidationErrors({ form: message }),
         });
@@ -195,7 +224,7 @@ function useLaunchMutations({ projectId }: { projectId: string }) {
       deleteAudit({ data: { projectId, auditId } }),
     onSuccess: () => {
       void invalidateHistory();
-      toast.success("Audit deleted");
+      toast.success(tSync("audit.launch.deletedToast"));
     },
   });
 

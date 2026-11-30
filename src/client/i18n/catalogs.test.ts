@@ -2,13 +2,20 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type * as React from "react";
 import { sortBy } from "remeda";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { AUDIT_ISSUE_TYPES, type AuditIssueType } from "@/shared/audit-issues";
+import { RENDERED_CRAWL_TIME_LIMIT_HOURS } from "@/shared/audit-limits";
+import {
+  getLocalizedAuditIssue,
+  getLocalizedIssueDescriptor,
+} from "./auditIssues";
 import {
   type AppLocale,
   isTranslationKey,
   registerMessages,
   type RichTextProps,
   type RichTextRenderer,
+  setLocale,
   type TranslationKey,
   type TranslationParamNames,
   type TranslationParams,
@@ -137,5 +144,96 @@ describe("client i18n catalogs", () => {
     );
     expect(rankParts).not.toContain("exportRows");
     expect(rankParts).not.toContain("captureClientEvent");
+  });
+
+  it("provides localized title, explanation, and howToFix for every AUDIT_ISSUE_TYPES entry in en and zh-CN", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("navigator", { languages: ["en-US"], language: "en-US" });
+    vi.stubGlobal("document", { documentElement: { lang: "en" } });
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+      },
+      dispatchEvent: () => true,
+    });
+
+    try {
+      registerMessages("en", enMessages);
+      registerMessages("zh-CN", zhCnMessages);
+
+      const enRecord: Record<string, string> = enMessages;
+      const zhRecord: Record<string, string> = zhCnMessages;
+      const issueTypes = Object.keys(AUDIT_ISSUE_TYPES).filter(
+        (key): key is AuditIssueType => Object.hasOwn(AUDIT_ISSUE_TYPES, key),
+      );
+      expect(issueTypes.length).toBeGreaterThan(0);
+
+      for (const issueType of issueTypes) {
+        for (const field of ["title", "explanation", "howToFix"] as const) {
+          const key = `auditIssues.${issueType}.${field}`;
+          expect(Object.hasOwn(enRecord, key), `en missing ${key}`).toBe(true);
+          expect(Object.hasOwn(zhRecord, key), `zh-CN missing ${key}`).toBe(
+            true,
+          );
+          expect(
+            enRecord[key]?.trim().length,
+            `en empty ${key}`,
+          ).toBeGreaterThan(0);
+          expect(
+            zhRecord[key]?.trim().length,
+            `zh-CN empty ${key}`,
+          ).toBeGreaterThan(0);
+        }
+      }
+
+      await setLocale("en");
+      for (const issueType of issueTypes) {
+        const descriptor = AUDIT_ISSUE_TYPES[issueType];
+        const localizedEn = getLocalizedAuditIssue(issueType);
+        expect(localizedEn.severity, issueType).toBe(descriptor.severity);
+        expect(localizedEn.title, issueType).toBe(descriptor.title);
+        expect(localizedEn.explanation, issueType).toBe(descriptor.explanation);
+        expect(localizedEn.howToFix, issueType).toBe(descriptor.howToFix);
+      }
+
+      await setLocale("zh-CN");
+      for (const issueType of issueTypes) {
+        const descriptor = AUDIT_ISSUE_TYPES[issueType];
+        const localizedZh = getLocalizedAuditIssue(issueType);
+        expect(localizedZh.severity, issueType).toBe(descriptor.severity);
+        expect(localizedZh.title.trim().length, issueType).toBeGreaterThan(0);
+        expect(
+          localizedZh.explanation.trim().length,
+          issueType,
+        ).toBeGreaterThan(0);
+        expect(localizedZh.howToFix.trim().length, issueType).toBeGreaterThan(
+          0,
+        );
+        expect(localizedZh.title, issueType).not.toBe(descriptor.title);
+
+        if (descriptor.howToFix.includes("https://openseo.so/docs/crawler")) {
+          expect(localizedZh.howToFix, issueType).toContain(
+            "https://openseo.so/docs/crawler",
+          );
+        }
+        if (descriptor.howToFix.includes("OpenSEO-Audit")) {
+          expect(localizedZh.howToFix, issueType).toContain("OpenSEO-Audit");
+        }
+      }
+
+      expect(getLocalizedAuditIssue("crawl-time-limit").explanation).toContain(
+        String(RENDERED_CRAWL_TIME_LIMIT_HOURS),
+      );
+      expect(getLocalizedIssueDescriptor("unknown-legacy-issue")).toBeNull();
+      expect(getLocalizedIssueDescriptor("missing-title")?.title).toBe(
+        zhCnMessages["auditIssues.missing-title.title"],
+      );
+    } finally {
+      await setLocale("en");
+      vi.unstubAllGlobals();
+    }
   });
 });

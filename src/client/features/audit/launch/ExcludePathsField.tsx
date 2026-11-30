@@ -12,6 +12,7 @@ import {
 } from "@/client/components/ui/field";
 import { Textarea } from "@/client/components/ui/textarea";
 import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
+import { RichText, useI18n } from "@/client/i18n";
 import { getFieldError } from "@/client/lib/forms";
 
 /** Collapsed by default: most audits never exclude anything. */
@@ -20,6 +21,8 @@ export function ExcludePathsField({
 }: {
   launchForm: ReturnType<typeof useLaunchController>["launchForm"];
 }) {
+  const { t } = useI18n();
+
   return (
     <launchForm.Field name="excludePathsInput">
       {(field) => {
@@ -28,12 +31,12 @@ export function ExcludePathsField({
           <Collapsible className="lg:col-span-12">
             <CollapsibleTrigger className="group inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
               <ChevronRight className="size-4 transition-transform group-data-panel-open:rotate-90" />
-              Advanced
+              {t("audit.launch.advanced")}
             </CollapsibleTrigger>
             <CollapsibleContent className="pt-3">
               <Field className="max-w-xl">
                 <FieldLabel htmlFor="audit-exclude-paths">
-                  Exclude paths
+                  {t("audit.launch.excludePathsLabel")}
                 </FieldLabel>
                 <Textarea
                   id="audit-exclude-paths"
@@ -46,9 +49,12 @@ export function ExcludePathsField({
                   onChange={(event) => field.handleChange(event.target.value)}
                 />
                 <FieldDescription>
-                  One path per line. <code>/blog/</code> skips every page under
-                  /blog/, and <code>*</code> matches anything. Skipped pages
-                  aren't crawled and don't count toward Max pages.
+                  <RichText
+                    id="audit.launch.excludePathsDescription"
+                    components={{
+                      code: (children) => <code>{children}</code>,
+                    }}
+                  />
                 </FieldDescription>
               </Field>
             </CollapsibleContent>
