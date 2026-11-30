@@ -79,6 +79,13 @@ const EAGER_DENYLIST: Array<{
       "lazy-loaded behind the page-analyzer dynamic import " +
       "(site-audit-workflow-helpers.ts)",
   },
+  {
+    // Chinese translation catalogs must never enter any Worker bundle (including
+    // single-module standalone builds), where ASCII escaping inflates isolate heap.
+    pattern: /src\/client\/i18n\/messages\/zh-CN\//,
+    expected:
+      "lazy-loaded only in browser builds behind the !import.meta.env.SSR guard in src/client/i18n/app.ts",
+  },
 ];
 
 /**
