@@ -101,7 +101,7 @@ export const billingZhCn = {
   "billing.summary.topUpTitle": "充值额度",
   "billing.summary.topUpSummaryFree":
     "月度额度不够用？升级至付费套餐后可随时按需购买充值额度，充值额度永久有效。",
-  "billing.summary.topUpSummaryPaid": "永久有效，并在月度额度用完后优先消耗。",
+  "billing.summary.topUpSummaryPaid": "永久有效，在月度额度用完后使用。",
   "billing.summary.buyCredits": "购买额度",
   "billing.summary.topUpAriaLabel": "充值金额（美元）",
   "billing.summary.buyAmount": "购买 ${amount} 额度",
