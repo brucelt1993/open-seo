@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed.
+Accepted.
 
 ## Intent and why
 
@@ -58,7 +58,7 @@ This design adds native, full-coverage English (`en`) and Simplified Chinese (`z
 
 ### Locale state and persistence
 
-`src/client/i18n/locale.ts` follows the same external-store pattern as `src/client/lib/theme.ts`:
+`src/client/i18n/core.ts` follows the same external-store pattern as `src/client/lib/theme.ts`:
 
 - **Type & storage:** `AppLocale = "en" | "zh-CN"`, persisted under `localStorage` key `"openseo-locale"`. If `localStorage` throws (private mode or storage restrictions), the selection is held in a module-level fallback variable for the current page session.
 - **Initial resolution order:** stored `localStorage` value (if valid) → in-memory fallback → `navigator.languages` / `navigator.language` (any tag starting with `zh`, case-insensitive, resolves to `"zh-CN"`, otherwise `"en"`).
@@ -74,7 +74,7 @@ To let shared UI modules (such as `DataTable`, `TablePagination`, `RankTrackingC
 
 Catalogs live under `src/client/i18n/messages/`:
 
-- `messages/en/` splits strings by domain (`common.ts`, `nav.ts`, `auth.ts`, `settings.ts`, `dashboard.ts`, `keywords.ts`, `savedKeywords.ts`, `domain.ts`, `backlinks.ts`, `rankTracking.ts`, `localSeo.ts`, `audit.ts`, `auditIssues.ts`, `aiVisibility.ts`, `aiSearch.ts`, `searchPerformance.ts`, `reports.ts`, `sam.ts`, `billing.ts`, `projects.ts`, `onboarding.ts`, `integrations.ts`, `help.ts`, `errors.ts`, `widgets.ts`, plus `index.ts` merging them into `enMessages`).
+- `messages/en/` splits strings by domain (`common.ts`, `nav.ts`, `auth.ts`, `settings.ts`, `dashboard.ts`, `keywords.ts`, `savedKeywords.ts`, `domain.ts`, `backlinks.ts`, `rankTracking.ts`, `localSeo.ts`, `audit.ts`, `auditIssues.ts`, `aiVisibility.ts`, `aiVisibilitySetup.ts`, `aiSearch.ts`, `searchPerformance.ts`, `reports.ts`, `sam.ts`, `billing.ts`, `projects.ts`, `onboarding.ts`, `integrations.ts`, `help.ts`, `errors.ts`, `widgets.ts`, plus `index.ts` merging them into `enMessages`).
 - `messages/zh-CN/` mirrors the same domain modules and merges them in `messages/zh-CN/index.ts` typed as `Record<TranslationKey, string>`, ensuring TypeScript rejects missing or extra keys at compile time.
 - **Typed interpolation:** placeholders use `{name}` syntax (e.g. `"{count} keywords"`). `TranslationParams<K>` extracts placeholder names from the `en` string literal types so callers must pass every required placeholder with matching names. Keys without placeholders accept no params argument.
 - **Inline rich text:** `<RichText id="..." values={...} components={{ link: ..., code: ... }} />` parses simple `<tag>content</tag>` segments in translated strings into React nodes without `dangerouslySetInnerHTML`, allowing natural word-order changes between English and Chinese when sentences contain `<Link>`, `<a>`, `<code>`, or `<strong>`.
@@ -83,13 +83,13 @@ Catalogs live under `src/client/i18n/messages/`:
 ### Worker isolation and flicker-free client loading
 
 - **Zero Worker footprint:** the dynamic import of `messages/zh-CN` is guarded behind `if (!import.meta.env.SSR || import.meta.env.MODE === "test")`. Because Vite replaces `import.meta.env.SSR` statically with `true` in all server builds (`ssr`, `open_seo_audit`, and `standalone`), Rolldown eliminates the `zh-CN` import completely from every Worker bundle.
-- **Permanent build guard:** `vite-plugin-lean-worker-bundle.ts` adds a denylist pattern for `/src\/client\/i18n\/messages\/zh-CN\//` on Worker builds so CI fails if Chinese catalogs ever leak into a Worker bundle.
+- **Permanent build guard:** `vite-plugin-lean-worker-bundle.ts` adds an `allWorkerChunks: true` denylist pattern for `/src\/client\/i18n\/messages\/zh-CN\//` checked against all Worker build chunks (including dynamic chunks and standalone builds) so CI fails if Chinese catalogs ever leak into a Worker bundle.
 - **Single cached client chunk:** on the client, `messages/zh-CN` builds as one immutable hashed async chunk. If the initial resolved locale is `"zh-CN"`, client bootstrap starts loading it immediately and `<LocaleGate>` inside `<ClientOnly>` waits for that single chunk (showing `<PageLoading />`) before mounting the app tree, eliminating an English-to-Chinese flash. Once cached in memory, all route transitions and subsequent language switches are synchronous.
 - **Atomic interactive switching & fallback:** calling `setLocale("zh-CN")` loads the chunk before committing the store update so the interface switches atomically in one render. If chunk loading fails (for example, offline after a deploy), the app does not crash and `t()` always falls back to `enMessages[key]`.
 
 ### Formatting, document titles, error messages, and shared registries
 
-- **Formatting (`src/client/i18n/format.ts`):** provides locale-aware `formatNumber`, `formatCurrency` / compact counts, `formatDate`, `formatDateTime`, `formatRelativeTime` (replacing hardcoded `"en-US"` and `"just now"` in `src/client/lib/relative-time.ts`), and localized region/country names via `Intl.DisplayNames([activeLocale], { type: "region" })`.
+- **Formatting (`src/client/i18n/format.ts`):** provides locale-aware `formatNumber` (including `Intl.NumberFormatOptions` for compact/currency formatting), `formatDate`, `formatDateTime`, `formatRelativeTime` (replacing hardcoded `"en-US"` and `"just now"` in `src/client/lib/relative-time.ts`), localized region/country names (`formatCountryName`), and localized language names (`formatLanguageName`) via `Intl.DisplayNames`.
 - **Browser tab titles:** `pageHead(titleKey)` sets the route title using the active catalog, and a lightweight `<DocumentTitleSync />` mounted inside `<ClientOnly>` watches route matches and `useLocale()` to update `document.title` immediately when the user switches languages without re-running route loaders.
 - **Client error messages (`src/client/lib/error-messages.ts`):**
   - OpenSEO `ErrorCode` messages resolve dynamically through `tSync(...)` at call time rather than caching static English strings at module evaluation time.
@@ -110,7 +110,7 @@ Catalogs live under `src/client/i18n/messages/`:
 
 ### Language switcher UI
 
-A reusable `LanguagePreferenceRadio` (based on `SegmentedToggle` with options `English` / `中文`) and compact button variant live in `src/client/components/LanguagePreferenceControl.tsx`:
+A reusable `LanguagePreferenceRadio` (based on `SegmentedToggle` with options `English` / `中文`), `LanguageCompactToggle`, and `LanguagePreferenceDropdownItems` live in `src/client/components/LanguagePreferenceControl.tsx`:
 
 - **Settings → Appearance** (`src/routes/_app/settings/index.tsx`): placed alongside Theme and Distance unit.
 - **Sidebar footer** (`src/client/components/Sidebar.tsx`): shown inside the Account `DropdownMenu` right below Theme when Better Auth accounts are active; when no account dropdown is present (`everyapp`, `local_noauth`, `cloudflare_access`), rendered as a compact footer switcher row beside Settings so switching remains one click away in every auth mode.
@@ -142,6 +142,5 @@ A reusable `LanguagePreferenceRadio` (based on `SegmentedToggle` with options `E
 ## Left to the builder
 
 - Exact per-domain key naming conventions within `src/client/i18n/messages/<locale>/` (using flat dotted `<domain>.<section>.<label>` keys).
-- The order and batching for migrating the client feature folders (`src/client/features/**`), shared UI components (`src/client/components/**`), and route files (`src/routes/**`).
 - Exact wording of individual Chinese UI strings outside the standardized core terms above, while preserving accurate meaning, concise button/header lengths, and identical `{placeholder}` tokens.
 - Internal helper decomposition and verification suite covering locale resolution, fallback behavior, interpolation, `<RichText>`, and `en` / `zh-CN` key and placeholder parity.

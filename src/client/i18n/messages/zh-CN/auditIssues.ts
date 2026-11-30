@@ -5,33 +5,33 @@ export const auditIssuesZhCn = {
   "auditIssues.blocked-page.explanation":
     "站点未返回页面内容，而是返回了人机验证或拒绝访问响应（例如 Cloudflare 验证或 403）。我们如实报告这一情况，而不是将其误判为页面损坏——但这表明该页面无法完成审计，搜索引擎等其他爬虫也可能遇到类似阻碍。",
   "auditIssues.blocked-page.howToFix":
-    '如果你是该站点所有者，请在 WAF 或防爬设置中将 "OpenSEO-Audit" User-Agent 加入白名单（在 Cloudflare 中，可创建一条 WAF 自定义规则，当 User-Agent 包含 "OpenSEO-Audit" 时跳过机器人防护；部分免费套餐可能需要适当放宽防护策略），然后重新运行审计。若站点托管于 Shopify，请改用 Crawler access（在 Shopify 后台依次进入 Online Store → Preferences → Crawler access），并将生成的签名粘贴到 OpenSEO 的 Settings → Crawler access 中。允许并验证爬虫的方法：https://openseo.so/docs/crawler',
+    '如果你是该站点所有者，请在 WAF 或防爬设置中将 "OpenSEO-Audit" User-Agent 加入白名单（在 Cloudflare 中，可创建一条 WAF 自定义规则，当 User-Agent 包含 "OpenSEO-Audit" 时跳过机器人防护；部分免费套餐可能需要适当放宽防护策略），然后重新运行审计。若站点托管于 Shopify，请改用 Crawler access（在 Shopify 后台依次进入 Online Store → Preferences → Crawler access），并将生成的签名粘贴到 OpenSEO 的「项目设置 → 集成 → Shopify」中。允许并验证爬虫的方法：https://openseo.so/docs/crawler',
   "auditIssues.javascript-rendering-suspected.title":
     "页面内容可能需要 JavaScript 渲染",
   "auditIssues.javascript-rendering-suspected.explanation":
     "该页面的 HTML 中包含 JavaScript 应用容器，但几乎没有可读文本，也没有标题、链接或图片。页面内容可能依赖浏览器动态加载，或在渲染时仍在加载中。由于当前 HTML 可能不完整，已跳过内容检查。",
   "auditIssues.javascript-rendering-suspected.howToFix":
-    "如果本次审计未启用 JavaScript 渲染，请开启 Render JavaScript 后重新运行审计以检查加载后的内容。为确保可靠抓取，建议通过服务端渲染或预渲染在初始 HTML 中输出核心内容与导航。该提示并不代表搜索引擎一定无法索引此页面。",
+    "如果本次审计未启用 JavaScript 渲染，请开启「渲染 JavaScript」后重新运行审计以检查加载后的内容。为确保可靠抓取，建议通过服务端渲染或预渲染在初始 HTML 中输出核心内容与导航。该提示并不代表搜索引擎一定无法索引此页面。",
   "auditIssues.rate-limited-page.title": "请求速率受限 (429)",
   "auditIssues.rate-limited-page.explanation":
     "服务器返回了 429 Too Many Requests，导致该页面无法审计。爬虫已按照服务器返回的 Retry-After 等待并重试一次后跳过该页面。",
   "auditIssues.rate-limited-page.howToFix":
-    '请提高针对爬虫的速率限制阈值，或在限流规则中将 "OpenSEO-Audit" User-Agent 加入白名单（在 Cloudflare 中，可为匹配该 User-Agent 的请求添加限流规则例外），然后重新运行审计。如果限制较严，减少抓取页面数也有助于完成扫描。对于 Shopify 站点，若本次审计未启用 JavaScript 渲染，请开启 Render JavaScript 后重试。允许并验证爬虫的方法：https://openseo.so/docs/crawler',
+    '请提高针对爬虫的速率限制阈值，或在限流规则中将 "OpenSEO-Audit" User-Agent 加入白名单（在 Cloudflare 中，可为匹配该 User-Agent 的请求添加限流规则例外），然后重新运行审计。如果限制较严，减少抓取页面数也有助于完成扫描。对于 Shopify 站点，若本次审计未启用 JavaScript 渲染，请开启「渲染 JavaScript」后重试。允许并验证爬虫的方法：https://openseo.so/docs/crawler',
   "auditIssues.crawl-rate-limited.title": "抓取提前终止：触发速率限制",
   "auditIssues.crawl-rate-limited.explanation":
     "站点连续多次返回 429 Too Many Requests 拒绝请求，或让爬虫等待过久，因此我们已停止继续抓取。当前报告数据不完整；未请求的 URL 不会被记为损坏或受限。",
   "auditIssues.crawl-rate-limited.howToFix":
-    "请等待站点速率限制重置后重新运行审计，或联系站点所有者放行 OpenSEO-Audit 爬虫（https://openseo.so/docs/crawler）。对于 Shopify 站点，若本次审计未启用 JavaScript 渲染，请开启 Render JavaScript 后重试。",
+    "请等待站点速率限制重置后重新运行审计，或联系站点所有者放行 OpenSEO-Audit 爬虫（https://openseo.so/docs/crawler）。对于 Shopify 站点，若本次审计未启用 JavaScript 渲染，请开启「渲染 JavaScript」后重试。",
   "auditIssues.crawl-time-limit.title": "抓取提前终止：达到时间上限",
   "auditIssues.crawl-time-limit.explanation":
     "启用 JavaScript 渲染的审计会在 {hours} 小时后停止抓取，本次审计已达到该上限。当前报告数据不完整；尚未抓取的 URL 不会被记为损坏页面。",
   "auditIssues.crawl-time-limit.howToFix":
-    "请调低页面数量上限后重新运行审计；如果站点内容和链接已直接包含在初始 HTML 中，也可以关闭 Render JavaScript 后再运行。系统仅按实际渲染的页面计费。",
+    "请调低页面数量上限后重新运行审计；如果站点内容和链接已直接包含在初始 HTML 中，也可以关闭「渲染 JavaScript」后再运行。系统仅按实际渲染的页面计费。",
   "auditIssues.crawl-credits-exhausted.title": "抓取提前终止：达到费用上限",
   "auditIssues.crawl-credits-exhausted.explanation":
     "该站点有大量页面需要使用高级渲染器，导致本次审计达到费用上限并停止。系统仅会按实际完成渲染的页面计费。",
   "auditIssues.crawl-credits-exhausted.howToFix":
-    "如果站点无需依赖 JavaScript 即可展示内容，请关闭 Render JavaScript 后重新运行审计。",
+    "如果站点无需依赖 JavaScript 即可展示内容，请关闭「渲染 JavaScript」后重新运行审计。",
   "auditIssues.crawl-page-limit.title": "抓取提前终止：达到页面上限",
   "auditIssues.crawl-page-limit.explanation":
     "审计在访问完所有已发现的 URL 前就达到了页面数量上限，因此本报告仅覆盖站点的一部分。部分抓取不会执行孤立页面检查。",

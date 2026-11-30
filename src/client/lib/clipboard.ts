@@ -1,4 +1,5 @@
 import { normalizeExportValue, type CsvValue, type ExportValue } from "./csv";
+import { tSync } from "@/client/i18n";
 import { safeHttpUrl } from "@/shared/safe-url";
 
 export const GOOGLE_SHEETS_NEW_URL = "https://sheets.new";
@@ -8,7 +9,7 @@ export async function copyTableToClipboard(
   rows: CsvValue[][],
 ): Promise<void> {
   if (typeof navigator === "undefined" || !navigator.clipboard?.write) {
-    throw new Error("Clipboard API not available in this browser.");
+    throw new Error(tSync("common.errors.copyFailed"));
   }
 
   const safeRows = rows.map((row) =>

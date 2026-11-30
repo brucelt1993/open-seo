@@ -69,7 +69,7 @@ export function RankTrackingOverview({
   projectId: string;
   configId: string;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale, formatNumber } = useI18n();
   const [sinceDays, setSinceDays] = useState(730);
 
   const buckets = useMemo(
@@ -177,6 +177,7 @@ export function RankTrackingOverview({
                         labelFormatter={(label) =>
                           formatDateLabel(label, locale)
                         }
+                        valueFormatter={(value) => formatNumber(Number(value))}
                       />
                     }
                   />

@@ -40,6 +40,7 @@ const localeLoaders = new Map<
   () => Promise<Partial<Record<TranslationKey, string>>>
 >();
 const inflightLoads = new Map<AppLocale, Promise<boolean>>();
+const pendingLoadNotifications = new Set<AppLocale>();
 const subscribers = new Set<() => void>();
 
 function isAppLocale(value: unknown): value is AppLocale {
@@ -130,15 +131,21 @@ function handleWindowLocaleChange(): void {
   notifySubscribers();
 }
 
-function handleWindowStorage(event: StorageEvent): void {
-  if (event.key && event.key !== LOCALE_STORAGE_KEY) return;
+async function syncLocaleFromStorage(): Promise<void> {
+  const seq = ++setLocaleSeq;
   unsavedLocale = null;
   const next = getLocale();
-  applyDocumentLocale(next);
   if (!loadedLocales.has(next) && localeLoaders.has(next)) {
-    void ensureLocaleLoaded(next);
+    await loadLocale(next, false);
   }
+  if (seq !== setLocaleSeq) return;
+  applyDocumentLocale(next);
   notifySubscribers();
+}
+
+function handleWindowStorage(event: StorageEvent): void {
+  if (event.key && event.key !== LOCALE_STORAGE_KEY) return;
+  void syncLocaleFromStorage();
 }
 
 function attachWindowListeners(): void {
@@ -201,15 +208,25 @@ export function registerLocaleLoader(
   loadedLocales.delete(locale);
   settledLocales.delete(locale);
   inflightLoads.delete(locale);
+  pendingLoadNotifications.delete(locale);
   notifyLocaleSubscribers();
 }
 
-export async function ensureLocaleLoaded(locale: AppLocale): Promise<boolean> {
+async function loadLocale(
+  locale: AppLocale,
+  notifyOnSettle: boolean,
+): Promise<boolean> {
   if (loadedLocales.has(locale)) return true;
+  if (notifyOnSettle) {
+    pendingLoadNotifications.add(locale);
+  }
   const existing = inflightLoads.get(locale);
   if (existing) return existing;
   const loader = localeLoaders.get(locale);
-  if (!loader) return false;
+  if (!loader) {
+    pendingLoadNotifications.delete(locale);
+    return false;
+  }
 
   const loadPromise = loader()
     .then((messages) => {
@@ -224,7 +241,9 @@ export async function ensureLocaleLoaded(locale: AppLocale): Promise<boolean> {
       if (localeLoaders.get(locale) === loader) {
         settledLocales.add(locale);
         inflightLoads.delete(locale);
-        notifyLocaleSubscribers();
+        if (pendingLoadNotifications.delete(locale)) {
+          notifyLocaleSubscribers();
+        }
       }
     });
 
@@ -232,10 +251,14 @@ export async function ensureLocaleLoaded(locale: AppLocale): Promise<boolean> {
   return loadPromise;
 }
 
+export function ensureLocaleLoaded(locale: AppLocale): Promise<boolean> {
+  return loadLocale(locale, true);
+}
+
 export async function setLocale(next: AppLocale): Promise<void> {
   const seq = ++setLocaleSeq;
   if (!loadedLocales.has(next) && localeLoaders.has(next)) {
-    await ensureLocaleLoaded(next);
+    await loadLocale(next, false);
   }
   if (seq !== setLocaleSeq) return;
   writeStoredLocale(next);

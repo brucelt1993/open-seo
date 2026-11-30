@@ -29,10 +29,6 @@ import {
   PAGE_TITLE_META_NAME,
   pageHead,
 } from "@/client/lib/pageHead";
-import {
-  getAuthErrorMessage,
-  getStandardErrorMessage,
-} from "@/client/lib/error-messages";
 import { formatRelativeTime as formatSharedRelativeTime } from "@/client/lib/relative-time";
 import { initAppI18n, LocaleGate } from "./app";
 import {
@@ -61,24 +57,17 @@ import {
 import { enMessages } from "./messages/en";
 import { zhCnMessages } from "./messages/zh-CN";
 
-type FakeStorage = {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-  removeItem: (key: string) => void;
-  clear: () => void;
-};
-
 const el = React.createElement;
 
-function createMemoryStorage(shouldThrow = false): FakeStorage {
+function createMemoryStorage(shouldThrow = false) {
   const store = new Map<string, string>();
   const guard = () => {
     if (shouldThrow) throw new Error("storage blocked");
   };
   return {
-    getItem: (key) => (guard(), store.get(key) ?? null),
-    setItem: (k, v) => (guard(), void store.set(k, v)),
-    removeItem: (key) => (guard(), void store.delete(key)),
+    getItem: (key: string) => (guard(), store.get(key) ?? null),
+    setItem: (k: string, v: string) => (guard(), void store.set(k, v)),
+    removeItem: (key: string) => (guard(), void store.delete(key)),
     clear: () => store.clear(),
   };
 }
@@ -86,7 +75,10 @@ function createMemoryStorage(shouldThrow = false): FakeStorage {
 function stubBrowserEnv({
   languages = ["en-US"],
   storage = createMemoryStorage(),
-}: { languages?: readonly string[]; storage?: FakeStorage } = {}) {
+}: {
+  languages?: readonly string[];
+  storage?: ReturnType<typeof createMemoryStorage>;
+} = {}) {
   const docElement = { lang: "en" };
   const listeners = new Map<string, Set<(event: unknown) => void>>();
   const addEventListener = vi.fn((type: string, fn: (e: unknown) => void) => {
@@ -94,10 +86,8 @@ function stubBrowserEnv({
     set.add(fn);
     listeners.set(type, set);
   });
-  const removeEventListener = vi.fn(
-    (type: string, fn: (e: unknown) => void) => {
-      listeners.get(type)?.delete(fn);
-    },
+  const removeEventListener = vi.fn((type: string, fn: (e: unknown) => void) =>
+    listeners.get(type)?.delete(fn),
   );
   const dispatchEvent = vi.fn((event: { type: string; key?: string }) => {
     for (const fn of listeners.get(event.type) ?? []) fn(event);
@@ -122,7 +112,7 @@ function stubBrowserEnv({
 }
 
 function runInitScript(
-  storage: FakeStorage,
+  storage: ReturnType<typeof createMemoryStorage>,
   languages: readonly string[],
 ): string {
   const { docElement } = stubBrowserEnv({ storage, languages });
@@ -149,6 +139,25 @@ const renderHelpHint = () =>
 const renderLocaleGate = () =>
   renderToStaticMarkup(el(LocaleGate, null, el("span", null, "AppMounted")));
 
+function captureStoreSubscribe(withI18n = false) {
+  capturedSubscribes.length = 0;
+  function Probe() {
+    useLocale();
+    if (withI18n) useI18n();
+    return null;
+  }
+  renderToStaticMarkup(el(Probe));
+  const subscribe = capturedSubscribes[0];
+  expect(subscribe).toBeTypeOf("function");
+  return subscribe;
+}
+
+function registerDeferredZhCn() {
+  let resolve!: (messages: typeof zhCnMessages) => void;
+  registerLocaleLoader("zh-CN", () => new Promise((r) => (resolve = r)));
+  return () => resolve(zhCnMessages);
+}
+
 describe("client i18n runtime", () => {
   beforeEach(async () => {
     const { storage } = stubBrowserEnv();
@@ -164,17 +173,16 @@ describe("client i18n runtime", () => {
 
   it("exposes supported locales and resolves browser preference in priority order", () => {
     expect(SUPPORTED_LOCALES).toEqual(["en", "zh-CN"]);
-    for (const [langs, expected] of [
-      [["zh-CN"], "zh-CN"],
-      [["zh-TW"], "zh-CN"],
-      [["zh-Hans-SG"], "zh-CN"],
-      [["fr", "zh-CN"], "zh-CN"],
-      [["en-US", "zh-CN"], "en"],
-      [["fr", "ja"], "en"],
-      [[], "en"],
-    ] as const) {
-      expect(resolveBrowserLocale(langs)).toBe(expected);
-    }
+    expect(
+      [["zh-CN"], ["zh-TW"], ["zh-Hans-SG"], ["fr", "zh-CN"]].map((l) =>
+        resolveBrowserLocale(l),
+      ),
+    ).toEqual(["zh-CN", "zh-CN", "zh-CN", "zh-CN"]);
+    expect(
+      [["en-US", "zh-CN"], ["fr", "ja"], []].map((l) =>
+        resolveBrowserLocale(l),
+      ),
+    ).toEqual(["en", "en", "en"]);
   });
 
   it("persists locale to localStorage and falls back to in-memory preference when localStorage throws", async () => {
@@ -246,9 +254,11 @@ describe("client i18n runtime", () => {
         components: { link: (c) => el("a", { href: "/x" }, c) },
       }),
     );
-    expect(edgeHtml).not.toContain("<script>");
-    expect(edgeHtml).not.toContain("<unknown>");
-    expect(edgeHtml).not.toContain('<a href="/x">');
+    expect([
+      edgeHtml.includes("<script>"),
+      edgeHtml.includes("<unknown>"),
+      edgeHtml.includes('<a href="/x">'),
+    ]).toEqual([false, false, false]);
     expect(edgeHtml).toContain("&lt;unknown&gt;");
     expect(edgeHtml).toContain("&lt;link&gt;");
     expect(edgeHtml).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -278,43 +288,43 @@ describe("client i18n runtime", () => {
   });
 
   it("selects singular vs plural keys via pluralKey", () => {
-    const one = "common.count.keywordsOne";
-    const other = "common.count.keywordsOther";
-    expect(pluralKey(1, one, other)).toBe(one);
-    expect(pluralKey(0, one, other)).toBe(other);
-    expect(pluralKey(5, one, other)).toBe(other);
+    const [one, other] = [
+      "common.count.keywordsOne",
+      "common.count.keywordsOther",
+    ] as const;
+    expect([
+      pluralKey(1, one, other),
+      pluralKey(0, one, other),
+      pluralKey(5, one, other),
+    ]).toEqual([one, other, other]);
   });
 
   it("translates pageHead and formatPageTitle across locales", async () => {
-    expect(formatPageTitle("nav.settings")).toBe("Settings - OpenSEO");
-    expect(pageHead("nav.settings").meta).toEqual([
-      { title: "Settings - OpenSEO" },
-      { name: PAGE_TITLE_META_NAME, content: "nav.settings" },
-    ]);
-
-    await setLocale("zh-CN");
-    const zhTitle = `${zhCnMessages["nav.settings"]} - OpenSEO`;
-    expect(formatPageTitle("nav.settings")).toBe(zhTitle);
-    expect(pageHead("nav.settings").meta).toEqual([
-      { title: zhTitle },
-      { name: PAGE_TITLE_META_NAME, content: "nav.settings" },
-    ]);
+    for (const [locale, expectedTitle] of [
+      ["en", "Settings - OpenSEO"],
+      ["zh-CN", `${zhCnMessages["nav.settings"]} - OpenSEO`],
+    ] as const) {
+      await setLocale(locale);
+      expect(formatPageTitle("nav.settings")).toBe(expectedTitle);
+      expect(pageHead("nav.settings").meta).toEqual([
+        { title: expectedTitle },
+        { name: PAGE_TITLE_META_NAME, content: "nav.settings" },
+      ]);
+    }
   });
 
   it("gates rendering in LocaleGate until zh-CN chunk settles when initial locale is zh-CN", async () => {
     const storage = createMemoryStorage();
     storage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
     stubBrowserEnv({ storage });
-
-    let resolveLoad!: (messages: typeof zhCnMessages) => void;
-    registerLocaleLoader("zh-CN", () => new Promise((r) => (resolveLoad = r)));
+    const resolveLoad = registerDeferredZhCn();
 
     const loadPromise = ensureLocaleLoaded("zh-CN");
     const loadingHtml = renderLocaleGate();
     expect(loadingHtml).not.toContain("AppMounted");
     expect(loadingHtml).toContain("Loading");
 
-    resolveLoad(zhCnMessages);
+    resolveLoad();
     await loadPromise;
     expect(renderLocaleGate()).toContain("AppMounted");
   });
@@ -335,17 +345,11 @@ describe("client i18n runtime", () => {
   it("exposes localized t, locale state, and formatters through useLocale and useI18n", async () => {
     function Sample() {
       const { locale: active, isReady } = useLocale();
-      const {
-        locale,
-        t,
-        formatNumber: fmtNum,
-        formatCountryName: fmtC,
-        formatLanguageName: fmtL,
-      } = useI18n();
+      const i18n = useI18n();
       return el(
         "div",
         null,
-        `${active}:${String(isReady)}|${locale}|${t("nav.dashboard")}|${fmtNum(1200)}|${fmtC("JP")}|${fmtL("ja")}`,
+        `${active}:${String(isReady)}|${i18n.locale}|${i18n.t("nav.dashboard")}|${i18n.formatNumber(1200)}|${i18n.formatCountryName("JP")}|${i18n.formatLanguageName("ja")}`,
       );
     }
 
@@ -360,17 +364,7 @@ describe("client i18n runtime", () => {
 
   it("shares a single window listener pair across concurrent subscribers and detaches on last unsubscribe", async () => {
     const env = stubBrowserEnv();
-    capturedSubscribes.length = 0;
-
-    function MultiConsumer() {
-      useLocale();
-      useI18n();
-      return null;
-    }
-    renderToStaticMarkup(React.createElement(MultiConsumer));
-    const subscribe = capturedSubscribes[0];
-    expect(subscribe).toBeTypeOf("function");
-
+    const subscribe = captureStoreSubscribe(true);
     const listeners = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
     const unsubs = listeners.map((fn) => subscribe(fn));
     expect(env.addEventListener.mock.calls.map(([t]) => t)).toEqual([
@@ -380,10 +374,12 @@ describe("client i18n runtime", () => {
 
     env.storage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
     env.dispatchEvent({ type: "storage", key: LOCALE_STORAGE_KEY });
-    expect(env.docElement.lang).toBe("zh-CN");
+    expect(env.docElement.lang).toBe("en");
+    for (const fn of listeners) expect(fn).not.toHaveBeenCalled();
+
+    await vi.waitFor(() => expect(env.docElement.lang).toBe("zh-CN"));
     for (const fn of listeners) expect(fn).toHaveBeenCalledTimes(1);
 
-    await ensureLocaleLoaded("zh-CN");
     for (const unsub of unsubs.slice(0, -1)) unsub();
     expect(env.removeEventListener).not.toHaveBeenCalled();
     unsubs.at(-1)?.();
@@ -398,47 +394,39 @@ describe("client i18n runtime", () => {
     expect(env.removeEventListener).toHaveBeenCalledTimes(4);
   });
 
-  it("resolves standard error codes and auth error codes dynamically across locales with fallbacks", async () => {
-    for (const [locale, messages] of [
-      ["en", enMessages],
-      ["zh-CN", zhCnMessages],
-    ] as const) {
-      await setLocale(locale);
-      expect(isTranslationKey("errors.auth.invalidEmailOrPassword")).toBe(true);
-      expect(getStandardErrorMessage(new Error("INSUFFICIENT_CREDITS"))).toBe(
-        messages["errors.code.insufficientCredits"],
-      );
-      expect(getStandardErrorMessage(new Error("Custom server detail"))).toBe(
-        "Custom server detail",
-      );
-      expect(getStandardErrorMessage("non-error", "Fallback copy")).toBe(
-        "Fallback copy",
-      );
-      expect(
-        getAuthErrorMessage(
-          { code: "INVALID_EMAIL_OR_PASSWORD", message: "Raw message" },
-          "Auth fallback",
-        ),
-      ).toBe(messages["errors.auth.invalidEmailOrPassword"]);
-      expect(
-        getAuthErrorMessage(
-          { code: "USER_ALREADY_EXISTS", message: "Raw exists" },
-          "Auth fallback",
-        ),
-      ).toBe(messages["errors.auth.userAlreadyExists"]);
-      expect(
-        getAuthErrorMessage(
-          { code: "UNKNOWN_AUTH_CODE", message: "Custom auth failure" },
-          "Auth fallback",
-        ),
-      ).toBe("Custom auth failure");
-      expect(
-        getAuthErrorMessage(
-          { code: "UNKNOWN_AUTH_CODE", message: "   " },
-          "Auth fallback",
-        ),
-      ).toBe("Auth fallback");
-      expect(getAuthErrorMessage(null, "Auth fallback")).toBe("Auth fallback");
+  it("defers storage-event notifications until uncached zh-CN loads and ignores stale syncs", async () => {
+    const env = stubBrowserEnv();
+    const resolveLoad = registerDeferredZhCn();
+    const listener = vi.fn();
+    const unsub = captureStoreSubscribe()(listener);
+    try {
+      env.storage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+      env.dispatchEvent({ type: "storage", key: LOCALE_STORAGE_KEY });
+      expect(listener).not.toHaveBeenCalled();
+      expect(env.docElement.lang).toBe("en");
+
+      resolveLoad();
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
+      expect(env.docElement.lang).toBe("zh-CN");
+      expect(tSync("nav.settings")).toBe(zhCnMessages["nav.settings"]);
+      expect(renderLocaleGate()).toContain("AppMounted");
+
+      // A newer local setLocale must supersede an in-flight storage sync.
+      await setLocale("en");
+      const resolveStale = registerDeferredZhCn();
+      env.storage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+      env.dispatchEvent({ type: "storage", key: LOCALE_STORAGE_KEY });
+      await setLocale("en");
+      const afterLocalSet = listener.mock.calls.length;
+
+      resolveStale();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(getLocale()).toBe("en");
+      expect(env.docElement.lang).toBe("en");
+      expect(listener).toHaveBeenCalledTimes(afterLocalSet);
+    } finally {
+      unsub();
     }
   });
 });

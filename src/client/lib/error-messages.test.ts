@@ -40,6 +40,18 @@ describe("getStandardErrorMessage", () => {
     expect(
       getStandardErrorMessage(new Error("Something failed: try again")),
     ).toBe("Something failed: try again");
+    expect(getStandardErrorMessage("non-error", "Fallback message")).toBe(
+      "Fallback message",
+    );
+    expect(
+      getAuthErrorMessage(
+        { code: "UNKNOWN", message: "Custom auth failure" },
+        "Fallback message",
+      ),
+    ).toBe("Custom auth failure");
+    expect(getAuthErrorMessage(null, "Fallback message")).toBe(
+      "Fallback message",
+    );
   });
 
   it("switches standard, unexpected, and Better Auth error messages dynamically between locales", async () => {
