@@ -5,6 +5,7 @@ import { Button } from "@/client/components/ui/button";
 import { getAiVisibilitySources } from "@/serverFunctions/ai-visibility";
 import { updateProjectContext } from "@/serverFunctions/projectContext";
 import type { AiTrackerState } from "@/shared/ai-visibility";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { DomainFavicon } from "./DomainFavicon";
 import { aiVisibilityKey } from "./shared";
 
@@ -18,6 +19,7 @@ export function SuggestedCompetitors({
   state: AiTrackerState;
   runId: string;
 }) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   const sources = useQuery({
     queryKey: [...aiVisibilityKey(projectId), "sources", "suggested", runId],
@@ -40,7 +42,9 @@ export function SuggestedCompetitors({
       });
     },
     onSuccess: (_, domain) => {
-      toast.success(`${domain} added as a competitor`);
+      toast.success(
+        t("aiVisibility.suggestedCompetitors.addedToast", { domain }),
+      );
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: aiVisibilityKey(projectId) }),
         queryClient.invalidateQueries({
@@ -61,9 +65,11 @@ export function SuggestedCompetitors({
   const top = rows.slice(0, 5);
   return (
     <div className="space-y-3 border-t border-border p-4">
-      <h2 className="text-sm font-semibold">Suggested competitors</h2>
+      <h2 className="text-sm font-semibold">
+        {t("aiVisibility.suggestedCompetitors.title")}
+      </h2>
       <p className="text-xs text-muted-foreground">
-        Other sites AI answers cite most for your prompts.
+        {t("aiVisibility.suggestedCompetitors.description")}
       </p>
       <div className="divide-y divide-border">
         {top.map((row) => (
@@ -75,8 +81,14 @@ export function SuggestedCompetitors({
               <DomainFavicon domain={row.domain} />
               {row.domain}
               <span className="ml-2 text-xs text-muted-foreground">
-                cited in {row.answerCount}{" "}
-                {row.answerCount === 1 ? "answer" : "answers"}
+                {t(
+                  pluralKey(
+                    row.answerCount,
+                    "aiVisibility.suggestedCompetitors.citedInOne",
+                    "aiVisibility.suggestedCompetitors.citedInOther",
+                  ),
+                  { count: formatNumber(row.answerCount) },
+                )}
               </span>
             </span>
             <Button
@@ -86,7 +98,7 @@ export function SuggestedCompetitors({
               onClick={() => add.mutate(row.domain)}
             >
               <Plus />
-              Add
+              {t("common.actions.add")}
             </Button>
           </div>
         ))}

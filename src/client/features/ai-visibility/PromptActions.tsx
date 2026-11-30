@@ -1,6 +1,7 @@
 import { Archive, Pause, Pencil, Play } from "lucide-react";
 import { RowActionsMenu } from "@/client/components/RowActionsMenu";
 import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
+import { useI18n } from "@/client/i18n";
 
 /** The dots menu of a prompt or topic row in the tracked prompts table. */
 export function PromptActionsMenu({
@@ -23,12 +24,15 @@ export function PromptActionsMenu({
   onTogglePause: () => void;
   onArchive: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <RowActionsMenu label={label}>
       {onEdit && (
         <DropdownMenuItem onClick={onEdit}>
           <Pencil />
-          {kind === "topic" ? "Rename topic" : "Edit prompt"}
+          {kind === "topic"
+            ? t("aiVisibility.actions.renameTopic")
+            : t("aiVisibility.actions.editPrompt")}
         </DropdownMenuItem>
       )}
       <DropdownMenuItem
@@ -36,7 +40,13 @@ export function PromptActionsMenu({
         onClick={onTogglePause}
       >
         {paused ? <Play /> : <Pause />}
-        {paused ? `Resume ${kind}` : `Pause ${kind}`}
+        {kind === "topic"
+          ? paused
+            ? t("aiVisibility.actions.resumeTopic")
+            : t("aiVisibility.actions.pauseTopic")
+          : paused
+            ? t("aiVisibility.actions.resumePrompt")
+            : t("aiVisibility.actions.pausePrompt")}
       </DropdownMenuItem>
       <DropdownMenuItem
         variant="destructive"
@@ -44,7 +54,9 @@ export function PromptActionsMenu({
         onClick={onArchive}
       >
         <Archive />
-        Archive {kind}
+        {kind === "topic"
+          ? t("aiVisibility.actions.archiveTopic")
+          : t("aiVisibility.actions.archivePrompt")}
       </DropdownMenuItem>
     </RowActionsMenu>
   );

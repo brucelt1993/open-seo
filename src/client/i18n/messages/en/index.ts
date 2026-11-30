@@ -1,3 +1,6 @@
+import { aiSearchEn } from "./aiSearch";
+import { aiVisibilityEn } from "./aiVisibility";
+import { aiVisibilitySetupEn } from "./aiVisibilitySetup";
 import { auditEn } from "./audit";
 import { auditIssuesEn } from "./auditIssues";
 import { authEn } from "./auth";
@@ -42,6 +45,9 @@ export const enMessages = {
   ...searchPerformanceEn,
   ...auditEn,
   ...auditIssuesEn,
+  ...aiVisibilityEn,
+  ...aiVisibilitySetupEn,
+  ...aiSearchEn,
 } as const;
 
 export type EnMessages = typeof enMessages;

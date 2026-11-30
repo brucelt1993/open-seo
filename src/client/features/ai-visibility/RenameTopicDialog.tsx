@@ -3,6 +3,7 @@ import { FormDialog } from "@/client/components/FormDialog";
 import { Button } from "@/client/components/ui/button";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
+import { useI18n } from "@/client/i18n";
 
 /** Renames a topic. A saved topic's name moves its prompts into that topic. */
 export function RenameTopicDialog({
@@ -14,25 +15,26 @@ export function RenameTopicDialog({
   onClose: () => void;
   onRename: (name: string) => void;
 }) {
+  const { t } = useI18n();
   const formId = useId();
   const inputId = useId();
   const [name, setName] = useState(topic);
   const next = name.trim();
   return (
     <FormDialog
-      title="Rename topic"
+      title={t("aiVisibilitySetup.renameTopic.title")}
       onClose={onClose}
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             type="submit"
             form={formId}
             disabled={!next || next === topic}
           >
-            Rename
+            {t("aiVisibilitySetup.renameTopic.submit")}
           </Button>
         </>
       }
@@ -45,7 +47,9 @@ export function RenameTopicDialog({
         }}
       >
         <Field>
-          <FieldLabel htmlFor={inputId}>Topic name</FieldLabel>
+          <FieldLabel htmlFor={inputId}>
+            {t("aiVisibilitySetup.topic.nameLabel")}
+          </FieldLabel>
           <Input
             id={inputId}
             autoFocus

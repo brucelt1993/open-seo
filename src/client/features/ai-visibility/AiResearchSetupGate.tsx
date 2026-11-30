@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/client/components/ui/card";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Textarea } from "@/client/components/ui/textarea";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
+import { RichText, useI18n } from "@/client/i18n";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
@@ -43,6 +44,7 @@ export function AiResearchSetupGate({
   projectId: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const setupOptions = aiResearchSetupQueryOptions(projectId);
   const setup = useQuery(setupOptions);
@@ -162,7 +164,7 @@ export function AiResearchSetupGate({
           <WebsiteResearchProgress
             missingOverview={data.missingOverview}
             missingCompetitors={data.missingCompetitors}
-            note="You can leave this page; setup keeps running."
+            note={t("aiVisibilitySetup.setup.backgroundNote")}
           />
         </div>
       );
@@ -177,26 +179,35 @@ export function AiResearchSetupGate({
                 <AiMentionIllustration />
               </div>
               <h1 className="text-2xl font-semibold tracking-tight">
-                See when AI recommends you
+                {t("aiVisibilitySetup.setup.title")}
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                We’ll research your brand, suggest the questions your customers
-                ask AI, and track which answers mention or cite you.
+                {t("aiVisibilitySetup.setup.description")}
               </p>
             </div>
             {getErrorCode(start.error) === "INSUFFICIENT_CREDITS" ? (
-              <InsufficientCreditsError title="We couldn’t set up AI visibility" />
+              <InsufficientCreditsError
+                title={t("aiVisibilitySetup.setup.insufficientCreditsTitle")}
+              />
             ) : (
               failed && (
                 <Alert variant="destructive">
                   <AlertDescription>
-                    {unreadable
-                      ? "We couldn’t read this website. Its bot protection may be blocking us. Describe your business below and try again, or check the URL in project settings."
-                      : !start.isError && data.failure === "subrequest_limit"
-                        ? "Setup needs more outgoing requests than Cloudflare Workers Free allows (50). Upgrade to Workers Paid or run the Docker edition, then try again."
-                        : isEveryAppClientAuthMode()
-                          ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY (or TREG_API_TOKEN in place of DATAFORSEO_API_KEY). Then try again."
-                          : "We couldn’t finish setting up AI visibility. Try again."}
+                    {unreadable ? (
+                      t("aiVisibilitySetup.setup.unreadableError")
+                    ) : !start.isError &&
+                      data.failure === "subrequest_limit" ? (
+                      t("aiVisibilitySetup.setup.subrequestLimitError")
+                    ) : isEveryAppClientAuthMode() ? (
+                      <RichText
+                        id="aiVisibilitySetup.setup.everyAppError"
+                        components={{
+                          code: (text) => <code>{text}</code>,
+                        }}
+                      />
+                    ) : (
+                      t("aiVisibilitySetup.setup.genericError")
+                    )}
                   </AlertDescription>
                 </Alert>
               )
@@ -204,7 +215,7 @@ export function AiResearchSetupGate({
             {unreadable && (
               <Field>
                 <FieldLabel htmlFor="business-overview">
-                  What you sell, who buys it, and where
+                  {t("aiVisibilitySetup.setup.overviewLabel")}
                 </FieldLabel>
                 <Textarea
                   id="business-overview"
@@ -215,7 +226,7 @@ export function AiResearchSetupGate({
                 />
                 {saveOverview.isError && (
                   <p className="text-sm text-destructive">
-                    We couldn’t save your description. Try again.
+                    {t("aiVisibilitySetup.setup.saveOverviewError")}
                   </p>
                 )}
               </Field>
@@ -229,12 +240,16 @@ export function AiResearchSetupGate({
                   overview.trim() ? saveOverview.mutate() : start.mutate()
                 }
               >
-                {failed ? "Try again" : "Start research"}
+                {failed
+                  ? t("common.actions.retry")
+                  : t("projects.websiteSetup.startResearch")}
               </Button>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                {isEveryAppClientAuthMode()
-                  ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
-                  : "Research and a first run of your prompts use a small amount of usage credits."}
+                {t(
+                  isEveryAppClientAuthMode()
+                    ? "projects.websiteSetup.usageHintEveryApp"
+                    : "projects.websiteSetup.usageHintCredits",
+                )}
               </p>
             </div>
           </CardContent>

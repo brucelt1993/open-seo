@@ -1,19 +1,20 @@
 import { useNavigate } from "@tanstack/react-router";
 import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
 import { TabsTrigger } from "@/client/components/ui/tabs";
+import { useI18n } from "@/client/i18n";
 
 export const PROMPT_TRACKING_TABS = [
   {
     value: "prompts",
-    label: "Prompts",
+    labelKey: "aiVisibility.tabs.prompts",
   },
   {
     value: "competitors",
-    label: "Competitors",
+    labelKey: "aiVisibility.tabs.competitors",
   },
   {
     value: "citations",
-    label: "Citations",
+    labelKey: "aiVisibility.tabs.citations",
   },
 ] as const;
 export type PromptTrackingTab = (typeof PROMPT_TRACKING_TABS)[number]["value"];
@@ -26,6 +27,7 @@ export function PromptTrackingTabs({
   projectId: string;
   tab: PromptTrackingTab;
 }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   return (
     <div className="border-t border-border">
@@ -49,7 +51,7 @@ export function PromptTrackingTabs({
       >
         {PROMPT_TRACKING_TABS.map((item) => (
           <TabsTrigger key={item.value} value={item.value}>
-            {item.label}
+            {t(item.labelKey)}
           </TabsTrigger>
         ))}
       </DataTableTabs>

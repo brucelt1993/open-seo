@@ -3,7 +3,6 @@ import { cn } from "cn";
 import { sort } from "remeda";
 import {
   AI_ENGINE_LABELS,
-  aiNoAnswerLabel,
   type AiEngine,
   type AiObservationRow,
 } from "@/shared/ai-visibility";
@@ -14,9 +13,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
+import { useI18n, type tSync } from "@/client/i18n";
 import { DomainFavicon } from "./DomainFavicon";
 import { EngineIcon } from "./EngineIcon";
-import { aiRate } from "./shared";
+import { aiRate, localizeNoAnswerLabel } from "./shared";
 
 const MAX_SHOWN_COMPETITORS = 4;
 
@@ -29,6 +29,7 @@ export function PromptRate({
   kind: "mentioned" | "cited";
   loading: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   if (loading) return <Skeleton className="h-4 w-10" />;
   const eligible =
     rows?.filter(
@@ -44,14 +45,20 @@ export function PromptRate({
       className="flex flex-col text-sm tabular-nums"
       title={
         rows
-          ? `${count} of ${eligible.length} eligible answers`
-          : "No results available"
+          ? t("aiVisibility.cells.eligibleAnswersTooltip", {
+              count: formatNumber(count),
+              total: formatNumber(eligible.length),
+            })
+          : t("aiVisibility.cells.noResultsAvailable")
       }
     >
       {aiRate(count, eligible.length)}
       {eligible.length > 0 && (
         <span className="text-xs text-muted-foreground">
-          {count} of {eligible.length}
+          {t("aiVisibility.cells.fractionCount", {
+            count: formatNumber(count),
+            total: formatNumber(eligible.length),
+          })}
         </span>
       )}
     </span>
@@ -72,6 +79,7 @@ function ResultList({
   /** How many items were left out of the list. */
   more?: number;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <div className="flex min-w-48 flex-col gap-1.5 py-0.5">
       {items.map(({ key, icon, label, value }) => (
@@ -81,20 +89,41 @@ function ResultList({
           <span className="tabular-nums opacity-80">{value}</span>
         </div>
       ))}
-      {more > 0 && <span className="pl-6 opacity-80">+{more} more</span>}
+      {more > 0 && (
+        <span className="pl-6 opacity-80">
+          {t("aiVisibility.cells.moreCount", { count: formatNumber(more) })}
+        </span>
+      )}
     </div>
   );
 }
 
-function engineResult(engine: AiEngine, row: AiObservationRow | undefined) {
-  if (!row) return "No result available";
-  if (row.status === "failed") return "Failed";
-  if (row.status === "pending") return "Running";
-  if (row.answerStatus === "no_answer") return aiNoAnswerLabel(engine);
-  if (row.answerStatus !== "answered") return "Answer unavailable";
+function engineResult(
+  engine: AiEngine,
+  row: AiObservationRow | undefined,
+  t: typeof tSync,
+): { label: string; tone: "success" | "destructive" | "muted" } {
+  if (!row) {
+    return {
+      label: t("aiVisibility.cells.noResultAvailable"),
+      tone: "muted",
+    };
+  }
+  if (row.status === "failed") {
+    return { label: t("common.status.failed"), tone: "destructive" };
+  }
+  if (row.status === "pending") {
+    return { label: t("aiVisibility.cells.running"), tone: "muted" };
+  }
+  if (row.answerStatus === "no_answer") {
+    return { label: localizeNoAnswerLabel(engine, t), tone: "muted" };
+  }
+  if (row.answerStatus !== "answered") {
+    return { label: t("aiVisibility.cells.answerUnavailable"), tone: "muted" };
+  }
   return row.brands.find((brand) => brand.own)?.mentioned
-    ? "Mentioned"
-    : "Not mentioned";
+    ? { label: t("aiVisibility.matchBadge.mentioned"), tone: "success" }
+    : { label: t("aiVisibility.matchBadge.notMentioned"), tone: "muted" };
 }
 
 /** Each engine's logo, colored by its result, with one hover list for them all. */
@@ -105,12 +134,14 @@ export function EngineResults({
   engines: AiEngine[];
   rows: AiObservationRow[] | undefined;
 }) {
+  const { t } = useI18n();
   const results = engines.map((engine) => ({
     engine,
     label: AI_ENGINE_LABELS[engine],
     result: engineResult(
       engine,
       rows?.find((row) => row.engine === engine),
+      t,
     ),
   }));
   return (
@@ -118,7 +149,7 @@ export function EngineResults({
       <TooltipTrigger
         delay={100}
         aria-label={results
-          .map(({ label, result }) => `${label}: ${result}`)
+          .map(({ label, result }) => `${label}: ${result.label}`)
           .join(", ")}
         className="flex items-center gap-2.5"
       >
@@ -129,9 +160,9 @@ export function EngineResults({
             aria-hidden="true"
             className={cn(
               "size-4",
-              result === "Mentioned"
+              result.tone === "success"
                 ? "text-success"
-                : result === "Failed"
+                : result.tone === "destructive"
                   ? "text-destructive"
                   : "text-muted-foreground/60",
             )}
@@ -150,7 +181,7 @@ export function EngineResults({
               />
             ),
             label,
-            value: result,
+            value: result.label,
           }))}
         />
       </TooltipContent>
@@ -166,6 +197,7 @@ export function CompetitorStack({
   rows: AiObservationRow[] | undefined;
   loading: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   if (loading) return <Skeleton className="h-7 w-20 rounded-full" />;
   // Most named first.
   const named = sort(
@@ -182,9 +214,9 @@ export function CompetitorStack({
     <Tooltip>
       <TooltipTrigger
         delay={100}
-        aria-label={`Competitors named: ${named
-          .map((brand) => brand.name)
-          .join(", ")}`}
+        aria-label={t("aiVisibility.cells.competitorsNamedAriaLabel", {
+          brands: named.map((brand) => brand.name).join(", "),
+        })}
         className="flex items-center"
       >
         {shown.map((brand) => (
@@ -197,7 +229,7 @@ export function CompetitorStack({
         ))}
         {more > 0 && (
           <span className="-ml-1.5 flex size-7 items-center justify-center rounded-full border border-border bg-muted text-[11px] font-medium tabular-nums text-muted-foreground">
-            +{more}
+            +{formatNumber(more)}
           </span>
         )}
       </TooltipTrigger>
@@ -207,7 +239,10 @@ export function CompetitorStack({
             key: brand.domain,
             icon: <DomainFavicon domain={brand.domain} />,
             label: brand.name,
-            value: `${brand.mentions} of ${brand.answers}`,
+            value: t("aiVisibility.cells.fractionCount", {
+              count: formatNumber(brand.mentions),
+              total: formatNumber(brand.answers),
+            }),
           }))}
           more={more}
         />

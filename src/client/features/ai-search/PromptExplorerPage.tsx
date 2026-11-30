@@ -24,6 +24,7 @@ import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchT
 import { ModelAnswersIllustration } from "@/client/components/EmptyIllustrations";
 import { RecentSearches } from "@/client/components/RecentSearches";
 import { BackLink } from "@/client/components/PageHeader";
+import { useI18n } from "@/client/i18n";
 import { formatModelLabel } from "@/shared/prompt-explorer-labels";
 import { usePromptExplorerSearchHistory } from "@/client/hooks/usePromptExplorerSearchHistory";
 import {
@@ -41,38 +42,13 @@ type Props = {
   onClear: () => void;
 };
 
-const PROMPT_EXPLORER_BULLETS = [
-  {
-    icon: Columns3,
-    title: "Four models side-by-side",
-    body: "Run one prompt across ChatGPT, Claude, Gemini, and Perplexity and compare answers in a single view.",
-  },
-  {
-    icon: SearchCheck,
-    title: "See what the models cite",
-    body: "Every answer lists the sources it drew from, so you can audit where each model gets its information.",
-  },
-  {
-    icon: Sparkles,
-    title: "Check brand mentions",
-    body: "Highlight a brand to instantly see whether it shows up in the answer text or the cited sources.",
-  },
-];
-
-// The strip truncates labels to its width; the tooltip shows the full prompt.
-function promptTabLabel(input: SearchTabInput) {
-  if (input.type !== "prompt") return "";
-  return input.models.length > 1
-    ? `${input.prompt} · ${input.models.length} models`
-    : input.prompt;
-}
-
 export function PromptExplorerPage({
   projectId,
   urlState,
   onSubmit,
   onClear,
 }: Props) {
+  const { t, formatNumber } = useI18n();
   const planStatus = useHostedPlanGate();
   const [form, setForm] = useState<PromptExplorerFormValues>(urlState);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -101,7 +77,18 @@ export function PromptExplorerPage({
   const searchTabs = useSearchTabNavigation({
     storageKey: `prompt-explorer:${projectId}`,
     urlInput,
-    getLabel: promptTabLabel,
+    getLabel: useCallback(
+      (input: SearchTabInput) => {
+        if (input.type !== "prompt") return "";
+        return input.models.length > 1
+          ? t("aiSearch.promptExplorer.tabs.multiModelLabel", {
+              prompt: input.prompt,
+              count: formatNumber(input.models.length),
+            })
+          : input.prompt;
+      },
+      [formatNumber, t],
+    ),
     navigateToInput: useCallback(
       (input: SearchTabInput | null) => {
         if (input?.type !== "prompt") {
@@ -133,23 +120,29 @@ export function PromptExplorerPage({
     event.preventDefault();
     const trimmed = form.prompt.trim();
     if (trimmed.length === 0) {
-      setValidationError("Enter a prompt");
+      setValidationError(
+        t("aiSearch.promptExplorer.validation.promptRequired"),
+      );
       return;
     }
     if (trimmed.length > PROMPT_EXPLORER_MAX_PROMPT_LENGTH) {
       setValidationError(
-        `Keep prompts under ${PROMPT_EXPLORER_MAX_PROMPT_LENGTH} characters`,
+        t("aiSearch.promptExplorer.validation.promptTooLong", {
+          max: formatNumber(PROMPT_EXPLORER_MAX_PROMPT_LENGTH),
+        }),
       );
       return;
     }
     if (form.highlightBrand.trim().length > BRAND_LOOKUP_MAX_INPUT_LENGTH) {
       setValidationError(
-        `Keep the brand under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters`,
+        t("aiSearch.promptExplorer.validation.brandTooLong", {
+          max: formatNumber(BRAND_LOOKUP_MAX_INPUT_LENGTH),
+        }),
       );
       return;
     }
     if (form.models.length === 0) {
-      setValidationError("Select at least one model");
+      setValidationError(t("aiSearch.promptExplorer.validation.modelRequired"));
       return;
     }
     setValidationError(null);
@@ -179,16 +172,36 @@ export function PromptExplorerPage({
     urlState.webSearchCountryCode,
   ].join("|");
 
+  const bullets = useMemo(
+    () => [
+      {
+        icon: Columns3,
+        title: t("aiSearch.promptExplorer.gate.bullets.sideBySide.title"),
+        body: t("aiSearch.promptExplorer.gate.bullets.sideBySide.body"),
+      },
+      {
+        icon: SearchCheck,
+        title: t("aiSearch.promptExplorer.gate.bullets.citations.title"),
+        body: t("aiSearch.promptExplorer.gate.bullets.citations.body"),
+      },
+      {
+        icon: Sparkles,
+        title: t("aiSearch.promptExplorer.gate.bullets.mentions.title"),
+        body: t("aiSearch.promptExplorer.gate.bullets.mentions.body"),
+      },
+    ],
+    [t],
+  );
+
   return (
     <ResearchPageShell
       contained
-      title="Prompt Explorer"
-      description="Ask any prompt across ChatGPT, Claude, Gemini, and Perplexity side-by-side."
+      title={t("nav.promptExplorer")}
+      description={t("aiSearch.promptExplorer.page.description")}
       gate={{
-        feature: "Prompt Explorer",
-        description:
-          "Ask one prompt across ChatGPT, Claude, Gemini, and Perplexity at the same time and compare their answers: including which sources each model cites.",
-        features: PROMPT_EXPLORER_BULLETS,
+        feature: t("nav.promptExplorer"),
+        description: t("aiSearch.promptExplorer.gate.description"),
+        features: bullets,
         alternative: (
           <PromptTrackingWithoutUpgradeButton projectId={projectId} />
         ),
@@ -222,7 +235,7 @@ export function PromptExplorerPage({
       loadingState={<PromptExplorerLoadingState models={urlState.models} />}
       query={exploreQuery}
       hasActiveQuery={hasActivePrompt}
-      errorFallback="Failed to load prompt results"
+      errorFallback={t("aiSearch.promptExplorer.errors.loadFailed")}
       // Covers browser back/forward and history links. The route builds a
       // fresh `urlState` object on every render, so compare by value.
       urlKey={`${projectId}:${JSON.stringify(urlState)}`}
@@ -248,18 +261,25 @@ export function PromptExplorerPage({
           search={{}}
           replace
         >
-          Recent searches
+          {t("common.recentSearches.title")}
         </BackLink>
       }
-      renderResults={(result) => <PromptExplorerResults result={result} />}
+      renderResults={(result) => (
+        <PromptExplorerResults
+          result={result}
+          webSearchCountryCode={urlState.webSearchCountryCode}
+        />
+      )}
       history={
         <RecentSearches
           items={history}
           loaded={historyLoaded}
           onRemove={removeHistoryItem}
           emptyIllustration={<ModelAnswersIllustration />}
-          emptyTitle="See what AI says about your market"
-          emptyDescription="Each model's answer comes with the sources it cited."
+          emptyTitle={t("aiSearch.promptExplorer.history.emptyTitle")}
+          emptyDescription={t(
+            "aiSearch.promptExplorer.history.emptyDescription",
+          )}
           getTitle={(item) => item.prompt}
           getSubtitle={(item) => item.models.map(formatModelLabel).join(", ")}
           renderLink={(item, props) => (

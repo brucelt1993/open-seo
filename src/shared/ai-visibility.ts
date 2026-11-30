@@ -1,7 +1,6 @@
 import {
   getIsoCountryCode,
   LOCATION_OPTIONS,
-  SERP_LANGUAGE_OPTIONS,
 } from "@/shared/keyword-locations";
 import { supportsWebSearchCountry } from "@/shared/prompt-search-countries";
 
@@ -54,16 +53,7 @@ export const AI_PROMPT_LIMIT = 300;
  */
 export const AI_LIVE_ANSWERS_PER_STEP = 6;
 /** A hosted live step usually takes 20-30 seconds (Nov 2026). */
-const AI_LIVE_STEP_SECONDS = 25;
-
-/** How long a Run now check takes, in words. Its steps run one at a time. */
-export function aiLiveRunDuration(answers: number) {
-  const minutes =
-    (Math.ceil(answers / AI_LIVE_ANSWERS_PER_STEP) * AI_LIVE_STEP_SECONDS) / 60;
-  if (minutes <= 5) return "a few minutes";
-  if (minutes < 90) return `about ${Math.ceil(minutes / 10) * 10} minutes`;
-  return `about ${Math.round(minutes / 60)} hours`;
-}
+export const AI_LIVE_STEP_SECONDS = 25;
 export interface AiPrompt {
   id: string;
   text: string;
@@ -366,18 +356,6 @@ function liveUnsupportedLocations(engine: AiModelApiEngine): number[] {
   ).map((option) => option.code);
 }
 
-/** "In progress" while a collection is unfinished. */
-export function aiObservationStatusLabel(status: AiObservationStatus): string {
-  return status === "pending" ? "In progress" : status;
-}
-
-/** An empty AI Overviews result means Google showed no overview. */
-export function aiNoAnswerLabel(engine: AiEngine): string {
-  return engine === "google_ai_overview"
-    ? "No AI Overview shown"
-    : "No substantive answer";
-}
-
 /** The selected engines that cannot collect in this country. */
 export function aiEnginesWithoutLocation(
   engines: readonly AiEngine[],
@@ -393,15 +371,4 @@ export function aiCountryLabel(locationCode: number): string {
     LOCATION_OPTIONS.find((option) => option.code === locationCode)?.label ??
     `Location ${locationCode}`
   );
-}
-
-/** "Bulgaria · Bulgarian" */
-export function aiMarketLabel(market: {
-  locationCode: number;
-  languageCode: string;
-}): string {
-  const language =
-    SERP_LANGUAGE_OPTIONS.find((option) => option.code === market.languageCode)
-      ?.label ?? market.languageCode;
-  return `${aiCountryLabel(market.locationCode)} · ${language}`;
 }

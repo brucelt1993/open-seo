@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import type { AiTrend, AiTrendMetric } from "@/shared/ai-visibility";
+import { useI18n, type tSync } from "@/client/i18n";
 import { EngineLabel } from "./EngineLabel";
 import { trendSeries, VisibilityTrendChart } from "./VisibilityTrendChart";
 import {
@@ -22,26 +23,27 @@ import {
   DEFAULT_AI_TREND_DAYS,
 } from "./shared";
 
-const periods = [
-  { value: "7", icon: null, label: "7d" },
-  { value: "28", icon: null, label: "28d" },
-  { value: "90", icon: null, label: "90d" },
-];
+const rate = (value: number | null, formatNumber: (v: number) => string) =>
+  value === null ? "—" : `${formatNumber(Math.round(value))}%`;
 
-const rate = (value: number | null) =>
-  value === null ? "—" : `${Math.round(value)}%`;
-
-function notice(trend: AiTrend, collecting: boolean) {
+function notice(
+  trend: AiTrend,
+  collecting: boolean,
+  t: typeof tSync,
+  formatNumber: (v: number) => string,
+) {
   const { days } = trend;
   switch (trend.comparison) {
     case "incomplete":
-      return `Fewer than 90% of planned answers were collected in one period, so no change is shown. Failed collections never count as lost visibility.`;
+      return t("aiVisibility.trend.notices.incomplete");
     case "scope_changed":
-      return `No prompt and engine has answers for the same market and brand in both periods. The tracked scope changed, so the periods cannot be compared.`;
+      return t("aiVisibility.trend.notices.scopeChanged");
     case "no_data":
       return collecting
-        ? "Collecting answers. Visibility appears here when the run finishes."
-        : `There are no finished runs in the last ${days} days.`;
+        ? t("aiVisibility.trend.notices.collecting")
+        : t("aiVisibility.trend.notices.noRuns", {
+            days: formatNumber(days),
+          });
     default:
       return null;
   }
@@ -55,18 +57,26 @@ export function VisibilityTrend({
   projectId: string;
   collecting: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   const [days, setDays] = useState(DEFAULT_AI_TREND_DAYS);
   const query = useQuery(aiTrendQueryOptions(projectId, days));
   const trend = query.data;
-  const message = trend && notice(trend, collecting);
+  const message = trend && notice(trend, collecting, t, formatNumber);
   // Incomplete collection and a changed scope need attention; missing history does not.
   const warning =
     trend?.comparison === "incomplete" || trend?.comparison === "scope_changed";
+  const periods = [
+    { value: "7", icon: null, label: t("aiVisibility.trend.periods.7d") },
+    { value: "28", icon: null, label: t("aiVisibility.trend.periods.28d") },
+    { value: "90", icon: null, label: t("aiVisibility.trend.periods.90d") },
+  ];
   return (
     <div className="px-4 pt-2 pb-6">
       <section className="space-y-3 rounded-lg border border-border p-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-medium">Visibility over time</h2>
+          <h2 className="text-sm font-medium">
+            {t("aiVisibility.trend.title")}
+          </h2>
           <SegmentedToggle
             showLabels
             items={periods}
@@ -100,7 +110,7 @@ export function VisibilityTrend({
                           className="size-2 rounded-sm"
                           style={{ backgroundColor: series.color }}
                         />
-                        {series.label}
+                        {t(series.labelKey)}
                       </span>
                     ))}
                   </div>
@@ -123,6 +133,7 @@ export function VisibilityTrend({
 }
 
 function Change({ metric }: { metric: AiTrendMetric }) {
+  const { formatNumber } = useI18n();
   if (metric.change === null) return null;
   const up = metric.change > 0;
   const down = metric.change < 0;
@@ -136,7 +147,11 @@ function Change({ metric }: { metric: AiTrendMetric }) {
       )}
     >
       {up ? "▲ " : down ? "▼ " : ""}
-      {Math.abs(metric.change).toFixed(1)}%
+      {formatNumber(Math.abs(metric.change), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      })}
+      %
     </span>
   );
 }
@@ -146,10 +161,15 @@ function Change({ metric }: { metric: AiTrendMetric }) {
  * engines first, then one row per engine.
  */
 function TrendSummary({ trend }: { trend: AiTrend }) {
+  const { t, formatNumber } = useI18n();
   const rows = [
     {
       key: "all",
-      label: <span className="font-medium">All engines</span>,
+      label: (
+        <span className="font-medium">
+          {t("aiVisibility.trend.allEngines")}
+        </span>
+      ),
       mentions: trend.mentions,
       citations: trend.citations,
     },
@@ -167,8 +187,12 @@ function TrendSummary({ trend }: { trend: AiTrend }) {
       <TableHeader>
         <TableRow>
           <TableHead />
-          <TableHead className="text-right">Brand mentions</TableHead>
-          <TableHead className="text-right">Owned citations</TableHead>
+          <TableHead className="text-right">
+            {t("aiVisibility.trend.brandMentions")}
+          </TableHead>
+          <TableHead className="text-right">
+            {t("aiVisibility.trend.ownedCitations")}
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -185,7 +209,7 @@ function TrendSummary({ trend }: { trend: AiTrend }) {
                         : "font-medium",
                     )}
                   >
-                    {rate(metric.current)}
+                    {rate(metric.current, formatNumber)}
                   </span>
                   <Change metric={metric} />
                 </span>

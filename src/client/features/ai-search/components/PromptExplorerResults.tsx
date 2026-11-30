@@ -8,10 +8,8 @@ import {
 import { cn } from "cn";
 import { MarkdownAnswer } from "@/client/features/ai-search/components/MarkdownAnswer";
 import { getModelAccent } from "@/client/features/ai-search/platformLabels";
-import {
-  formatModelLabel,
-  formatCountryLabel,
-} from "@/shared/prompt-explorer-labels";
+import { useI18n } from "@/client/i18n";
+import { formatModelLabel } from "@/shared/prompt-explorer-labels";
 import { formatUrlForDisplay } from "@/client/components/table/url";
 import { ExpandableList } from "@/client/components/ExpandableList";
 import { Badge } from "@/client/components/ui/badge";
@@ -19,16 +17,18 @@ import type {
   PromptExplorerCitation,
   PromptExplorerModelResult,
   PromptExplorerResult,
+  WebSearchCountrySelection,
 } from "@/types/schemas/ai-search";
 
 type Props = {
   result: PromptExplorerResult;
+  webSearchCountryCode?: WebSearchCountrySelection;
 };
 
 const ARTICLE_CLASS =
   "overflow-hidden rounded-r-lg border border-l-4 border-border bg-card";
 
-export function PromptExplorerResults({ result }: Props) {
+export function PromptExplorerResults({ result, webSearchCountryCode }: Props) {
   return (
     <div className="space-y-5">
       {result.results.map((modelResult) => (
@@ -36,6 +36,7 @@ export function PromptExplorerResults({ result }: Props) {
           key={modelResult.model}
           modelResult={modelResult}
           highlightBrand={result.highlightBrand}
+          webSearchCountryCode={webSearchCountryCode}
         />
       ))}
     </div>
@@ -45,14 +46,26 @@ export function PromptExplorerResults({ result }: Props) {
 function ModelResultCard({
   modelResult,
   highlightBrand,
+  webSearchCountryCode,
 }: {
   modelResult: PromptExplorerModelResult;
   highlightBrand: string | null;
+  webSearchCountryCode?: WebSearchCountrySelection;
 }) {
+  const { t, formatCountryName } = useI18n();
   const accent = getModelAccent(modelResult.model);
 
   if (modelResult.status === "error") {
     const skipped = modelResult.errorCode === "UNSUPPORTED_COUNTRY";
+    const message =
+      modelResult.errorCode === "UPSTREAM_ERROR"
+        ? t("aiSearch.promptExplorer.results.upstreamError")
+        : skipped && webSearchCountryCode && webSearchCountryCode !== "default"
+          ? t("aiSearch.promptExplorer.results.unsupportedCountry", {
+              model: formatModelLabel(modelResult.model),
+              country: formatCountryName(webSearchCountryCode),
+            })
+          : modelResult.message;
     return (
       <article className={cn(ARTICLE_CLASS, accent.border)}>
         <ModelHeader
@@ -71,7 +84,7 @@ function ModelResultCard({
           )}
         >
           {!skipped ? <AlertCircle className="mt-0.5 size-4 shrink-0" /> : null}
-          <span>{modelResult.message}</span>
+          <span>{message}</span>
         </div>
       </article>
     );
@@ -91,8 +104,10 @@ function ModelResultCard({
 
       <p className="px-5 pt-3 text-xs text-muted-foreground">
         {modelResult.webSearchCountryCode
-          ? `Country hint sent: ${formatCountryLabel(modelResult.webSearchCountryCode)}. This is not a verified search location.`
-          : "No country hint sent. Any search uses the provider’s default location."}
+          ? t("aiSearch.promptExplorer.results.countryHintSent", {
+              country: formatCountryName(modelResult.webSearchCountryCode),
+            })
+          : t("aiSearch.promptExplorer.results.noCountryHint")}
       </p>
       <div className="px-5 py-5">
         <MarkdownAnswer text={modelResult.text} />
@@ -108,7 +123,7 @@ function ModelResultCard({
       {modelResult.fanOutQueries.length > 0 ? (
         <div className="border-t border-border px-5 py-3">
           <p className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            Related queries the model considered
+            {t("aiSearch.promptExplorer.results.relatedQueries")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {modelResult.fanOutQueries.map((query, index) => (
@@ -134,10 +149,13 @@ function CitationsList({
   citations: PromptExplorerCitation[];
   highlightBrand: string | null;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <div className="border-t border-border bg-muted/30 px-5 py-3">
       <p className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-        Cited sources ({citations.length})
+        {t("aiSearch.promptExplorer.results.citedSources", {
+          count: formatNumber(citations.length),
+        })}
       </p>
       <ExpandableList
         items={citations}
@@ -189,6 +207,7 @@ function ModelHeader({
   highlightBrand: string | null;
   status: "success" | "error" | "skipped";
 }) {
+  const { t, formatNumber } = useI18n();
   const accent = getModelAccent(model);
   return (
     <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-5 py-3">
@@ -198,9 +217,13 @@ function ModelHeader({
         {modelName ? (
           <code className="text-xs text-muted-foreground">{modelName}</code>
         ) : null}
-        {status === "error" ? <Badge variant="destructive">Error</Badge> : null}
+        {status === "error" ? (
+          <Badge variant="destructive">{t("common.status.error")}</Badge>
+        ) : null}
         {status === "skipped" ? (
-          <Badge variant="secondary">Skipped</Badge>
+          <Badge variant="secondary">
+            {t("aiSearch.promptExplorer.results.skipped")}
+          </Badge>
         ) : null}
         <BrandMentionBadge
           mentioned={brandMentioned}
@@ -209,20 +232,22 @@ function ModelHeader({
         {webSearch ? (
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <Globe className="size-3" />
-            web search
+            {t("aiSearch.promptExplorer.results.webSearch")}
           </span>
         ) : webSearch === false ? (
           // The model chose not to browse for this answer — that's why there
           // are no cited sources on this card.
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <Globe className="size-3" />
-            no web search
+            {t("aiSearch.promptExplorer.results.noWebSearch")}
           </span>
         ) : null}
       </div>
       {tokens != null ? (
         <span className="text-xs text-muted-foreground tabular-nums">
-          {tokens.toLocaleString()} tokens
+          {t("aiSearch.promptExplorer.results.tokens", {
+            count: formatNumber(tokens),
+          })}
         </span>
       ) : null}
     </header>
@@ -236,6 +261,7 @@ function BrandMentionBadge({
   mentioned: boolean | null;
   highlightBrand: string | null;
 }) {
+  const { t } = useI18n();
   if (mentioned == null || !highlightBrand) return null;
   if (mentioned) {
     return (
@@ -248,7 +274,9 @@ function BrandMentionBadge({
   return (
     <Badge variant="secondary" className="font-normal text-muted-foreground">
       <XCircle data-icon="inline-start" />
-      no {highlightBrand}
+      {t("aiSearch.promptExplorer.results.brandNotMentioned", {
+        brand: highlightBrand,
+      })}
     </Badge>
   );
 }

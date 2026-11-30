@@ -16,68 +16,94 @@ import {
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import type { AiResearchedPrompt } from "@/shared/ai-visibility";
+import { pluralKey, useI18n, type tSync } from "@/client/i18n";
 import { DomainFavicon } from "./DomainFavicon";
 
-const promptColumns: ColumnDef<AiResearchedPrompt>[] = [
-  {
-    id: "prompt",
-    header: "Prompt",
-    cell: ({ row: { original: prompt } }) => (
-      <>
-        <span>{prompt.text}</span>
-        {prompt.tracked && (
-          <Badge variant="secondary" className="ml-2">
-            Tracked
-          </Badge>
-        )}
-        {prompt.variants.length > 0 && (
-          <p
-            className="text-xs text-muted-foreground"
-            title={prompt.variants.join("\n")}
-          >
-            +{prompt.variants.length} similar{" "}
-            {prompt.variants.length === 1 ? "prompt" : "prompts"} merged
-          </p>
-        )}
-      </>
-    ),
-  },
-  {
-    id: "sources",
-    header: "Sources",
-    meta: { headerClassName: "w-40" },
-    cell: ({ row: { original: prompt } }) => (
-      <>
-        <span className="text-sm">
-          {prompt.sources.length
-            ? `${prompt.sources.length} ${prompt.sources.length === 1 ? "source" : "sources"}`
-            : "No sources"}
+function buildPromptColumns(
+  t: typeof tSync,
+  formatNumber: (value: number) => string,
+): ColumnDef<AiResearchedPrompt>[] {
+  return [
+    {
+      id: "prompt",
+      header: t("aiVisibilitySetup.research.table.columns.prompt"),
+      cell: ({ row: { original: prompt } }) => (
+        <>
+          <span>{prompt.text}</span>
+          {prompt.tracked && (
+            <Badge variant="secondary" className="ml-2">
+              {t("aiVisibilitySetup.research.table.trackedBadge")}
+            </Badge>
+          )}
+          {prompt.variants.length > 0 && (
+            <p
+              className="text-xs text-muted-foreground"
+              title={prompt.variants.join("\n")}
+            >
+              {t(
+                pluralKey(
+                  prompt.variants.length,
+                  "aiVisibilitySetup.research.table.similarMergedOne",
+                  "aiVisibilitySetup.research.table.similarMergedOther",
+                ),
+                { count: formatNumber(prompt.variants.length) },
+              )}
+            </p>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "sources",
+      header: t("aiVisibilitySetup.research.table.columns.sources"),
+      meta: { headerClassName: "w-40" },
+      cell: ({ row: { original: prompt } }) => (
+        <>
+          <span className="text-sm">
+            {prompt.sources.length
+              ? t(
+                  pluralKey(
+                    prompt.sources.length,
+                    "aiVisibilitySetup.research.table.sourceCountOne",
+                    "aiVisibilitySetup.research.table.sourceCountOther",
+                  ),
+                  { count: formatNumber(prompt.sources.length) },
+                )
+              : t("aiVisibilitySetup.research.table.noSources")}
+          </span>
+          {prompt.ownDomainCited && (
+            <Badge variant="success" size="sm" className="ml-2">
+              {t("aiVisibility.youBadge")}
+            </Badge>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "expand",
+      header: () => (
+        <span className="sr-only">
+          {t("aiVisibilitySetup.research.table.detailsAriaLabel")}
         </span>
-        {prompt.ownDomainCited && (
-          <Badge variant="success" size="sm" className="ml-2">
-            You
-          </Badge>
-        )}
-      </>
-    ),
-  },
-  {
-    id: "expand",
-    header: () => <span className="sr-only">Details</span>,
-    meta: { headerClassName: "w-10" },
-    cell: ({ row }) => (
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-expanded={row.getIsExpanded()}
-        aria-label={`Show sources for ${row.original.text}`}
-        onClick={() => row.toggleExpanded()}
-      >
-        {row.getIsExpanded() ? <ChevronDown /> : <ChevronRight />}
-      </Button>
-    ),
-  },
-];
+      ),
+      meta: { headerClassName: "w-10" },
+      cell: ({ row }) => (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-expanded={row.getIsExpanded()}
+          aria-label={t(
+            "aiVisibilitySetup.research.table.expandSourcesAriaLabel",
+            { prompt: row.original.text },
+          )}
+          onClick={() => row.toggleExpanded()}
+        >
+          {row.getIsExpanded() ? <ChevronDown /> : <ChevronRight />}
+        </Button>
+      ),
+    },
+  ];
+}
 
 /** Tracked prompts can't be selected; a selection only adds new prompts. */
 export function PromptResearchTable({
@@ -92,16 +118,18 @@ export function PromptResearchTable({
   onRowSelectionChange: OnChangeFn<RowSelectionState>;
   empty: ComponentProps<typeof DataTable>["empty"];
 }) {
+  const { t, formatNumber } = useI18n();
   const selectAnchorRef = useSelectionAnchor();
   const columns = useMemo(
     () => [
-      makeSelectionColumn<AiResearchedPrompt>(
-        selectAnchorRef,
-        (row) => `Select ${row.original.text}`,
+      makeSelectionColumn<AiResearchedPrompt>(selectAnchorRef, (row) =>
+        t("aiVisibilitySetup.research.table.selectPromptAriaLabel", {
+          prompt: row.original.text,
+        }),
       ),
-      ...promptColumns,
+      ...buildPromptColumns(t, formatNumber),
     ],
-    [selectAnchorRef],
+    [formatNumber, selectAnchorRef, t],
   );
   const table = useDataTable({
     data: prompts,
@@ -122,12 +150,13 @@ export function PromptResearchTable({
 }
 
 function PromptSources({ prompt }: { prompt: AiResearchedPrompt }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-2 py-1 pl-10">
       <Badge variant={prompt.brandMentioned ? "success" : "outline"}>
         {prompt.brandMentioned
-          ? "Your brand is mentioned"
-          : "Your brand is not mentioned"}
+          ? t("aiVisibilitySetup.research.table.brandMentioned")
+          : t("aiVisibilitySetup.research.table.brandNotMentioned")}
       </Badge>
       {prompt.sources.length ? (
         <ul className="space-y-1.5">
@@ -144,7 +173,7 @@ function PromptSources({ prompt }: { prompt: AiResearchedPrompt }) {
               />
               {source.own && (
                 <Badge variant="success" size="sm">
-                  You
+                  {t("aiVisibility.youBadge")}
                 </Badge>
               )}
             </li>
@@ -152,7 +181,7 @@ function PromptSources({ prompt }: { prompt: AiResearchedPrompt }) {
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          The AI answered from memory and cited no sources.
+          {t("aiVisibilitySetup.research.table.answeredFromMemory")}
         </p>
       )}
     </div>

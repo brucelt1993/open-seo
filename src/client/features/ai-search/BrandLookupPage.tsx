@@ -11,6 +11,8 @@ import { BrandLookupSearchCard } from "@/client/features/ai-search/components/Br
 import { RecentSearches } from "@/client/components/RecentSearches";
 import { BackLink } from "@/client/components/PageHeader";
 import { Badge } from "@/client/components/ui/badge";
+import { getResearchScopeLabel } from "@/client/features/domain/researchScopeMessages";
+import { useI18n } from "@/client/i18n";
 import { useBrandLookupSearchHistory } from "@/client/hooks/useBrandLookupSearchHistory";
 import {
   BRAND_LOOKUP_MAX_INPUT_LENGTH,
@@ -19,7 +21,6 @@ import {
 import { detectTarget } from "@/shared/targetDetection";
 import {
   parseResearchTarget,
-  RESEARCH_SCOPE_LABELS,
   toScopeSearchParam,
   type ResearchScope,
 } from "@/shared/researchScope";
@@ -36,26 +37,6 @@ type Props = {
   ) => void;
 };
 
-const KEYWORD_SCOPE_REASON = "Scopes apply to domain lookups";
-
-const BRAND_LOOKUP_BULLETS = [
-  {
-    icon: TrendingUp,
-    title: "Track AI visibility",
-    body: "See estimated counts for ChatGPT and Google AI Overview answers that cite your brand, and watch the trend month over month.",
-  },
-  {
-    icon: Quote,
-    title: "See the prompts",
-    body: "View sample user questions where LLMs reference your brand or domain.",
-  },
-  {
-    icon: BarChart3,
-    title: "Map the competition",
-    body: "Spot the pages LLMs cite alongside you so you know who's competing for attention in AI answers.",
-  },
-];
-
 export function BrandLookupPage({
   projectId,
   initialQuery,
@@ -63,6 +44,7 @@ export function BrandLookupPage({
   initialScope,
   onSearchChange,
 }: Props) {
+  const { t, formatNumber } = useI18n();
   const planStatus = useHostedPlanGate();
   const [query, setQuery] = useState(initialQuery);
   // The user's explicit scope pick, or undefined to follow the input's default.
@@ -99,7 +81,9 @@ export function BrandLookupPage({
   // Only grey the control once the input is clearly a brand keyword — an
   // empty box shouldn't look disabled before the user has typed anything.
   const scopeDisabledReason =
-    query.trim() !== "" && !scopeTarget ? KEYWORD_SCOPE_REASON : undefined;
+    query.trim() !== "" && !scopeTarget
+      ? t("aiSearch.brandLookup.search.scopeDisabledReason")
+      : undefined;
 
   const lookupQuery = useQuery({
     queryKey: [
@@ -139,14 +123,16 @@ export function BrandLookupPage({
     if (trimmed.length === 0) {
       setValidationError({
         field: "query",
-        message: "Enter a brand name or domain",
+        message: t("aiSearch.brandLookup.validation.queryRequired"),
       });
       return;
     }
     if (trimmed.length > BRAND_LOOKUP_MAX_INPUT_LENGTH) {
       setValidationError({
         field: "query",
-        message: `Keep it under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters`,
+        message: t("aiSearch.brandLookup.validation.queryTooLong", {
+          max: formatNumber(BRAND_LOOKUP_MAX_INPUT_LENGTH),
+        }),
       });
       return;
     }
@@ -161,7 +147,9 @@ export function BrandLookupPage({
     if (tooLong) {
       setValidationError({
         field: "competitors",
-        message: `Keep each competitor under ${BRAND_LOOKUP_MAX_INPUT_LENGTH} characters`,
+        message: t("aiSearch.brandLookup.validation.competitorTooLong", {
+          max: formatNumber(BRAND_LOOKUP_MAX_INPUT_LENGTH),
+        }),
       });
       return;
     }
@@ -173,7 +161,9 @@ export function BrandLookupPage({
     if (matchesTarget) {
       setValidationError({
         field: "competitors",
-        message: `"${matchesTarget}" matches the brand you're looking up — remove it from competitors`,
+        message: t("aiSearch.brandLookup.validation.competitorMatchesTarget", {
+          competitor: matchesTarget,
+        }),
       });
       return;
     }
@@ -184,7 +174,7 @@ export function BrandLookupPage({
     ) {
       setValidationError({
         field: "query",
-        message: "Add a path to use Subfolder (e.g. example.com/blog)",
+        message: t("domain.validation.subfolderNeedsPath"),
       });
       return;
     }
@@ -201,15 +191,35 @@ export function BrandLookupPage({
   // and records the search in the new project's history.
   const historyKey = `${projectId}::${trimmedInitialQuery}::${competitorKey}::${initialScope ?? ""}`;
 
+  const bullets = useMemo(
+    () => [
+      {
+        icon: TrendingUp,
+        title: t("aiSearch.brandLookup.gate.bullets.track.title"),
+        body: t("aiSearch.brandLookup.gate.bullets.track.body"),
+      },
+      {
+        icon: Quote,
+        title: t("aiSearch.brandLookup.gate.bullets.prompts.title"),
+        body: t("aiSearch.brandLookup.gate.bullets.prompts.body"),
+      },
+      {
+        icon: BarChart3,
+        title: t("aiSearch.brandLookup.gate.bullets.competition.title"),
+        body: t("aiSearch.brandLookup.gate.bullets.competition.body"),
+      },
+    ],
+    [t],
+  );
+
   return (
     <ResearchPageShell
-      title="Brand Lookup"
-      description="See how AI search cites any brand name or domain."
+      title={t("nav.brandLookup")}
+      description={t("aiSearch.brandLookup.page.description")}
       gate={{
-        feature: "Brand Lookup",
-        description:
-          "See how ChatGPT and Google AI Overview cite any brand or domain — total mentions, sample prompts where it appears, and the pages cited alongside it.",
-        features: BRAND_LOOKUP_BULLETS,
+        feature: t("nav.brandLookup"),
+        description: t("aiSearch.brandLookup.gate.description"),
+        features: bullets,
         alternative: (
           <PromptTrackingWithoutUpgradeButton projectId={projectId} />
         ),
@@ -236,7 +246,7 @@ export function BrandLookupPage({
       }
       query={lookupQuery}
       hasActiveQuery={hasActiveQuery}
-      errorFallback="Failed to load brand lookup"
+      errorFallback={t("aiSearch.brandLookup.errors.loadFailed")}
       // The form resets whenever the URL `q`/`c`/`scope` changes, including
       // browser back and history links. `competitorKey` is a stable string,
       // unlike the fresh-each-render `initialCompetitors` array.
@@ -263,7 +273,7 @@ export function BrandLookupPage({
           search={{ q: undefined, c: undefined, scope: undefined }}
           replace
         >
-          Recent searches
+          {t("common.recentSearches.title")}
         </BackLink>
       }
       renderResults={(result) => (
@@ -275,7 +285,7 @@ export function BrandLookupPage({
           loaded={historyLoaded}
           onRemove={removeHistoryItem}
           emptyIcon={Sparkles}
-          emptyTitle="Search a brand name or domain to see how AI cites it"
+          emptyTitle={t("aiSearch.brandLookup.history.emptyTitle")}
           getTitle={(item) => (
             <>
               {item.query}
@@ -283,14 +293,16 @@ export function BrandLookupPage({
                   adds information the query string doesn't carry. */}
               {item.scope ? (
                 <Badge variant="secondary" className="ml-2">
-                  {RESEARCH_SCOPE_LABELS[item.scope]}
+                  {getResearchScopeLabel(item.scope, t)}
                 </Badge>
               ) : null}
             </>
           )}
           getSubtitle={(item) =>
             item.competitors.length > 0
-              ? `vs ${item.competitors.join(", ")}`
+              ? t("aiSearch.brandLookup.history.competitorsSubtitle", {
+                  competitors: item.competitors.join(", "),
+                })
               : null
           }
           renderLink={(item, props) => (

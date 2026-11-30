@@ -1,3 +1,4 @@
+import { formatNumber, type AppLocale } from "@/client/i18n";
 import type { PromptExplorerModel } from "@/types/schemas/ai-search";
 
 const MENTION_PLATFORM_LABELS: Record<"chat_gpt" | "google", string> = {
@@ -53,10 +54,11 @@ export function getModelAccent(model: PromptExplorerModel): ModelAccent {
   return MODEL_ACCENTS[model];
 }
 
-const NUMBER_FORMATTER = new Intl.NumberFormat("en-US");
-
 /** Render a count for display. Null/undefined renders as an em-dash. */
-export function formatCount(value: number | null | undefined): string {
+export function formatCount(
+  value: number | null | undefined,
+  locale?: AppLocale,
+): string {
   if (value == null) return "—";
-  return NUMBER_FORMATTER.format(value);
+  return formatNumber(value, undefined, locale);
 }

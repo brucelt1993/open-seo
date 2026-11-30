@@ -11,20 +11,12 @@ import { Input } from "@/client/components/ui/input";
 import { exportAiVisibilityData } from "@/serverFunctions/ai-visibility";
 import { safeHttpUrl } from "@/shared/safe-url";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useI18n } from "@/client/i18n";
 import type { AiPrompt, AiRun, AiTrackerState } from "@/shared/ai-visibility";
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
-import {
-  BrandedFilter,
-  PromptInventory,
-  promptHasResults,
-} from "./PromptInventory";
+import { BrandedFilter, PromptInventory } from "./PromptInventory";
+import { promptHasResults } from "./PromptInventoryRow";
 import { AiQueryError, aiRunResultsQueryOptions } from "./shared";
-
-const BRANDED_FILTERS = [
-  { value: BrandedFilter.All, icon: null, label: "All" },
-  { value: BrandedFilter.NonBranded, icon: null, label: "Non-branded" },
-  { value: BrandedFilter.Branded, icon: null, label: "Branded" },
-];
 
 export function PromptList({
   projectId,
@@ -47,10 +39,28 @@ export function PromptList({
   onReview: (patch: AiTrackerPatch) => void;
   reducePending: boolean;
 }) {
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const [brandedFilter, setBrandedFilter] = useState<BrandedFilter>(
     BrandedFilter.All,
   );
+  const brandedFilters = [
+    {
+      value: BrandedFilter.All,
+      icon: null,
+      label: t("aiVisibility.list.filters.all"),
+    },
+    {
+      value: BrandedFilter.NonBranded,
+      icon: null,
+      label: t("aiVisibility.list.filters.nonBranded"),
+    },
+    {
+      value: BrandedFilter.Branded,
+      icon: null,
+      label: t("aiVisibility.list.filters.branded"),
+    },
+  ];
   const results = useQuery(aiRunResultsQueryOptions(projectId, currentRun?.id));
   const exportMutation = useMutation({
     mutationFn: (format: "json" | "csv") =>
@@ -65,7 +75,7 @@ export function PromptList({
     onSuccess: (result) => {
       const url = safeHttpUrl(result.url);
       if (!url) {
-        toast.error("The export link was invalid.");
+        toast.error(t("aiVisibility.list.invalidExportLink"));
         return;
       }
       const link = document.createElement("a");
@@ -93,21 +103,21 @@ export function PromptList({
             )}
             <Button size="sm" onClick={onSetup}>
               <Plus />
-              Add prompts
+              {t("aiVisibility.tracking.addPrompts")}
             </Button>
           </>
         }
       >
         <Input
-          aria-label="Search tracked prompts"
+          aria-label={t("aiVisibility.list.searchAriaLabel")}
           className="h-7 w-64"
-          placeholder="Search prompts"
+          placeholder={t("aiVisibility.list.searchPlaceholder")}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
         <SegmentedToggle
           showLabels
-          items={BRANDED_FILTERS}
+          items={brandedFilters}
           value={brandedFilter}
           onChange={setBrandedFilter}
         />
@@ -126,7 +136,7 @@ export function PromptList({
           <Alert variant="info" banner>
             <Info />
             <AlertDescription>
-              Run prompts before interacting with results.
+              {t("aiVisibility.list.runBeforeInteracting")}
             </AlertDescription>
           </Alert>
         )}

@@ -12,17 +12,24 @@ import {
   type ChartConfig,
 } from "@/client/components/ui/chart";
 import { formatCount } from "@/client/features/ai-search/platformLabels";
+import { useI18n } from "@/client/i18n";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type Props = {
   result: BrandLookupResult;
 };
 
-const chartConfig = {
-  volume: { label: "Mentions", color: "hsl(220 70% 50%)" },
-} satisfies ChartConfig;
-
 export function BrandLookupMentionTrendCard({ result }: Props) {
+  const { t, locale } = useI18n();
+  const chartConfig = useMemo<ChartConfig>(
+    () => ({
+      volume: {
+        label: t("aiSearch.brandLookup.stats.mentions"),
+        color: "hsl(220 70% 50%)",
+      },
+    }),
+    [t],
+  );
   const chartData = useMemo(
     () =>
       result.monthlyVolume.map((entry) => ({
@@ -44,7 +51,7 @@ export function BrandLookupMentionTrendCard({ result }: Props) {
         <ChartTooltip
           content={
             <ChartTooltipContent
-              valueFormatter={(value) => formatCount(Number(value))}
+              valueFormatter={(value) => formatCount(Number(value), locale)}
             />
           }
         />

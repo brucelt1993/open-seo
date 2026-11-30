@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { getModelAccent } from "@/client/features/ai-search/platformLabels";
+import { useI18n } from "@/client/i18n";
 import { formatModelLabel } from "@/shared/prompt-explorer-labels";
 import type { PromptExplorerModel } from "@/types/schemas/ai-search";
 
@@ -11,8 +12,13 @@ export function PromptExplorerLoadingState({
 }: {
   models: PromptExplorerModel[];
 }) {
+  const { t } = useI18n();
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading answers">
+    <div
+      className="space-y-5"
+      aria-busy="true"
+      aria-label={t("aiSearch.promptExplorer.loadingAriaLabel")}
+    >
       {models.map((model) => (
         <article
           key={model}

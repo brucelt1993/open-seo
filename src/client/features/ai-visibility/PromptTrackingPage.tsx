@@ -34,15 +34,17 @@ import { VisibilityTrend } from "./VisibilityTrend";
 import { RunStatusLine } from "./RunStatusLine";
 import { TrackingScheduleSummary } from "./TrackingScheduleSummary";
 import { PromptEditor, TrackerPatchReview } from "./TrackerPatchReview";
+import { formatRankTrackingSchedule } from "@/client/features/rank-tracking/rankTrackingLabels";
+import { useI18n } from "@/client/i18n";
 import {
   AiQueryError,
   aiVisibilityKey,
+  localizeAiFailureMessage,
   useAiRunProgress,
   useAiVisibilityTracker,
 } from "./shared";
 import type { ProjectMarket } from "@/client/features/projects/types";
 import { DEFAULT_LOCATION_CODE } from "@/shared/keyword-locations";
-import { scheduleLabel } from "@/shared/rank-tracking";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
 
 export function PromptTrackingPage({
@@ -100,6 +102,7 @@ function PromptTrackingContent({
   state: AiTrackerState;
   defaultMarket: ProjectMarket;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [editorMode, setEditorMode] = useState<TrackerEditorMode | null>(null);
   const [managingTracking, setManagingTracking] = useState(false);
@@ -128,7 +131,11 @@ function PromptTrackingContent({
     setEditingPrompt(null);
     setChange(null);
     if (run) setSelectedRun(run);
-    toast.success(run ? "Run started" : "Prompt tracking saved");
+    toast.success(
+      run
+        ? t("aiVisibility.tracking.toast.runStarted")
+        : t("aiVisibility.tracking.toast.saved"),
+    );
   };
   const pauseSchedule = useMutation({
     mutationFn: () =>
@@ -138,7 +145,7 @@ function PromptTrackingContent({
     onSuccess: (result) => {
       saved(result.state);
       setManagingTracking(false);
-      toast.success("Tracking paused");
+      toast.success(t("aiVisibility.tracking.toast.paused"));
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
@@ -177,19 +184,19 @@ function PromptTrackingContent({
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Prompt Tracking"
-        description="Track the prompts your customers use with AI. Inspect where your business is mentioned or cited."
+        title={t("nav.promptTracking")}
+        description={t("aiVisibility.tracking.description")}
       />
       {!state.configured ? (
         <EmptyState
           variant="card"
           illustration={<AiMentionIllustration />}
-          title="Add the questions your customers ask AI"
-          description="We run them on a schedule and show which answers mention or cite you."
+          title={t("aiVisibility.tracking.emptyTitle")}
+          description={t("aiVisibility.tracking.emptyDescription")}
           action={
             <Button onClick={() => setEditorMode(TrackerEditorMode.Prompts)}>
               <Plus />
-              Add prompts
+              {t("aiVisibility.tracking.addPrompts")}
             </Button>
           }
         />
@@ -207,8 +214,13 @@ function PromptTrackingContent({
                     </h2>
                     <Badge variant={tracker?.enabled ? "success" : "secondary"}>
                       {tracker?.enabled
-                        ? `${scheduleLabel(tracker.scheduleInterval)} tracking`
-                        : "Paused"}
+                        ? t("aiVisibility.tracking.scheduleBadge", {
+                            interval: formatRankTrackingSchedule(
+                              tracker.scheduleInterval,
+                              t,
+                            ),
+                          })
+                        : t("aiVisibility.tracking.pausedBadge")}
                     </Badge>
                   </div>
                 </div>
@@ -220,7 +232,7 @@ function PromptTrackingContent({
                     onClick={() => setEditorMode(TrackerEditorMode.Settings)}
                   >
                     <Settings2 />
-                    Tracking settings
+                    {t("aiVisibility.tracking.settingsButton")}
                   </Button>
                   <Button
                     size="sm"
@@ -233,7 +245,7 @@ function PromptTrackingContent({
                     onClick={() => setCostMode("check")}
                   >
                     <Play />
-                    Run now
+                    {t("aiVisibility.tracking.runNow")}
                   </Button>
                 </div>
               </div>
@@ -245,7 +257,12 @@ function PromptTrackingContent({
               ) : (
                 tracker?.lastSkipReason && (
                   <p className="text-xs text-warning">
-                    Most recent scheduling notice: {tracker.lastSkipReason}
+                    {t("aiVisibility.tracking.schedulingNotice", {
+                      reason: localizeAiFailureMessage(
+                        tracker.lastSkipReason,
+                        t,
+                      ),
+                    })}
                   </p>
                 )
               )}
@@ -327,10 +344,10 @@ function PromptTrackingContent({
             });
             toast.success(
               run
-                ? "Run started"
+                ? t("aiVisibility.tracking.toast.runStarted")
                 : tracker.enabled
-                  ? "Tracking schedule saved"
-                  : "Tracking scheduled",
+                  ? t("aiVisibility.tracking.toast.scheduleSaved")
+                  : t("aiVisibility.tracking.toast.scheduled"),
             );
           }}
         />

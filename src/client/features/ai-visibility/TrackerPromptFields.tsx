@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/client/components/ui/button";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
+import { pluralKey, useI18n } from "@/client/i18n";
 import type { AiTrackerState } from "@/shared/ai-visibility";
 import {
   MAX_PROMPTS_PER_ADDITION,
@@ -28,6 +29,7 @@ export function TrackerPromptFields({
   onChange: (value: TrackerDraft) => void;
   onGeneratingChange: (pending: boolean) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const promptsId = useId();
   const group = value.topic;
   const topicPrompts = state.prompts.filter(
@@ -70,7 +72,16 @@ export function TrackerPromptFields({
     while (next.length < 3) next.push("");
     update({ prompts: next });
     if (accepted.length < prompts.length)
-      toast.info(`Added ${accepted.length} prompts`);
+      toast.info(
+        t(
+          pluralKey(
+            accepted.length,
+            "aiVisibilitySetup.promptFields.addedCountOne",
+            "aiVisibilitySetup.promptFields.addedCountOther",
+          ),
+          { count: formatNumber(accepted.length) },
+        ),
+      );
   };
   return (
     <section className="space-y-4">
@@ -82,13 +93,14 @@ export function TrackerPromptFields({
       {topicPrompts.length > 0 &&
         topicPrompts.every((prompt) => prompt.paused) && (
           <p className="text-xs text-muted-foreground">
-            Every prompt in this topic is paused. Prompts you add here will
-            still run.
+            {t("aiVisibilitySetup.promptFields.pausedTopicNote")}
           </p>
         )}
-      <Field aria-label="Prompts to track">
+      <Field aria-label={t("aiVisibilitySetup.promptFields.label")}>
         <div className="flex items-center justify-between gap-3">
-          <FieldLabel htmlFor={`${promptsId}-0`}>Prompts to track</FieldLabel>
+          <FieldLabel htmlFor={`${promptsId}-0`}>
+            {t("aiVisibilitySetup.promptFields.label")}
+          </FieldLabel>
           <Button
             type="button"
             variant="outline"
@@ -105,7 +117,9 @@ export function TrackerPromptFields({
             ) : (
               <Sparkles className="size-4" />
             )}
-            {generate.isPending ? "Generating…" : "Generate"}
+            {generate.isPending
+              ? t("aiVisibilitySetup.promptFields.generating")
+              : t("aiVisibilitySetup.promptFields.generate")}
           </Button>
         </div>
         <div className="space-y-2">
@@ -113,8 +127,16 @@ export function TrackerPromptFields({
             <Input
               key={index}
               id={`${promptsId}-${index}`}
-              aria-label={`Prompt ${index + 1}`}
-              placeholder={`Prompt ${index + 1}`}
+              aria-label={t(
+                "aiVisibilitySetup.promptFields.promptPlaceholder",
+                {
+                  index: formatNumber(index + 1),
+                },
+              )}
+              placeholder={t(
+                "aiVisibilitySetup.promptFields.promptPlaceholder",
+                { index: formatNumber(index + 1) },
+              )}
               value={text}
               onChange={(event) =>
                 update({
@@ -150,7 +172,7 @@ export function TrackerPromptFields({
           disabled={group.prompts.length >= MAX_PROMPTS_PER_ADDITION}
           onClick={() => update({ prompts: [...group.prompts, ""] })}
         >
-          <Plus /> Add prompt
+          <Plus /> {t("aiVisibilitySetup.promptFields.addPrompt")}
         </Button>
       </Field>
       {generate.isError && <AiQueryError error={generate.error} />}

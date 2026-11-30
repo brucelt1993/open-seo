@@ -9,6 +9,7 @@ import {
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import type { AiTrackerState } from "@/shared/ai-visibility";
+import { useI18n } from "@/client/i18n";
 import { PromptResearchTable } from "./PromptResearchTable";
 import { TopicField } from "./TopicField";
 import { TrackerPatchReview } from "./TrackerPatchReview";
@@ -23,6 +24,7 @@ export function PromptResearchKeyword({
   state: AiTrackerState;
   keyword: string;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   // The prompts to track and their topic, while the user reviews them.
@@ -71,7 +73,7 @@ export function PromptResearchKeyword({
               icon={<Plus className="size-3.5" />}
               onClick={track}
             >
-              Track prompts
+              {t("aiVisibilitySetup.research.trackPrompts")}
             </TableBulkActionButton>
           </div>
         }
@@ -92,12 +94,14 @@ export function PromptResearchKeyword({
           ) : undefined
         }
         empty={{
-          title: `No prompts found for “${keyword}”`,
-          description: "Try a shorter, broader term.",
+          title: t("aiVisibilitySetup.research.emptyPromptsTitle", { keyword }),
+          description: t("aiVisibilitySetup.research.emptyPromptsDescription"),
         }}
         toolbar={
           <div className="border-b px-4 py-3 border-border">
-            <h2 className="font-medium">Prompts about “{keyword}”</h2>
+            <h2 className="font-medium">
+              {t("aiVisibilitySetup.research.resultsHeading", { keyword })}
+            </h2>
           </div>
         }
       />

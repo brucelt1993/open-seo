@@ -7,6 +7,7 @@ import {
   SkeletonTableRows,
 } from "@/client/components/SkeletonPresets";
 import { Card, CardContent } from "@/client/components/ui/card";
+import { useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   PaidPlanGate,
@@ -60,6 +61,7 @@ export function ResearchPageShell<TData>({
   renderResults: (data: TData) => ReactNode;
   history: ReactNode;
 }) {
+  const { t } = useI18n();
   // Browser back/forward and history links change the URL, not the form.
   // Keep the latest callback in a ref so only a URL change resets the form.
   const onUrlChangeRef = useRef(onUrlChange);
@@ -111,7 +113,9 @@ export function ResearchPageShell<TData>({
               cause={query.error}
               fallback={
                 resultData
-                  ? `${errorMessage} Showing earlier results.`
+                  ? t("aiSearch.shell.showingEarlierResults", {
+                      error: errorMessage,
+                    })
                   : errorMessage
               }
               onRetry={() => void query.refetch()}
