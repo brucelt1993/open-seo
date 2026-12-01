@@ -22,6 +22,7 @@ import {
   TableHead,
   TableCell,
 } from "@/client/components/ui/table";
+import { RichText, useI18n } from "@/client/i18n";
 import type {
   SaveProjectWebsiteSetup,
   WebsiteResearch,
@@ -43,6 +44,7 @@ export function WebsiteSetupReview({
   /** Omit when there is no earlier step to return to. */
   onBack?: () => void;
 }) {
+  const { t } = useI18n();
   const [brandName, setBrandName] = useState(research.name);
   const [competitors, setCompetitors] = useState<WebsiteCompetitor[]>(
     research.competitors.map(({ name, domain, notes }) => ({
@@ -77,24 +79,31 @@ export function WebsiteSetupReview({
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
               {research.preserveCompetitors
-                ? "Complete project setup"
-                : "Edit your brand and competitors"}
+                ? t("projects.setupReview.completeTitle")
+                : t("projects.setupReview.editTitle")}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              You can edit your{" "}
-              <Link
-                to="/p/$projectId/context"
-                params={{ projectId }}
-                className="text-foreground underline underline-offset-4"
-              >
-                project context
-              </Link>{" "}
-              at any time.
+              <RichText
+                id="projects.setupReview.contextHint"
+                components={{
+                  link: (children) => (
+                    <Link
+                      to="/p/$projectId/context"
+                      params={{ projectId }}
+                      className="text-foreground underline underline-offset-4"
+                    >
+                      {children}
+                    </Link>
+                  ),
+                }}
+              />
             </p>
           </div>
           <fieldset disabled={saving} className="min-w-0 space-y-5">
             <Field>
-              <FieldLabel htmlFor="setup-brand-name">Brand name</FieldLabel>
+              <FieldLabel htmlFor="setup-brand-name">
+                {t("projects.context.brandName.label")}
+              </FieldLabel>
               <Input
                 id="setup-brand-name"
                 value={brandName}
@@ -103,22 +112,28 @@ export function WebsiteSetupReview({
                 required
               />
               <FieldDescription>
-                We look for this name in AI answers.
+                {t("projects.context.brandName.description")}
               </FieldDescription>
             </Field>
             {research.preserveCompetitors ? (
               <p className="text-sm text-muted-foreground">
-                We’ll use the competitors already saved in your project context.
+                {t("projects.setupReview.preserveCompetitors")}
               </p>
             ) : (
               <div className="overflow-hidden rounded-lg border border-border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Website</TableHead>
                       <TableHead>
-                        <span className="sr-only">Actions</span>
+                        {t("projects.setupReview.columns.name")}
+                      </TableHead>
+                      <TableHead>
+                        {t("projects.setupReview.columns.website")}
+                      </TableHead>
+                      <TableHead>
+                        <span className="sr-only">
+                          {t("projects.setupReview.columns.actions")}
+                        </span>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -166,7 +181,8 @@ export function WebsiteSetupReview({
                             setEditing(id);
                           }}
                         >
-                          <Plus className="size-4" /> Add competitor
+                          <Plus className="size-4" />{" "}
+                          {t("projects.context.competitors.add")}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -177,15 +193,14 @@ export function WebsiteSetupReview({
             {error && (
               <Alert variant="destructive">
                 <AlertDescription>
-                  We couldn’t save your project. Check the competitor names and
-                  websites, then try again.
+                  {t("projects.setupReview.saveError")}
                 </AlertDescription>
               </Alert>
             )}
             <div className="flex items-center justify-between gap-3">
               {onBack ? (
                 <Button type="button" variant="outline" onClick={onBack}>
-                  Back
+                  {t("common.actions.back")}
                 </Button>
               ) : (
                 <span />
@@ -200,7 +215,7 @@ export function WebsiteSetupReview({
                 }
               >
                 {saving && <LoaderCircle className="size-4 animate-spin" />}{" "}
-                Continue
+                {t("projects.setupReview.continue")}
               </Button>
             </div>
           </fieldset>

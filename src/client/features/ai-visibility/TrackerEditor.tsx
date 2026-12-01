@@ -12,11 +12,9 @@ import {
   DialogTitle,
 } from "@/client/components/ui/dialog";
 import { estimateAiVisibilityCost } from "@/serverFunctions/ai-visibility";
+import { parseTrackerDraftPatch } from "./aiVisibilityLabels";
 import { useTrackerSetupSave } from "./useTrackerSetupSave";
-import {
-  aiTrackerPatchSchema,
-  type AiTrackerPatch,
-} from "@/types/schemas/ai-visibility";
+import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
 import {
   aiEnginesWithoutLocation,
   type AiTrackerState,
@@ -33,6 +31,7 @@ import {
   type TrackerSetupReviewData,
 } from "./TrackerSetupReview";
 import { AiQueryError } from "./shared";
+import { RichText, useI18n } from "@/client/i18n";
 import type { ProjectMarket } from "@/client/features/projects/types";
 
 export enum TrackerEditorMode {
@@ -62,6 +61,7 @@ export function TrackerEditor({
   onClose: () => void;
   onSaved: (state: AiTrackerState, run?: AiRun) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const adding = mode === TrackerEditorMode.Prompts;
   const [generating, setGenerating] = useState(false);
   const [review, setReview] = useState<TrackerSetupReviewData | null>(null);
@@ -113,34 +113,17 @@ export function TrackerEditor({
     defaultValues: { draft: defaultDraft },
     onSubmit: ({ value: { draft } }) => {
       setValidationError(null);
-      const parsed = aiTrackerPatchSchema.safeParse({
-        ...(adding && state.tracker
-          ? {}
-          : {
-              engines: draft.engines,
-              locationCode: draft.locationCode,
-              languageCode: draft.languageCode,
-            }),
-        prompts: adding
-          ? draft.topic.prompts
-              .map((text) => text.trim())
-              .filter(Boolean)
-              .map((text) => ({ text, topic: draft.topic.name }))
-          : undefined,
-      });
-      if (!parsed.success) {
-        setValidationError(
-          new Error(
-            parsed.error.issues.map((issue) => issue.message).join(". "),
-          ),
-        );
+      const result = parseTrackerDraftPatch(
+        draft,
+        { adding, hasTracker: Boolean(state.tracker) },
+        t,
+        formatNumber,
+      );
+      if (!result.ok) {
+        setValidationError(new Error(result.message));
         return;
       }
-      if (adding && !parsed.data.prompts?.length) {
-        setValidationError(new Error("Add at least one prompt."));
-        return;
-      }
-      prepare.mutate(parsed.data);
+      prepare.mutate(result.patch);
     },
   });
   return (
@@ -153,13 +136,15 @@ export function TrackerEditor({
       <DialogContent className="sm:max-w-xl" showCloseButton={false}>
         <DialogHeader className="flex-row items-center justify-between gap-3">
           <DialogTitle className="text-lg">
-            {adding ? "Add prompts" : "Tracking settings"}
+            {adding
+              ? t("aiVisibilitySetup.editor.addPromptsTitle")
+              : t("aiVisibilitySetup.editor.settingsTitle")}
           </DialogTitle>
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Close setup"
+            aria-label={t("aiVisibilitySetup.editor.closeAriaLabel")}
             disabled={save.isPending || generating}
             onClick={onClose}
           >
@@ -168,22 +153,26 @@ export function TrackerEditor({
         </DialogHeader>
         {!adding && !review && (
           <p className="text-sm text-muted-foreground">
-            Brand details and competitors come from{" "}
-            <Link
-              to="/p/$projectId/context"
-              params={{ projectId }}
-              className="text-foreground underline underline-offset-4"
-            >
-              project context
-            </Link>
-            .
+            <RichText
+              id="aiVisibilitySetup.editor.contextHint"
+              components={{
+                link: (children) => (
+                  <Link
+                    to="/p/$projectId/context"
+                    params={{ projectId }}
+                    className="text-foreground underline underline-offset-4"
+                  >
+                    {children}
+                  </Link>
+                ),
+              }}
+            />
           </p>
         )}
         {!adding && !review && schedule}
         {!state.providerConfigured && (
           <p className="rounded-lg bg-muted px-4 py-3 text-sm">
-            An administrator needs to configure the DataForSEO API key before we
-            can collect data.
+            {t("aiVisibilitySetup.editor.providerMissing")}
           </p>
         )}
         {review ? (
@@ -237,15 +226,20 @@ export function TrackerEditor({
                           onGeneratingChange={setGenerating}
                         />
                         <p className="text-xs text-muted-foreground">
-                          Manage the active AI engines and country in{" "}
-                          <button
-                            type="button"
-                            className="text-foreground underline underline-offset-4"
-                            onClick={onManageTracking}
-                          >
-                            Tracking settings
-                          </button>
-                          .
+                          <RichText
+                            id="aiVisibilitySetup.editor.manageEnginesHint"
+                            components={{
+                              link: (children) => (
+                                <button
+                                  type="button"
+                                  className="text-foreground underline underline-offset-4"
+                                  onClick={onManageTracking}
+                                >
+                                  {children}
+                                </button>
+                              ),
+                            }}
+                          />
                         </p>
                       </>
                     )}
@@ -269,7 +263,9 @@ export function TrackerEditor({
                 {prepare.isPending && (
                   <Loader2 className="size-4 animate-spin" />
                 )}
-                {adding ? "Review prompts" : "Review changes"}
+                {adding
+                  ? t("aiVisibilitySetup.editor.reviewPrompts")
+                  : t("aiVisibilitySetup.editor.reviewChanges")}
               </Button>
             </DialogFooter>
           </form>

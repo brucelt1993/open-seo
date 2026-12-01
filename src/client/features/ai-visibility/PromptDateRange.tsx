@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
+import { useI18n } from "@/client/i18n";
 
 export enum PromptRange {
   Last7 = "last_7_days",
@@ -21,14 +22,6 @@ interface PromptPeriod {
   start: string;
   end: string;
 }
-
-const options = [
-  { value: PromptRange.Last7, label: "Last 7 days" },
-  { value: PromptRange.Last28, label: "Last 28 days" },
-  { value: PromptRange.Last90, label: "Last 90 days" },
-  { value: PromptRange.All, label: "All available history" },
-  { value: PromptRange.Custom, label: "Custom range" },
-];
 
 function localDate(value: Date) {
   return [
@@ -66,6 +59,20 @@ export function PromptDateRange({
   value: PromptPeriod;
   onChange: (period: PromptPeriod) => void;
 }) {
+  const { t } = useI18n();
+  const options = [
+    { value: PromptRange.Last7, label: t("aiVisibility.dateRange.last7Days") },
+    {
+      value: PromptRange.Last28,
+      label: t("aiVisibility.dateRange.last28Days"),
+    },
+    {
+      value: PromptRange.Last90,
+      label: t("aiVisibility.dateRange.last90Days"),
+    },
+    { value: PromptRange.All, label: t("aiVisibility.dateRange.allHistory") },
+    { value: PromptRange.Custom, label: t("aiVisibility.dateRange.custom") },
+  ];
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select
@@ -81,7 +88,10 @@ export function PromptDateRange({
             );
         }}
       >
-        <SelectTrigger size="sm" aria-label="Analysis date range">
+        <SelectTrigger
+          size="sm"
+          aria-label={t("aiVisibility.dateRange.ariaLabel")}
+        >
           <CalendarDays className="size-3.5" />
           <SelectValue />
         </SelectTrigger>
@@ -97,7 +107,7 @@ export function PromptDateRange({
         <>
           <Input
             type="date"
-            aria-label="Period start date"
+            aria-label={t("aiVisibility.dateRange.startDateAriaLabel")}
             className="h-7 w-36 text-xs"
             value={value.start}
             max={value.end || undefined}
@@ -105,10 +115,12 @@ export function PromptDateRange({
               onChange({ ...value, start: event.target.value })
             }
           />
-          <span className="text-xs text-muted-foreground">to</span>
+          <span className="text-xs text-muted-foreground">
+            {t("aiVisibility.dateRange.to")}
+          </span>
           <Input
             type="date"
-            aria-label="Period end date"
+            aria-label={t("aiVisibility.dateRange.endDateAriaLabel")}
             className="h-7 w-36 text-xs"
             value={value.end}
             min={value.start || undefined}
@@ -118,7 +130,7 @@ export function PromptDateRange({
           />
           {(!value.start || !value.end || value.start > value.end) && (
             <p role="alert" className="w-full text-xs text-destructive">
-              Choose a start date on or before the end date.
+              {t("aiVisibility.dateRange.invalidRange")}
             </p>
           )}
         </>

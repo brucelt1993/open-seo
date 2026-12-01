@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { EmptyState } from "@/client/components/EmptyState";
 import { Button } from "@/client/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/client/components/ui/card";
+import { pluralKey, useI18n } from "@/client/i18n";
 
 // Props for the caller's clickable element. Spread them onto a <Link> so
 // cmd+click and "open in new tab" work, or onto a <button> for in-page state.
@@ -40,6 +41,8 @@ export function RecentSearches<TItem extends { timestamp: number }>({
   emptyAction,
   embedded = false,
 }: Props<TItem>) {
+  const { t, formatDate, formatNumber } = useI18n();
+
   if (!loaded) {
     return null;
   }
@@ -86,7 +89,7 @@ export function RecentSearches<TItem extends { timestamp: number }>({
           })}
           <div className="flex shrink-0 items-center gap-1">
             <span className="text-xs text-muted-foreground">
-              {new Date(item.timestamp).toLocaleDateString(undefined, {
+              {formatDate(item.timestamp, {
                 month: "short",
                 day: "numeric",
               })}
@@ -96,7 +99,7 @@ export function RecentSearches<TItem extends { timestamp: number }>({
               size="icon-xs"
               className="reveal-on-hover"
               onClick={() => onRemove(item.timestamp)}
-              aria-label="Remove from recent searches"
+              aria-label={t("common.recentSearches.removeAriaLabel")}
             >
               <X />
             </Button>
@@ -108,10 +111,13 @@ export function RecentSearches<TItem extends { timestamp: number }>({
 
   if (embedded) {
     return (
-      <section className="space-y-2 pt-2" aria-label="Recent searches">
+      <section
+        className="space-y-2 pt-2"
+        aria-label={t("common.recentSearches.title")}
+      >
         <h2 className="flex items-center gap-2 text-sm text-muted-foreground">
           <History className="size-4" aria-hidden />
-          Recent searches
+          {t("common.recentSearches.title")}
         </h2>
         {list}
       </section>
@@ -122,7 +128,14 @@ export function RecentSearches<TItem extends { timestamp: number }>({
     <Card size="lg">
       <CardHeader className="flex items-center gap-2 text-muted-foreground">
         <History className="size-4" aria-hidden />
-        {items.length} recent search{items.length !== 1 ? "es" : ""}
+        {t(
+          pluralKey(
+            items.length,
+            "common.recentSearches.countOne",
+            "common.recentSearches.countOther",
+          ),
+          { count: formatNumber(items.length) },
+        )}
       </CardHeader>
 
       <CardContent>{list}</CardContent>

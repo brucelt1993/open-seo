@@ -25,17 +25,16 @@ import {
   RankTrackingHistoryMatrix,
 } from "./RankTrackingHistoryMatrix";
 import { RankTrackingTableToolbar } from "./RankTrackingTableToolbar";
-import { exportRankTracking } from "./RankTrackingTableParts";
+import { exportRankTracking } from "./RankTrackingExport";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
-import {
-  isScheduledRankTrackingInterval,
-  keywordLimitMessage,
-} from "@/shared/rank-tracking";
+import { isScheduledRankTrackingInterval } from "@/shared/rank-tracking";
+import { formatKeywordLimitMessage } from "./rankTrackingLabels";
 import {
   rankTrackingDetailSearchSchema,
   type ComparePeriod,
   type RankTrackingDetailSearch,
 } from "@/types/schemas/rank-tracking-search";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { AddKeywordsPanel } from "./AddKeywordsPanel";
 import {
   FilterPanel,
@@ -92,6 +91,7 @@ export function RankTrackingDomainDetail({
   onSearchChange: (update: Partial<RankTrackingDetailSearch>) => void;
   onEdit: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const planStatus = useHostedPlanGate();
   const queryClient = useQueryClient();
   const [showAddKeywords, setShowAddKeywords] = useState(false);
@@ -170,23 +170,40 @@ export function RankTrackingDomainDetail({
     captureClientEvent("rank_tracking:keywords_add");
     if (result.added > 0 || !result.overLimit) {
       toast.success(
-        `${result.added} keyword${result.added !== 1 ? "s" : ""} added`,
+        t(
+          pluralKey(
+            result.added,
+            "rankTracking.detail.keywordsAddedOne",
+            "rankTracking.detail.keywordsAddedOther",
+          ),
+          { count: formatNumber(result.added) },
+        ),
       );
     }
     if (result.overLimit) {
       const { notAdded, limit } = result.overLimit;
       toast.warning(
-        `${notAdded} keyword${notAdded !== 1 ? "s" : ""} not added. ${keywordLimitMessage(limit)}`,
+        t(
+          pluralKey(
+            notAdded,
+            "rankTracking.detail.keywordsNotAddedOne",
+            "rankTracking.detail.keywordsNotAddedOther",
+          ),
+          {
+            count: formatNumber(notAdded),
+            limitMessage: formatKeywordLimitMessage(limit, t, formatNumber),
+          },
+        ),
       );
     }
     if (result.checkScheduledSoon) {
-      toast.info("The scheduled check within the hour covers these keywords");
+      toast.info(t("rankTracking.detail.scheduledCheckSoon"));
     } else if (
       !result.checkTriggered &&
       result.added > 0 &&
       planStatus === "paid"
     ) {
-      toast.info("Use 'Check rankings' to check these keywords");
+      toast.info(t("rankTracking.detail.checkRankingsHint"));
     }
   };
 
@@ -238,6 +255,7 @@ export function RankTrackingDomainDetail({
       showMobile,
       domain: config.domain,
       locationName: config.locationName,
+      t,
     });
 
   return (
@@ -309,7 +327,7 @@ export function RankTrackingDomainDetail({
             void navigator.clipboard.writeText(
               filtered.map((r) => r.keyword).join("\n"),
             );
-            toast.success("Keywords copied to clipboard");
+            toast.success(t("rankTracking.detail.keywordsCopied"));
           }}
           onCheckNow={() => {
             if (trackedKeywordCount > 0) requestCheck(trackedKeywordCount);
@@ -346,7 +364,7 @@ export function RankTrackingDomainDetail({
           ) : (
             <QueryState
               query={resultsQuery}
-              errorFallback="Failed to load rank data"
+              errorFallback={t("rankTracking.detail.loadError")}
               loading={<SkeletonCard />}
             >
               {(results) => (

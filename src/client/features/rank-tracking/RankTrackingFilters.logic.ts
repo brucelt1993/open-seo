@@ -1,10 +1,13 @@
 import { sort } from "remeda";
-import { LOCATIONS } from "@/client/features/keywords/locations";
-import { devicesLabel } from "@/shared/rank-tracking";
+import { getLocale, tSync, type AppLocale } from "@/client/i18n";
 import type {
   RankTrackingConfig,
   RankTrackingRow,
 } from "@/types/schemas/rank-tracking";
+import {
+  formatRankTrackingCountry,
+  formatRankTrackingDevices,
+} from "./rankTrackingLabels";
 
 export type Filters = {
   include: string;
@@ -87,23 +90,31 @@ export function applyDomainListFilters<T extends DomainFilterableConfig>(
   });
 }
 
-export function getDomainListFilterOptions(configs: DomainFilterableConfig[]): {
+export function getDomainListFilterOptions(
+  configs: DomainFilterableConfig[],
+  i18n: {
+    locale?: AppLocale;
+    t?: typeof tSync;
+    formatCountryName?: (code: string) => string;
+  } = {},
+): {
   devices: DomainListFilterOption[];
   locations: DomainListFilterOption[];
 } {
+  const { locale = getLocale(), t = tSync, formatCountryName } = i18n;
   const deviceValues = new Set(configs.map((config) => config.devices));
   const devices = DEVICE_FILTER_ORDER.filter((device) =>
     deviceValues.has(device),
   ).map((device) => ({
     value: device,
-    label: devicesLabel(device),
+    label: formatRankTrackingDevices(device, t),
   }));
 
   const locationMap = new Map<number, string>();
   for (const config of configs) {
     locationMap.set(
       config.locationCode,
-      LOCATIONS[config.locationCode] ?? String(config.locationCode),
+      formatRankTrackingCountry(config.locationCode, locale, formatCountryName),
     );
   }
 
@@ -112,7 +123,7 @@ export function getDomainListFilterOptions(configs: DomainFilterableConfig[]): {
       value: String(code),
       label,
     })),
-    (a, b) => a.label.localeCompare(b.label),
+    (a, b) => a.label.localeCompare(b.label, locale),
   );
 
   return { devices, locations };

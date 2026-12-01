@@ -11,18 +11,18 @@ import {
   getDashboardEmergingQueries,
   getDashboardKeywords,
 } from "@/serverFunctions/dashboard";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import { DashboardKeywordTable } from "./DashboardKeywordTable";
 import { Freshness } from "./siteTabParts";
 
 const SOURCES = ["new", "top", "striking"] as const;
 type Source = (typeof SOURCES)[number];
 
-const DESCRIPTIONS: Record<Source, string> = {
-  new: "Searches where your website appeared in the latest week of Search Console data, but not in the previous four weeks.",
-  top: "Searches bringing the most clicks to your website over the last 28 days.",
-  striking:
-    "Keywords at positions 5–20 over the last 28 days. Improving the listed page could help them move higher.",
-};
+const DESCRIPTION_KEYS = {
+  new: "dashboard.keywordsTab.descriptions.new",
+  top: "dashboard.keywordsTab.descriptions.top",
+  striking: "dashboard.keywordsTab.descriptions.striking",
+} as const satisfies Record<Source, TranslationKey>;
 
 export function DashboardKeywords({
   projectId,
@@ -33,6 +33,7 @@ export function DashboardKeywords({
   connected: boolean;
   siteUrl: string | null;
 }) {
+  const { t } = useI18n();
   const [source, setSource] = useState<Source>("new");
   const emerging = useQuery({
     queryKey: ["dashboardEmergingQueries", projectId, siteUrl],
@@ -89,7 +90,7 @@ export function DashboardKeywords({
         query.isError ? (
           <QueryError
             error={query.error}
-            fallback="Could not load keywords"
+            fallback={t("dashboard.keywordsTab.loadError")}
             onRetry={() => void query.refetch()}
             isRetrying={query.isFetching}
           />
@@ -100,12 +101,12 @@ export function DashboardKeywords({
           ? {
               title:
                 emerging.data?.value.hasSearchData === false
-                  ? "No search data yet"
-                  : "No new keywords this week",
+                  ? t("dashboard.newQueries.emptyNoData")
+                  : t("dashboard.newQueries.emptyThisWeek"),
             }
           : source === "striking"
-            ? { title: "No keywords at positions 5–20 in this period" }
-            : { title: "No keywords yet" }
+            ? { title: t("dashboard.keywordsTab.emptyStriking") }
+            : { title: t("dashboard.keywordsTab.emptyTop") }
       }
       tabs={
         <DataTableTabs
@@ -126,19 +127,25 @@ export function DashboardKeywords({
                 />
               }
             >
-              View full GSC insights →
+              {t("dashboard.keywordsTab.viewFullGsc")}
             </Button>
           }
           description={
             <>
-              {DESCRIPTIONS[source]}
+              {t(DESCRIPTION_KEYS[source])}
               {cached ? <Freshness {...cached} /> : null}
             </>
           }
         >
-          <TabsTrigger value="new">New keywords</TabsTrigger>
-          <TabsTrigger value="top">Top keywords</TabsTrigger>
-          <TabsTrigger value="striking">Striking distance</TabsTrigger>
+          <TabsTrigger value="new">
+            {t("dashboard.keywordsTab.tabs.new")}
+          </TabsTrigger>
+          <TabsTrigger value="top">
+            {t("dashboard.keywordsTab.tabs.top")}
+          </TabsTrigger>
+          <TabsTrigger value="striking">
+            {t("dashboard.keywordsTab.tabs.striking")}
+          </TabsTrigger>
         </DataTableTabs>
       }
     />

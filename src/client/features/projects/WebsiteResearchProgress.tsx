@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Circle, CircleCheck, Loader2 } from "lucide-react";
+import { useI18n } from "@/client/i18n";
 
 // Research reports no progress, so steps advance on a timer sized to the
 // usual minute-long run. The last step stays in progress until it finishes.
@@ -15,10 +16,15 @@ export function WebsiteResearchProgress({
   missingCompetitors: boolean;
   note?: string;
 }) {
+  const { t } = useI18n();
   const steps = [
-    ...(missingOverview ? ["Researching your website"] : []),
-    ...(missingCompetitors ? ["Finding competitors"] : []),
-    "Preparing topics and prompts",
+    ...(missingOverview
+      ? [t("projects.researchProgress.researchingWebsite")]
+      : []),
+    ...(missingCompetitors
+      ? [t("projects.researchProgress.findingCompetitors")]
+      : []),
+    t("projects.researchProgress.preparingTopics"),
   ];
   const [current, setCurrent] = useState(0);
   useEffect(() => {
@@ -36,8 +42,15 @@ export function WebsiteResearchProgress({
           aria-atomic="true"
           className="text-xs font-medium text-muted-foreground"
         >
-          Step {current + 1} of {steps.length}
-          <span className="sr-only">: {steps[current]}</span>
+          {t("projects.researchProgress.stepOf", {
+            current: current + 1,
+            total: steps.length,
+          })}
+          <span className="sr-only">
+            {t("projects.researchProgress.srCurrentStep", {
+              step: steps[current],
+            })}
+          </span>
         </p>
       )}
       <ol className="space-y-3 text-left">
@@ -59,7 +72,9 @@ export function WebsiteResearchProgress({
         ))}
       </ol>
       <p className="max-w-sm text-xs text-muted-foreground">
-        This can take up to a minute.{note ? ` ${note}` : ""}
+        {note
+          ? t("projects.researchProgress.durationWithNote", { note })
+          : t("projects.researchProgress.duration")}
       </p>
     </div>
   );

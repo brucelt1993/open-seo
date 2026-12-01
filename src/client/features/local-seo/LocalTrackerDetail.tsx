@@ -9,12 +9,10 @@ import { Button } from "@/client/components/ui/button";
 import { Card } from "@/client/components/ui/card";
 import { Progress } from "@/client/components/ui/progress";
 import { Spinner } from "@/client/components/ui/spinner";
-import {
-  isLocalScanActive,
-  localAreaLabel,
-  LocalScanStatus,
-} from "@/shared/local-seo";
+import { pluralKey, RichText, useI18n, type tSync } from "@/client/i18n";
+import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
 import { LocalAreaDialog } from "./LocalAreaDialog";
+import { formatLocalAreaLabel } from "./localAreas";
 import { LocalKeywordMap } from "./LocalKeywordMap";
 import { LocalKeywordsDialog } from "./LocalKeywordsDialog";
 import { LocalKeywordsTable, latestKeywordScan } from "./LocalKeywordsTable";
@@ -25,11 +23,23 @@ type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
 
 // The workflow runs a keyword's points in waves of six live searches, each
 // wave ~3-5 s, so a check takes about five seconds per wave.
-function checkDurationLabel(keywords: number, points: number) {
+function checkDurationLabel(
+  keywords: number,
+  points: number,
+  t: typeof tSync,
+  formatNumber: (value: number) => string,
+) {
   const seconds = keywords * Math.ceil(points / 6) * 5;
-  return seconds < 60
-    ? "under a minute"
-    : `about ${Math.ceil(seconds / 60)} minute${seconds > 60 ? "s" : ""}`;
+  if (seconds < 60) return t("localSeo.detail.durationUnderMinute");
+  const minutes = Math.ceil(seconds / 60);
+  return t(
+    pluralKey(
+      minutes,
+      "localSeo.detail.durationMinutesOne",
+      "localSeo.detail.durationMinutesOther",
+    ),
+    { minutes: formatNumber(minutes) },
+  );
 }
 
 export function LocalTrackerDetail({
@@ -43,6 +53,7 @@ export function LocalTrackerDetail({
   search: LocalSeoSearch;
   onSearchChange: (search: LocalSeoSearch) => void;
 }) {
+  const { t } = useI18n();
   const query = useQuery({
     queryKey: ["localSeo", projectId, "tracker", trackerId],
     queryFn: () => getLocalTracker({ data: { projectId, trackerId } }),
@@ -52,7 +63,7 @@ export function LocalTrackerDetail({
         : false,
   });
   return (
-    <QueryState query={query} errorFallback="Failed to load local tracking">
+    <QueryState query={query} errorFallback={t("localSeo.detail.loadError")}>
       {(data) => (
         <TrackerContent
           projectId={projectId}
@@ -76,6 +87,7 @@ function TrackerContent({
   search: LocalSeoSearch;
   onSearchChange: (search: LocalSeoSearch) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const { tracker, keywords, checks, scans, estimate } = data;
   const queryClient = useQueryClient();
   const unit = useDistanceUnit();
@@ -120,6 +132,20 @@ function TrackerContent({
   const historyAvailable =
     checks.filter((check) => !isLocalScanActive(check.status)).length >= 2;
   const history = historyAvailable && search.view === "history";
+  const estimateKeywordsLabel = t(
+    pluralKey(
+      estimate.keywords,
+      "common.count.keywordsOne",
+      "common.count.keywordsOther",
+    ),
+    { count: formatNumber(estimate.keywords) },
+  );
+  const durationLabel = checkDurationLabel(
+    estimate.keywords,
+    estimate.points,
+    t,
+    formatNumber,
+  );
   return (
     <div className="space-y-3">
       <Card className="min-w-0 gap-0 py-0">
@@ -128,7 +154,8 @@ function TrackerContent({
             <h2 className="text-lg font-semibold">{tracker.title}</h2>
             <p className="text-xs text-muted-foreground">{tracker.address}</p>
             <p className="text-xs text-muted-foreground">
-              {localAreaLabel(tracker, unit)} · Mobile
+              {formatLocalAreaLabel(tracker, unit, t, formatNumber)} ·{" "}
+              {t("localSeo.device.mobile")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -139,7 +166,7 @@ function TrackerContent({
               onClick={() => setChangingArea(true)}
             >
               <Grid3x3 data-icon="inline-start" />
-              Change area
+              {t("localSeo.detail.changeArea")}
             </Button>
             <Button
               size="sm"
@@ -148,7 +175,7 @@ function TrackerContent({
               onClick={() => setManagingKeywords(true)}
             >
               <Pencil data-icon="inline-start" />
-              Manage keywords
+              {t("localSeo.detail.manageKeywords")}
             </Button>
             <Button
               size="sm"
@@ -157,7 +184,9 @@ function TrackerContent({
               onClick={() => setConfirm(crypto.randomUUID())}
             >
               <Play data-icon="inline-start" />
-              {active ? "Checking rankings…" : "Check rankings"}
+              {active
+                ? t("localSeo.detail.checkingRankings")
+                : t("localSeo.detail.checkRankings")}
             </Button>
           </div>
         </div>
@@ -165,19 +194,21 @@ function TrackerContent({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-2 text-sm text-muted-foreground">
             <Spinner className="size-3.5 text-primary" />
             <span>
-              Checking {estimate.keywords} keyword
-              {estimate.keywords === 1 ? "" : "s"} across {estimate.points}{" "}
-              points · {searchesDone}/{estimate.searches} searches
+              {t("localSeo.detail.progressSummary", {
+                keywords: estimateKeywordsLabel,
+                points: formatNumber(estimate.points),
+                done: formatNumber(searchesDone),
+                total: formatNumber(estimate.searches),
+              })}
             </span>
             <Progress
               className="w-24"
-              aria-label="Ranking check progress"
+              aria-label={t("localSeo.detail.progressAriaLabel")}
               value={searchesDone}
               max={estimate.searches}
             />
             <span>
-              Usually takes{" "}
-              {checkDurationLabel(estimate.keywords, estimate.points)}
+              {t("localSeo.detail.usuallyTakes", { duration: durationLabel })}
             </span>
           </div>
         )}
@@ -185,8 +216,7 @@ function TrackerContent({
           <div className="px-4 pb-3">
             <QueryError
               fallback={
-                failed.error ??
-                "The last check returned no rankings. Earlier results are shown below."
+                failed.error ?? t("localSeo.detail.lastCheckNoRankings")
               }
             />
           </div>
@@ -210,12 +240,12 @@ function TrackerContent({
                 {
                   value: "latest",
                   icon: <List className="size-3.5" />,
-                  label: "Latest",
+                  label: t("localSeo.detail.view.latest"),
                 },
                 {
                   value: "history",
                   icon: <CalendarDays className="size-3.5" />,
-                  label: "History",
+                  label: t("localSeo.detail.view.history"),
                 },
               ]}
               value={history ? "history" : "latest"}
@@ -228,11 +258,18 @@ function TrackerContent({
             />
           )}
           <span className="text-sm text-muted-foreground">
-            {keywords.length} keyword{keywords.length === 1 ? "" : "s"}
+            {t(
+              pluralKey(
+                keywords.length,
+                "common.count.keywordsOne",
+                "common.count.keywordsOther",
+              ),
+              { count: formatNumber(keywords.length) },
+            )}
           </span>
           {history && (
             <span className="ml-auto text-xs text-muted-foreground">
-              Average rank where found
+              {t("localSeo.detail.historyHint")}
             </span>
           )}
         </div>
@@ -270,26 +307,42 @@ function TrackerContent({
       )}
       {confirm && (
         <ConfirmDialog
-          title={`Check ${estimate.keywords} keyword${estimate.keywords === 1 ? "" : "s"}?`}
-          confirmLabel="Run now"
+          title={t(
+            pluralKey(
+              estimate.keywords,
+              "localSeo.detail.confirmTitleOne",
+              "localSeo.detail.confirmTitleOther",
+            ),
+            { count: formatNumber(estimate.keywords) },
+          )}
+          confirmLabel={t("localSeo.detail.confirmAction")}
           pending={start.isPending}
           onConfirm={() => start.mutate(confirm)}
           onClose={() => setConfirm(null)}
         >
-          {estimate.keywords} keyword{estimate.keywords === 1 ? "" : "s"}{" "}
-          &times; {estimate.points} grid points = {estimate.searches} Google
-          Maps searches on mobile, taking{" "}
-          {checkDurationLabel(estimate.keywords, estimate.points)}. Costs up to{" "}
-          <span className="font-mono font-semibold text-foreground">
-            {/* Credits are $0.001, so three decimals show the exact maximum. */}
-            {estimate.costUsd.toLocaleString("en-US", {
-              style: "currency",
-              currency: "USD",
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 3,
-            })}
-          </span>
-          .
+          <RichText
+            id="localSeo.detail.confirmBody"
+            values={{
+              keywords: estimateKeywordsLabel,
+              points: formatNumber(estimate.points),
+              searches: formatNumber(estimate.searches),
+              duration: durationLabel,
+              // Credits are $0.001, so three decimals show the exact maximum.
+              cost: formatNumber(estimate.costUsd, {
+                style: "currency",
+                currency: "USD",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 3,
+              }),
+            }}
+            components={{
+              price: (children) => (
+                <span className="font-mono font-semibold text-foreground">
+                  {children}
+                </span>
+              ),
+            }}
+          />
         </ConfirmDialog>
       )}
     </div>

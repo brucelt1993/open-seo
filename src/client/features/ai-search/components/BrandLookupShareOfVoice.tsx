@@ -6,6 +6,7 @@ import {
   formatCount,
   formatPlatformLabel,
 } from "@/client/features/ai-search/platformLabels";
+import { useI18n } from "@/client/i18n";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type ShareOfVoice = NonNullable<BrandLookupResult["shareOfVoice"]>;
@@ -25,6 +26,7 @@ export function BrandLookupShareOfVoice({
   /** True under a URL scope: SoV always compares whole domains. */
   isDomainLevel: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   const target = shareOfVoice.entries.find((entry) => entry.isTarget) ?? null;
   const maxPct = Math.max(
     0,
@@ -35,17 +37,23 @@ export function BrandLookupShareOfVoice({
     <div className="flex h-full flex-col rounded-lg border border-border">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-medium">Share of Voice</h3>
+          <h3 className="text-sm font-medium">
+            {t("aiSearch.brandLookup.sov.title")}
+          </h3>
           {isDomainLevel ? (
-            <DomainLevelBadge tooltip="Share of Voice compares whole domains — it is not narrowed to the page or folder you searched." />
+            <DomainLevelBadge
+              tooltip={t("aiSearch.brandLookup.sov.domainLevelTooltip")}
+            />
           ) : null}
         </div>
         {target ? (
           <span className="text-xs text-muted-foreground">
             <span className="font-medium text-foreground">{target.label}</span>{" "}
             {target.sharePct == null
-              ? "· no comparable data"
-              : `· ${Math.round(target.sharePct)}%`}
+              ? t("aiSearch.brandLookup.sov.noComparableData")
+              : t("aiSearch.brandLookup.sov.sharePct", {
+                  pct: formatNumber(Math.round(target.sharePct)),
+                })}
           </span>
         ) : null}
       </div>
@@ -64,8 +72,11 @@ export function BrandLookupShareOfVoice({
       {/* Captions only the platforms actually summed — when one platform's
           cross_aggregated call failed, the leaderboard must not claim both. */}
       <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
-        Share of mentions on{" "}
-        {shareOfVoice.platforms.map(formatPlatformLabel).join(" and ")}
+        {t("aiSearch.brandLookup.sov.footer", {
+          platforms: shareOfVoice.platforms
+            .map(formatPlatformLabel)
+            .join(t("aiSearch.brandLookup.platformJoiner")),
+        })}
       </p>
     </div>
   );
@@ -80,6 +91,7 @@ function LeaderboardRow({
   rank: number;
   maxPct: number;
 }) {
+  const { t, locale, formatNumber } = useI18n();
   const hasData = entry.mentions != null && entry.sharePct != null;
   const barWidth =
     hasData && maxPct > 0 ? ((entry.sharePct ?? 0) / maxPct) * 100 : 0;
@@ -95,15 +107,19 @@ function LeaderboardRow({
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm">{entry.label}</span>
-          {entry.isTarget ? <Badge size="sm">You</Badge> : null}
+          {entry.isTarget ? (
+            <Badge size="sm">{t("aiSearch.brandLookup.youBadge")}</Badge>
+          ) : null}
           <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
             {/* Null mentions = "no data"; render a dash, not zero. */}
-            {entry.mentions == null ? "—" : formatCount(entry.mentions)}
+            {entry.mentions == null ? "—" : formatCount(entry.mentions, locale)}
           </span>
         </div>
         <Progress
           value={barWidth}
-          aria-label={`${entry.label} share of the leader`}
+          aria-label={t("aiSearch.brandLookup.sov.barAriaLabel", {
+            label: entry.label,
+          })}
           className={cn(
             "mt-1.5 **:data-[slot=progress-track]:h-1.5",
             !entry.isTarget &&
@@ -112,7 +128,7 @@ function LeaderboardRow({
         />
       </div>
       <span className="text-right text-sm font-medium tabular-nums">
-        {hasData ? `${Math.round(entry.sharePct ?? 0)}%` : "—"}
+        {hasData ? `${formatNumber(Math.round(entry.sharePct ?? 0))}%` : "—"}
       </span>
     </li>
   );

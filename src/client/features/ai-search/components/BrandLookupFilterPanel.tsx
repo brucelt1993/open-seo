@@ -5,6 +5,7 @@ import {
   DataTableRangeFilter,
 } from "@/client/components/table/DataTableToolbar";
 import { Input } from "@/client/components/ui/input";
+import { useI18n } from "@/client/i18n";
 import type { CitationTab } from "@/client/features/ai-search/brandLookupFilterTypes";
 import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
 import type { BrandLookupFiltersState } from "@/client/features/ai-search/useBrandLookupFilters";
@@ -79,20 +80,24 @@ function FilterRangeInputs({
   );
 }
 
-const PLATFORM_ITEMS = [
-  { value: "all", icon: null, label: "All" },
-  { value: "chat_gpt", icon: null, label: formatPlatformLabel("chat_gpt") },
-  { value: "google", icon: null, label: formatPlatformLabel("google") },
-];
-
 function PlatformToggle({ form }: { form: AnyForm }) {
+  const { t } = useI18n();
+  const platformItems = [
+    {
+      value: "all",
+      icon: null,
+      label: t("aiSearch.brandLookup.filters.allPlatforms"),
+    },
+    { value: "chat_gpt", icon: null, label: formatPlatformLabel("chat_gpt") },
+    { value: "google", icon: null, label: formatPlatformLabel("google") },
+  ];
   return (
-    <DataTableFilterGroup label="Platform">
+    <DataTableFilterGroup label={t("aiSearch.brandLookup.stats.platform")}>
       <form.Field name="platform">
         {(field: StringField) => (
           <SegmentedToggle
             showLabels
-            items={PLATFORM_ITEMS}
+            items={platformItems}
             // The stored value for "All" is the empty string.
             value={field.state.value || "all"}
             onChange={(value) =>
@@ -110,20 +115,25 @@ function TopPagesFilters({
 }: {
   form: BrandLookupFiltersState["pages"]["form"];
 }) {
+  const { t } = useI18n();
   return (
     <>
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <FilterTextInput
           form={form}
           name="include"
-          label="Include Terms"
-          placeholder="reddit, forbes"
+          label={t("aiSearch.brandLookup.filters.includeTerms")}
+          placeholder={t(
+            "aiSearch.brandLookup.filters.pagesIncludePlaceholder",
+          )}
         />
         <FilterTextInput
           form={form}
           name="exclude"
-          label="Exclude Terms"
-          placeholder="pinterest, /tag"
+          label={t("aiSearch.brandLookup.filters.excludeTerms")}
+          placeholder={t(
+            "aiSearch.brandLookup.filters.pagesExcludePlaceholder",
+          )}
         />
       </div>
 
@@ -132,7 +142,7 @@ function TopPagesFilters({
         <div className="min-w-[220px]">
           <FilterRangeInputs
             form={form}
-            title="Source mentions"
+            title={t("aiSearch.brandLookup.filters.sourceMentions")}
             minName="minMentions"
             maxName="maxMentions"
           />
@@ -147,20 +157,25 @@ function QueriesFilters({
 }: {
   form: BrandLookupFiltersState["queries"]["form"];
 }) {
+  const { t } = useI18n();
   return (
     <>
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <FilterTextInput
           form={form}
           name="include"
-          label="Include Terms"
-          placeholder="pricing, reviews"
+          label={t("aiSearch.brandLookup.filters.includeTerms")}
+          placeholder={t(
+            "aiSearch.brandLookup.filters.queriesIncludePlaceholder",
+          )}
         />
         <FilterTextInput
           form={form}
           name="exclude"
-          label="Exclude Terms"
-          placeholder="login, download"
+          label={t("aiSearch.brandLookup.filters.excludeTerms")}
+          placeholder={t(
+            "aiSearch.brandLookup.filters.queriesExcludePlaceholder",
+          )}
         />
       </div>
 
@@ -169,7 +184,7 @@ function QueriesFilters({
         <div className="min-w-[220px]">
           <FilterRangeInputs
             form={form}
-            title="AI search volume"
+            title={t("aiSearch.brandLookup.stats.aiSearchVolume")}
             minName="minVolume"
             maxName="maxVolume"
           />

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Monitor, Plus, Settings, Smartphone } from "lucide-react";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { Button } from "@/client/components/ui/button";
@@ -13,23 +14,19 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
-import { LOCATIONS } from "@/client/features/keywords/locations";
-import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
+import { useI18n } from "@/client/i18n";
 import { formatNextCheck } from "./scheduleTime";
-import { formatLocationLabel } from "@/shared/keyword-locations";
+import {
+  formatRankTrackingDevices,
+  formatRankTrackingLocation,
+  formatRankTrackingSchedule,
+} from "./rankTrackingLabels";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
 import {
   comparePeriodSchema,
   type ComparePeriod,
 } from "@/types/schemas/rank-tracking-search";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
-
-const COMPARE_ITEMS: { value: ComparePeriod; label: string }[] = [
-  { value: "1d", label: "vs yesterday" },
-  { value: "7d", label: "vs last week" },
-  { value: "30d", label: "vs last month" },
-  { value: "90d", label: "vs 90 days ago" },
-];
 
 export function RankTrackingDetailHeader({
   config,
@@ -54,17 +51,32 @@ export function RankTrackingDetailHeader({
   onEdit: () => void;
   onToggleAddKeywords: () => void;
 }) {
+  const { t, locale, formatDate, formatCountryName } = useI18n();
+  const compareItems = useMemo<{ value: ComparePeriod; label: string }[]>(
+    () => [
+      { value: "1d", label: t("rankTracking.detail.compare.1d") },
+      { value: "7d", label: t("rankTracking.detail.compare.7d") },
+      { value: "30d", label: t("rankTracking.detail.compare.30d") },
+      { value: "90d", label: t("rankTracking.detail.compare.90d") },
+    ],
+    [t],
+  );
+  const compareLabel = t("rankTracking.detail.compareAriaLabel");
+
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 px-4 pt-4 pb-3">
       <div>
         <h2 className="text-lg font-semibold">{config.domain}</h2>
         <p className="text-xs text-muted-foreground">
-          {config.locationName
-            ? formatLocationLabel(config.locationName, 2)
-            : (LOCATIONS[config.locationCode] ?? "US")}{" "}
+          {formatRankTrackingLocation(
+            config.locationCode,
+            config.locationName,
+            locale,
+            formatCountryName,
+          )}{" "}
           &middot;{" "}
           {config.devices === "desktop" ? (
-            devicesLabel(config.devices)
+            formatRankTrackingDevices(config.devices, t)
           ) : (
             <Tooltip>
               <TooltipTrigger
@@ -73,27 +85,40 @@ export function RankTrackingDetailHeader({
                   <span className="cursor-help underline decoration-dotted underline-offset-2" />
                 }
               >
-                {devicesLabel(config.devices)}
+                {formatRankTrackingDevices(config.devices, t)}
               </TooltipTrigger>
               <TooltipContent>
-                Mobile results often differ from desktop. Search Console
-                averages both, so its positions may not match.
+                {t("rankTracking.detail.mobileTooltip")}
               </TooltipContent>
             </Tooltip>
           )}{" "}
-          &middot; {scheduleLabel(config.scheduleInterval)}
+          &middot; {formatRankTrackingSchedule(config.scheduleInterval, t)}
           {config.scheduleInterval !== "manual" && config.nextCheckAt && (
-            <> &middot; Next: {formatNextCheck(config.nextCheckAt)}</>
+            <>
+              {" "}
+              &middot;{" "}
+              {t("rankTracking.detail.nextCheck", {
+                time: formatNextCheck(config.nextCheckAt, locale),
+              })}
+            </>
           )}
           {run?.lastCheckedAt && (
             <>
               {" "}
-              &middot; Last:{" "}
-              {parseDbTimestamp(run.lastCheckedAt).toLocaleDateString()}
+              &middot;{" "}
+              {t("rankTracking.detail.lastCheck", {
+                date: formatDate(parseDbTimestamp(run.lastCheckedAt)),
+              })}
             </>
           )}
           {costEstimate && costEstimate.keywordCount > 0 && (
-            <> &middot; up to ${costEstimate.costUsd.toFixed(2)}/check</>
+            <>
+              {" "}
+              &middot;{" "}
+              {t("rankTracking.detail.costPerCheck", {
+                cost: costEstimate.costUsd.toFixed(2),
+              })}
+            </>
           )}
         </p>
       </div>
@@ -104,12 +129,12 @@ export function RankTrackingDetailHeader({
               {
                 value: "desktop" as const,
                 icon: <Monitor className="size-3.5" />,
-                label: "Desktop",
+                label: t("rankTracking.devices.desktop"),
               },
               {
                 value: "mobile" as const,
                 icon: <Smartphone className="size-3.5" />,
-                label: "Mobile",
+                label: t("rankTracking.devices.mobile"),
               },
             ]}
             value={activeDevice}
@@ -117,7 +142,7 @@ export function RankTrackingDetailHeader({
           />
         )}
         <Select
-          items={COMPARE_ITEMS}
+          items={compareItems}
           value={comparePeriod}
           onValueChange={(value) => {
             const parsed = comparePeriodSchema.safeParse(value);
@@ -126,14 +151,14 @@ export function RankTrackingDetailHeader({
         >
           <SelectTrigger
             size="sm"
-            aria-label="Comparison period"
-            title="Comparison period"
+            aria-label={compareLabel}
+            title={compareLabel}
             className="text-xs"
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {COMPARE_ITEMS.map((item) => (
+            {compareItems.map((item) => (
               <SelectItem key={item.value} value={item.value}>
                 {item.label}
               </SelectItem>
@@ -143,11 +168,11 @@ export function RankTrackingDetailHeader({
         <div className="hidden h-6 w-px bg-border sm:block" />
         <Button variant="outline" size="sm" onClick={onEdit}>
           <Settings data-icon="inline-start" />
-          Configure
+          {t("rankTracking.detail.configure")}
         </Button>
         <Button size="sm" onClick={onToggleAddKeywords}>
           <Plus data-icon="inline-start" />
-          Add Keywords
+          {t("rankTracking.detail.addKeywords")}
         </Button>
       </div>
     </div>

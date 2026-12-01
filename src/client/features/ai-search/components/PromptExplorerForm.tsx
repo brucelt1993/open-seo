@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useMemo, type FormEvent } from "react";
 import { cn } from "cn";
 import { Info } from "lucide-react";
 import {
@@ -6,7 +6,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/client/components/ui/tooltip";
-import { sortBy } from "remeda";
+import { sort } from "remeda";
 import { Button } from "@/client/components/ui/button";
 import { Card, CardContent } from "@/client/components/ui/card";
 import { Checkbox } from "@/client/components/ui/checkbox";
@@ -33,10 +33,8 @@ import {
   supportsWebSearchCountry,
 } from "@/shared/prompt-search-countries";
 import { Textarea } from "@/client/components/ui/textarea";
-import {
-  formatCountryLabel,
-  formatModelLabel,
-} from "@/shared/prompt-explorer-labels";
+import { pluralKey, useI18n, type tSync } from "@/client/i18n";
+import { formatModelLabel } from "@/shared/prompt-explorer-labels";
 import {
   PROMPT_EXPLORER_MAX_PROMPT_LENGTH,
   PROMPT_EXPLORER_MODELS,
@@ -63,28 +61,27 @@ type Props = {
   validationError: string | null;
 };
 
-const COUNTRY_ITEMS: Array<{
+type CountryOptionItem = {
   value: WebSearchCountrySelection;
   label: string;
-}> = [
-  { value: "default", label: "No country preference" },
-  ...sortBy(
-    WEB_SEARCH_COUNTRY_CODES.map((code) => ({
-      value: code,
-      label: formatCountryLabel(code),
-    })),
-    (item) => item.label,
-  ),
-];
+};
 
-function getCountryNote(model: PromptExplorerModel, form: FormValues) {
+function getCountryNote(
+  model: PromptExplorerModel,
+  form: FormValues,
+  t: typeof tSync,
+) {
   if (!form.webSearch || form.webSearchCountryCode === "default") return null;
   const label = formatModelLabel(model);
   if (ignoresWebSearchCountry(model)) {
-    return `${label} can’t specify a country.`;
+    return t("aiSearch.promptExplorer.form.modelCannotSpecifyCountry", {
+      model: label,
+    });
   }
   if (supportsWebSearchCountry(model, form.webSearchCountryCode)) return null;
-  return `${label} can’t specify this country.`;
+  return t("aiSearch.promptExplorer.form.modelCannotSpecifyThisCountry", {
+    model: label,
+  });
 }
 
 export function PromptExplorerForm({
@@ -97,6 +94,25 @@ export function PromptExplorerForm({
   onSubmit,
   validationError,
 }: Props) {
+  const { t, locale, formatCountryName, formatNumber } = useI18n();
+
+  const allCountryItems = useMemo<CountryOptionItem[]>(() => {
+    const collator = new Intl.Collator(locale);
+    return [
+      {
+        value: "default",
+        label: t("aiSearch.promptExplorer.form.noCountryPreference"),
+      },
+      ...sort(
+        WEB_SEARCH_COUNTRY_CODES.map((code) => ({
+          value: code,
+          label: formatCountryName(code),
+        })),
+        (a, b) => collator.compare(a.label, b.label),
+      ),
+    ];
+  }, [formatCountryName, locale, t]);
+
   const toggleModel = (model: PromptExplorerModel) => {
     if (form.models.includes(model)) {
       onModelsChange(form.models.filter((m) => m !== model));
@@ -105,7 +121,7 @@ export function PromptExplorerForm({
     }
   };
 
-  const countryItems = COUNTRY_ITEMS.filter(
+  const countryItems = allCountryItems.filter(
     (item) =>
       item.value === "default" ||
       item.value === form.webSearchCountryCode ||
@@ -133,7 +149,9 @@ export function PromptExplorerForm({
       <CardContent>
         <form onSubmit={onSubmit} noValidate className="space-y-5">
           <Field>
-            <FieldLabel htmlFor="prompt-explorer-prompt">Prompt</FieldLabel>
+            <FieldLabel htmlFor="prompt-explorer-prompt">
+              {t("aiSearch.promptExplorer.form.promptLabel")}
+            </FieldLabel>
             <Textarea
               id="prompt-explorer-prompt"
               className="resize-none"
@@ -145,14 +163,15 @@ export function PromptExplorerForm({
               autoFocus
             />
             <FieldDescription className="flex items-center justify-between">
-              <span>What your customers might ask AI.</span>
+              <span>{t("aiSearch.promptExplorer.form.promptHint")}</span>
               <span
                 className={cn(
                   "tabular-nums",
                   promptOverLimit && "font-medium text-destructive",
                 )}
               >
-                {promptCharCount}/{PROMPT_EXPLORER_MAX_PROMPT_LENGTH}
+                {formatNumber(promptCharCount)}/
+                {formatNumber(PROMPT_EXPLORER_MAX_PROMPT_LENGTH)}
               </span>
             </FieldDescription>
           </Field>
@@ -160,7 +179,7 @@ export function PromptExplorerForm({
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="prompt-explorer-brand">
-                Highlight brand (optional)
+                {t("aiSearch.promptExplorer.form.highlightBrandLabel")}
               </FieldLabel>
               <Input
                 id="prompt-explorer-brand"
@@ -170,18 +189,18 @@ export function PromptExplorerForm({
                 spellCheck={false}
               />
               <FieldDescription>
-                We&apos;ll flag whether each model mentions this brand.
+                {t("aiSearch.promptExplorer.form.highlightBrandHint")}
               </FieldDescription>
             </Field>
 
             <FieldSet className="gap-0">
               <FieldLegend variant="label" className="mb-2">
-                Models
+                {t("aiSearch.promptExplorer.form.modelsLabel")}
               </FieldLegend>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1.5">
                 {PROMPT_EXPLORER_MODELS.map((model) => {
                   const unsupported = unsupportedModels.includes(model);
-                  const countryNote = getCountryNote(model, form);
+                  const countryNote = getCountryNote(model, form, t);
                   return (
                     <div key={model} className="flex items-center gap-1.5">
                       <Label
@@ -204,7 +223,10 @@ export function PromptExplorerForm({
                             render={
                               <button
                                 type="button"
-                                aria-label={`About ${formatModelLabel(model)} and country targeting`}
+                                aria-label={t(
+                                  "aiSearch.promptExplorer.form.modelCountryInfoAriaLabel",
+                                  { model: formatModelLabel(model) },
+                                )}
                                 className="text-muted-foreground"
                               />
                             }
@@ -228,12 +250,12 @@ export function PromptExplorerForm({
                   checked={form.webSearch}
                   onCheckedChange={onWebSearchChange}
                 />
-                Allow web search
+                {t("aiSearch.promptExplorer.form.allowWebSearch")}
               </Label>
               <Combobox
                 items={countryItems}
                 value={
-                  COUNTRY_ITEMS.find(
+                  allCountryItems.find(
                     (item) => item.value === form.webSearchCountryCode,
                   ) ?? null
                 }
@@ -245,14 +267,18 @@ export function PromptExplorerForm({
                 disabled={!form.webSearch}
               >
                 <ComboboxInput
-                  aria-label="Web search country"
-                  placeholder="Search countries"
+                  aria-label={t(
+                    "aiSearch.promptExplorer.form.countryAriaLabel",
+                  )}
+                  placeholder={t("common.country.searchPlaceholder")}
                   className="w-full sm:w-80"
                 />
                 <ComboboxContent>
-                  <ComboboxEmpty>No supported countries match.</ComboboxEmpty>
+                  <ComboboxEmpty>
+                    {t("aiSearch.promptExplorer.form.noSupportedCountries")}
+                  </ComboboxEmpty>
                   <ComboboxList>
-                    {(item: (typeof COUNTRY_ITEMS)[number]) => (
+                    {(item: CountryOptionItem) => (
                       <ComboboxItem key={item.value} value={item}>
                         {item.label}
                       </ComboboxItem>
@@ -265,7 +291,9 @@ export function PromptExplorerForm({
                   render={
                     <button
                       type="button"
-                      aria-label="About country targeting"
+                      aria-label={t(
+                        "aiSearch.promptExplorer.form.countryInfoAriaLabel",
+                      )}
                       className="text-muted-foreground"
                     />
                   }
@@ -273,9 +301,7 @@ export function PromptExplorerForm({
                   <Info className="size-4" />
                 </TooltipTrigger>
                 <TooltipContent>
-                  A country guides web search when a model supports it. Models
-                  may answer without searching. Leave it unset to run all
-                  selected models.
+                  {t("aiSearch.promptExplorer.form.countryInfoTooltip")}
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -284,8 +310,14 @@ export function PromptExplorerForm({
               className="px-6"
               disabled={supportedModels.length === 0}
             >
-              Run {supportedModels.length}{" "}
-              {supportedModels.length === 1 ? "model" : "models"}
+              {t(
+                pluralKey(
+                  supportedModels.length,
+                  "aiSearch.promptExplorer.form.runModelsOne",
+                  "aiSearch.promptExplorer.form.runModelsOther",
+                ),
+                { count: formatNumber(supportedModels.length) },
+              )}
             </Button>
           </div>
 

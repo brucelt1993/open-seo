@@ -28,6 +28,7 @@ import {
 import { QueryError } from "@/client/components/QueryState";
 import { TablePagination } from "@/client/components/table/TablePagination";
 import { useDebouncedDraft } from "@/client/hooks/useDebouncedDraft";
+import { type tSync, useI18n } from "@/client/i18n";
 import { getAuditPages } from "@/serverFunctions/audit";
 import { auditPagesSortFields } from "@/types/schemas/audit";
 
@@ -61,10 +62,19 @@ const EmptyCell = () => (
   <span className="text-xs text-muted-foreground">-</span>
 );
 
-function buildPagesColumns(canonicalHost: string): ColumnDef<PageRow>[] {
+function buildPagesColumns(
+  canonicalHost: string,
+  t: typeof tSync,
+  formatNumber: (value: number) => string,
+): ColumnDef<PageRow>[] {
   return [
     pageColumnHelper.accessor("url", {
-      header: ({ column }) => <SortableHeader column={column} label="URL" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.pages.columns.url")}
+        />
+      ),
       cell: ({ getValue }) => {
         const url = getValue();
         return (
@@ -82,29 +92,42 @@ function buildPagesColumns(canonicalHost: string): ColumnDef<PageRow>[] {
       meta: { cellClassName: "max-w-[240px] truncate" },
     }),
     pageColumnHelper.accessor("statusCode", {
-      header: ({ column }) => <SortableHeader column={column} label="Status" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.pages.columns.status")}
+        />
+      ),
       // A failed fetch or render has no HTTP status to show.
       cell: ({ getValue, row }) =>
         row.original.fetchClass === "error" ? (
           <Badge
             variant="destructive"
             size="sm"
-            title="Fetching or rendering failed, so this page was not checked for content issues."
+            title={t("audit.results.pages.fetchFailedTooltip")}
           >
-            Failed
+            {t("audit.results.pages.fetchFailed")}
           </Badge>
         ) : (
           <HttpStatusBadge code={getValue()} />
         ),
     }),
     pageColumnHelper.accessor("title", {
-      header: ({ column }) => <SortableHeader column={column} label="Title" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.pages.columns.title")}
+        />
+      ),
       cell: ({ getValue, row }) => {
         if (isRedirect(row.original)) {
           const target = row.original.redirectUrl;
           return (
             <span className="text-xs text-muted-foreground">
-              → {target ? displayPath(target, canonicalHost) : "redirect"}
+              →{" "}
+              {target
+                ? displayPath(target, canonicalHost)
+                : t("audit.results.pages.redirectFallback")}
             </span>
           );
         }
@@ -115,7 +138,9 @@ function buildPagesColumns(canonicalHost: string): ColumnDef<PageRow>[] {
         // Red only when the engine flagged it — a 200 that isn't an HTML
         // document (robots.txt, security.txt) legitimately has no title.
         return row.original.missingTitle ? (
-          <span className="text-destructive text-xs">missing</span>
+          <span className="text-destructive text-xs">
+            {t("audit.results.pages.missingTitle")}
+          </span>
         ) : (
           <EmptyCell />
         );
@@ -123,36 +148,67 @@ function buildPagesColumns(canonicalHost: string): ColumnDef<PageRow>[] {
       meta: { cellClassName: "max-w-[360px]" },
     }),
     pageColumnHelper.accessor("h1Count", {
-      header: ({ column }) => <SortableHeader column={column} label="H1" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.pages.columns.h1")}
+        />
+      ),
       cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
+        hasAnalyzedContent(row.original) ? (
+          formatNumber(getValue())
+        ) : (
+          <EmptyCell />
+        ),
     }),
     pageColumnHelper.accessor("wordCount", {
-      header: ({ column }) => <SortableHeader column={column} label="Words" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.pages.columns.words")}
+        />
+      ),
       cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
+        hasAnalyzedContent(row.original) ? (
+          formatNumber(getValue())
+        ) : (
+          <EmptyCell />
+        ),
     }),
     pageColumnHelper.display({
       id: "images",
-      header: ({ column }) => <SortableHeader column={column} label="Images" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.pages.columns.images")}
+        />
+      ),
       cell: ({ row }) => {
         if (!hasAnalyzedContent(row.original)) return <EmptyCell />;
         return row.original.imagesMissingAlt > 0 ? (
           <span className="text-warning">
-            {row.original.imagesMissingAlt}/{row.original.imagesTotal}
+            {formatNumber(row.original.imagesMissingAlt)}/
+            {formatNumber(row.original.imagesTotal)}
           </span>
         ) : (
-          row.original.imagesTotal
+          formatNumber(row.original.imagesTotal)
         );
       },
       enableSorting: true,
     }),
     pageColumnHelper.accessor("responseTimeMs", {
-      header: ({ column }) => <SortableHeader column={column} label="Speed" />,
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("audit.results.pages.columns.speed")}
+        />
+      ),
       cell: ({ getValue }) => {
         const value = getValue();
         return value ? (
-          <span className="text-xs">{value}ms</span>
+          <span className="text-xs">
+            {t("audit.units.ms", { value: formatNumber(value) })}
+          </span>
         ) : (
           <EmptyCell />
         );
@@ -184,6 +240,7 @@ export function PagesTable({
   totalCount: number;
   tabs: ReactNode;
 }) {
+  const { t, formatNumber } = useI18n();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<PagesFilters>(EMPTY_PAGES_FILTERS);
   // The filter bar edits a draft; the query follows it after a pause.
@@ -216,8 +273,8 @@ export function PagesTable({
     placeholderData: keepPreviousData,
   });
   const columns = useMemo(
-    () => buildPagesColumns(canonicalHost),
-    [canonicalHost],
+    () => buildPagesColumns(canonicalHost, t, formatNumber),
+    [canonicalHost, t, formatNumber],
   );
   const table = useDataTable({
     data: pagesQuery.data?.rows ?? [],
@@ -245,13 +302,13 @@ export function PagesTable({
       error={
         pagesQuery.isError ? (
           <QueryError
-            fallback="Could not load the pages"
+            fallback={t("audit.results.pages.loadError")}
             onRetry={() => void pagesQuery.refetch()}
             isRetrying={pagesQuery.isFetching}
           />
         ) : undefined
       }
-      empty={{ title: "No pages crawled" }}
+      empty={{ title: t("audit.results.pages.emptyTitle") }}
       isFiltered={activeFilterCount > 0}
       onClearFilters={resetFilters}
       toolbar={

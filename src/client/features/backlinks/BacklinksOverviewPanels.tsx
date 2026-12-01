@@ -2,8 +2,9 @@ import { MetricsTable } from "@/client/components/MetricsTable";
 import { Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
-import { RESEARCH_SCOPE_LABELS } from "@/shared/researchScope";
 import { HelpLabel } from "@/client/components/HelpLabel";
+import { getResearchScopeLabel } from "@/client/features/domain/researchScopeMessages";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import {
   BacklinksNewLostChart,
   BacklinksTrendChart,
@@ -13,24 +14,32 @@ import { formatRelativeTimestamp } from "./backlinksPageUtils";
 
 type SummaryStat = { label: string; value: string; description: string };
 
-const SCOPE_NOTES: Partial<Record<BacklinksOverviewData["scope"], string>> = {
-  exact_url:
-    "Showing backlinks for this exact page. Switch the scope to Domain or Subdomains for site-wide results — trend charts need one of those.",
-  subfolder:
-    "Showing backlinks pointing into this subfolder. Counts come from filtered backlink totals; rank, trends, and the referring-domains breakdown need Domain or Subdomains scope.",
-};
+const SCOPE_NOTE_KEYS = {
+  exact_url: "backlinks.scopeAlert.exactUrl",
+  subfolder: "backlinks.scopeAlert.subfolder",
+} as const satisfies Partial<
+  Record<BacklinksOverviewData["scope"], TranslationKey>
+>;
 
 export function BacklinksScopeAlert({
   scope,
 }: {
   scope: BacklinksOverviewData["scope"];
 }) {
-  const note = SCOPE_NOTES[scope];
-  if (!note) return null;
+  const { t } = useI18n();
+  const noteKey =
+    scope === "exact_url"
+      ? SCOPE_NOTE_KEYS.exact_url
+      : scope === "subfolder"
+        ? SCOPE_NOTE_KEYS.subfolder
+        : undefined;
+  if (!noteKey) return null;
   return (
     <Alert variant="info">
       <Info />
-      <AlertDescription className="text-foreground">{note}</AlertDescription>
+      <AlertDescription className="text-foreground">
+        {t(noteKey)}
+      </AlertDescription>
     </Alert>
   );
 }
@@ -43,6 +52,7 @@ export function BacklinksOverviewPanels({
   data: BacklinksOverviewData;
   summaryStats: SummaryStat[];
 }) {
+  const { t, locale } = useI18n();
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
@@ -50,10 +60,18 @@ export function BacklinksOverviewPanels({
           <h2 className="text-lg font-semibold break-all">
             {data.displayTarget}
           </h2>
-          <Badge variant="outline">{RESEARCH_SCOPE_LABELS[data.scope]}</Badge>
+          <Badge variant="outline">
+            {getResearchScopeLabel(data.scope, t)}
+          </Badge>
         </div>
         <p className="ml-auto text-xs text-muted-foreground">
-          Updated {formatRelativeTimestamp(data.fetchedAt)}
+          {t("common.time.updatedAt", {
+            time: formatRelativeTimestamp(
+              data.fetchedAt,
+              locale,
+              t("backlinks.overview.recently"),
+            ),
+          })}
         </p>
       </div>
       <div className="px-4 pb-4">
@@ -70,6 +88,7 @@ function OverviewGrid({
   data: BacklinksOverviewData;
   summaryStats: SummaryStat[];
 }) {
+  const { t } = useI18n();
   // Trend charts need history/live, which only takes a whole hostname.
   const domainScope = data.scope === "domain" || data.scope === "subdomains";
 
@@ -90,18 +109,18 @@ function OverviewGrid({
       {domainScope ? (
         <>
           <TrendPanel
-            title="Backlink growth"
+            title={t("backlinks.charts.growth.title")}
             description={
               data.scope === "domain"
-                ? "Last year · Includes subdomains"
-                : "Backlinks and referring domains over the last year"
+                ? t("backlinks.charts.growth.descriptionDomain")
+                : t("backlinks.charts.growth.descriptionSubdomains")
             }
           >
             <BacklinksTrendChart data={data.trends} />
           </TrendPanel>
           <TrendPanel
-            title="New vs lost"
-            description="Backlink acquisition and attrition"
+            title={t("backlinks.charts.newLost.title")}
+            description={t("backlinks.charts.newLost.description")}
           >
             <BacklinksNewLostChart data={data.newLostTrends} />
           </TrendPanel>

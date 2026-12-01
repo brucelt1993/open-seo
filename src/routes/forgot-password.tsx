@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
@@ -7,6 +8,8 @@ import {
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
+import { useI18n } from "@/client/i18n";
+import { getAuthErrorMessage } from "@/client/lib/error-messages";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
@@ -14,23 +17,27 @@ import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
 
-const forgotPasswordSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-});
-
 export const Route = createFileRoute("/forgot-password")({
-  head: () => pageHead("Forgot password"),
+  head: () => pageHead("auth.forgotPassword.pageTitle"),
   validateSearch: authRedirectSearchSchema,
   component: ForgotPasswordPage,
 });
 
 function ForgotPasswordPage() {
+  const { t } = useI18n();
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
   const isHostedMode = isHostedClientAuthMode();
   // Self-hosted accounts have no email transport; the operator resets
   // passwords with the admin command.
   const isOperatorReset = !isHostedMode && usesBetterAuthClient();
+  const forgotPasswordSchema = useMemo(
+    () =>
+      z.object({
+        email: z.string().trim().email(t("auth.validation.invalidEmail")),
+      }),
+    [t],
+  );
 
   const form = useAppForm({
     defaultValues: {
@@ -52,7 +59,10 @@ function ForgotPasswordPage() {
         if (result.error) {
           formApi.setErrorMap({
             onSubmit: {
-              form: result.error.message || "We couldn't send the reset email.",
+              form: getAuthErrorMessage(
+                result.error,
+                t("auth.forgotPassword.errors.sendFailed"),
+              ),
               fields: {},
             },
           });
@@ -61,7 +71,7 @@ function ForgotPasswordPage() {
       } catch {
         formApi.setErrorMap({
           onSubmit: {
-            form: "We couldn't send the reset email right now. Please try again.",
+            form: t("auth.forgotPassword.errors.unavailable"),
             fields: {},
           },
         });
@@ -84,15 +94,19 @@ function ForgotPasswordPage() {
 
           return (
             <AuthPageCard
-              title={isSuccess ? "Check your email" : "Forgot password"}
+              title={
+                isSuccess
+                  ? t("auth.forgotPassword.successTitle")
+                  : t("auth.forgotPassword.title")
+              }
               helperText={
                 isSuccess
                   ? undefined
                   : isHostedMode
-                    ? "Enter your email and we'll send you a password reset link."
+                    ? t("auth.forgotPassword.helperHosted")
                     : isOperatorReset
-                      ? "Ask your server administrator to reset your password."
-                      : "Password reset isn't available right now."
+                      ? t("auth.forgotPassword.helperOperator")
+                      : t("auth.forgotPassword.helperUnavailable")
               }
               footer={
                 <p className="text-sm">
@@ -101,7 +115,7 @@ function ForgotPasswordPage() {
                     search={getSignInSearch(redirectTo)}
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    Back to sign in
+                    {t("auth.links.backToSignIn")}
                   </Link>
                 </p>
               }
@@ -109,8 +123,9 @@ function ForgotPasswordPage() {
               {isSuccess ? (
                 <Alert variant="success">
                   <AlertDescription>
-                    If an account exists for {submittedEmail}, you'll receive
-                    password reset instructions shortly.
+                    {t("auth.forgotPassword.successBody", {
+                      email: submittedEmail,
+                    })}
                   </AlertDescription>
                 </Alert>
               ) : (
@@ -119,9 +134,9 @@ function ForgotPasswordPage() {
                     <form.AppField name="email">
                       {(field) => (
                         <field.TextField
-                          label="Email address"
+                          label={t("auth.fields.emailLabel")}
                           type="email"
-                          placeholder="Email address..."
+                          placeholder={t("auth.fields.emailPlaceholder")}
                           autoComplete="email"
                           disabled={!isHostedMode}
                           required
@@ -142,8 +157,8 @@ function ForgotPasswordPage() {
                       disabled={!isHostedMode}
                     >
                       {isSubmitting
-                        ? "Sending reset link..."
-                        : "Send reset link"}
+                        ? t("auth.forgotPassword.submitting")
+                        : t("auth.forgotPassword.submit")}
                     </Button>
                   </form.Form>
                 </form.AppForm>

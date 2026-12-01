@@ -71,16 +71,20 @@ function formatRenderingUsd(credits: number) {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-/** Why a hosted account cannot start a rendered audit of `maxPages` pages. */
-export function renderingCreditsNeededText(maxPages: number) {
-  return `Rendering up to ${maxPages.toLocaleString("en-US")} pages needs ${formatRenderingUsd(renderingHoldCredits(maxPages))} of credits available. Lower the page limit or add credits.`;
+export function renderingHoldUsd(maxPages: number): string {
+  return formatRenderingUsd(renderingHoldCredits(maxPages));
 }
 
-export const RENDERING_COST_NOTE =
+/** Why a hosted account cannot start a rendered audit of `maxPages` pages. */
+export function renderingCreditsNeededText(maxPages: number) {
+  return `Rendering up to ${maxPages.toLocaleString("en-US")} pages needs ${renderingHoldUsd(maxPages)} of credits available. Lower the page limit or add credits.`;
+}
+
+const RENDERING_COST_NOTE =
   "Sites that block our browser need an advanced renderer. If the cost is higher than expected, it will stop.";
 
 export function renderingCostText(maxPages: number) {
-  return `Costs up to ${formatRenderingUsd(renderingHoldCredits(maxPages))}.`;
+  return `Costs up to ${renderingHoldUsd(maxPages)}.`;
 }
 
 export function renderingEstimateText(maxPages: number) {

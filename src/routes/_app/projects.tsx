@@ -14,16 +14,18 @@ import { PageHeader, SectionHeader } from "@/client/components/PageHeader";
 import { QueryState } from "@/client/components/QueryState";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/projects")({
-  head: () => pageHead("Projects"),
+  head: () => pageHead("nav.projects"),
   component: ProjectsPage,
 });
 
 function ProjectsPage() {
+  const { t } = useI18n();
   const [creating, setCreating] = React.useState(false);
   // Read after mount to keep SSR/first render stable.
   const [currentProjectId, setCurrentProjectId] = React.useState<string | null>(
@@ -38,19 +40,19 @@ function ProjectsPage() {
     <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <PageHeader
-          title="Projects"
-          description="Each project has its own Search Console, rank tracking, and audits."
+          title={t("nav.projects")}
+          description={t("projects.list.description")}
           actions={
             <Button onClick={() => setCreating(true)}>
               <Plus data-icon="inline-start" />
-              New project
+              {t("projects.actions.newProject")}
             </Button>
           }
         />
 
         <QueryState
           query={projectsQuery}
-          errorFallback="Failed to load projects"
+          errorFallback={t("projects.list.loadError")}
         >
           {(data) => (
             <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
@@ -68,12 +70,12 @@ function ProjectsPage() {
                         </span>
                         {project.id === currentProjectId ? (
                           <Badge variant="secondary" size="sm">
-                            Current
+                            {t("projects.list.currentBadge")}
                           </Badge>
                         ) : null}
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {project.domain ?? "No domain set"}
+                        {project.domain ?? t("projects.list.noDomain")}
                       </span>
                     </span>
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -95,6 +97,7 @@ function ProjectsPage() {
 }
 
 function ArchivedProjects() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const archivedQuery = useQuery({
     queryKey: ["projects", "archived"],
@@ -110,7 +113,7 @@ function ArchivedProjects() {
       await queryClient.invalidateQueries({
         queryKey: projectsQueryOptions().queryKey,
       });
-      toast.success("Project restored");
+      toast.success(t("projects.archived.restoredToast"));
     },
   });
 
@@ -126,7 +129,7 @@ function ArchivedProjects() {
       await queryClient.invalidateQueries({
         queryKey: ["projects", "archived"],
       });
-      toast.success("Project deleted");
+      toast.success(t("projects.archived.deletedToast"));
     },
   });
 
@@ -134,7 +137,7 @@ function ArchivedProjects() {
 
   return (
     <section className="space-y-3">
-      <SectionHeader title="Archived" />
+      <SectionHeader title={t("projects.archived.title")} />
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         {archived.map((project) => (
           <li
@@ -146,7 +149,7 @@ function ArchivedProjects() {
                 {project.name}
               </span>
               <span className="truncate text-xs text-muted-foreground">
-                {project.domain ?? "No domain set"}
+                {project.domain ?? t("projects.list.noDomain")}
               </span>
             </span>
             <span className="flex shrink-0 gap-1">
@@ -156,7 +159,7 @@ function ArchivedProjects() {
                 onClick={() => restoreMutation.mutate(project.id)}
                 disabled={restoreMutation.isPending}
               >
-                Restore
+                {t("projects.archived.restore")}
               </Button>
               <Button
                 variant="ghost"
@@ -164,7 +167,7 @@ function ArchivedProjects() {
                 className="text-destructive hover:text-destructive"
                 onClick={() => setDeleting(project)}
               >
-                Delete
+                {t("common.actions.delete")}
               </Button>
             </span>
           </li>
@@ -172,16 +175,16 @@ function ArchivedProjects() {
       </ul>
       {deleting ? (
         <ConfirmDialog
-          title={`Permanently delete \u201c${deleting.name}\u201d?`}
-          confirmLabel="Delete permanently"
+          title={t("projects.archived.deleteConfirmTitle", {
+            name: deleting.name,
+          })}
+          confirmLabel={t("projects.archived.deleteConfirmAction")}
           destructive
           pending={deleteMutation.isPending}
           onClose={() => setDeleting(null)}
           onConfirm={() => deleteMutation.mutate(deleting.id)}
         >
-          This deletes the project and all of its data: audits, rank tracking,
-          saved keywords, reports, AI visibility, and chats. It can&apos;t be
-          undone.
+          {t("projects.archived.deleteConfirmBody")}
         </ConfirmDialog>
       ) : null}
     </section>

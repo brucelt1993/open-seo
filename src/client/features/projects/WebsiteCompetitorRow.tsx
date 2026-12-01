@@ -3,6 +3,7 @@ import { DomainFavicon } from "@/client/features/ai-visibility/DomainFavicon";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { TableCell, TableRow } from "@/client/components/ui/table";
+import { useI18n } from "@/client/i18n";
 
 export type WebsiteCompetitor = {
   id: string;
@@ -26,6 +27,7 @@ export function WebsiteCompetitorRow({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <TableRow>
       <TableCell>
@@ -34,8 +36,10 @@ export function WebsiteCompetitorRow({
           {editing ? (
             <Input
               autoFocus
-              aria-label={`Competitor ${index + 1} name`}
-              placeholder="Competitor name"
+              aria-label={t("projects.setupReview.competitorNameAriaLabel", {
+                index: index + 1,
+              })}
+              placeholder={t("projects.setupReview.competitorNamePlaceholder")}
               required
               maxLength={120}
               value={competitor.name}
@@ -51,7 +55,9 @@ export function WebsiteCompetitorRow({
       <TableCell>
         {editing ? (
           <Input
-            aria-label={`Competitor ${index + 1} website`}
+            aria-label={t("projects.setupReview.competitorWebsiteAriaLabel", {
+              index: index + 1,
+            })}
             placeholder="example.com"
             required
             maxLength={255}
@@ -71,7 +77,11 @@ export function WebsiteCompetitorRow({
             variant="ghost"
             size="icon-sm"
             aria-label={
-              editing ? "Done editing competitor" : `Edit ${competitor.name}`
+              editing
+                ? t("projects.setupReview.doneEditingAriaLabel")
+                : t("projects.setupReview.editCompetitorAriaLabel", {
+                    name: competitor.name,
+                  })
             }
             disabled={
               editing && (!competitor.name.trim() || !competitor.domain.trim())
@@ -88,7 +98,15 @@ export function WebsiteCompetitorRow({
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label={`Remove ${competitor.name || `competitor ${index + 1}`}`}
+            aria-label={
+              competitor.name
+                ? t("projects.setupReview.removeCompetitorAriaLabel", {
+                    name: competitor.name,
+                  })
+                : t("projects.setupReview.removeIndexedCompetitorAriaLabel", {
+                    index: index + 1,
+                  })
+            }
             onClick={onRemove}
           >
             <Trash2 className="size-4" />

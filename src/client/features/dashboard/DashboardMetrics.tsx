@@ -7,7 +7,7 @@ import {
   type ChartConfig,
 } from "@/client/components/ui/chart";
 import { Skeleton } from "@/client/components/ui/skeleton";
-import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { useI18n } from "@/client/i18n";
 
 function changeClass(change: number | null): string {
   if (!change) return "text-muted-foreground";
@@ -18,9 +18,12 @@ function changeClass(change: number | null): string {
     : "text-red-700 dark:text-destructive";
 }
 
-function changeLabel(change: number | null): string {
+function changeLabel(
+  change: number | null,
+  formatNumber: (value: number) => string,
+): string {
   if (change === null) return "—";
-  return `${change > 0 ? "+" : ""}${change}%`;
+  return `${change > 0 ? "+" : ""}${formatNumber(change)}%`;
 }
 
 /** Headline numbers with a quiet label above and the change below. A dot ties a
@@ -35,6 +38,7 @@ export function MetricRow({
     dotClass?: string;
   }[];
 }) {
+  const { formatNumber } = useI18n();
   return (
     <dl className="flex flex-wrap gap-x-6 gap-y-3">
       {metrics.map((metric) => (
@@ -54,7 +58,7 @@ export function MetricRow({
           <dd
             className={cn("text-xs tabular-nums", changeClass(metric.change))}
           >
-            {changeLabel(metric.change)}
+            {changeLabel(metric.change, formatNumber)}
           </dd>
         </div>
       ))}
@@ -78,11 +82,14 @@ export function MetricsSkeleton() {
   );
 }
 
-function formatTrendDay(date: string): string {
+function formatTrendDay(
+  date: string,
+  formatDate: ReturnType<typeof useI18n>["formatDate"],
+): string {
   // Construct in local time: Date.parse("2026-08-01") is UTC midnight, which
   // toLocaleDateString would render as the previous day west of Greenwich.
   const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+  return formatDate(new Date(year, month - 1, day), {
     month: "short",
     day: "numeric",
   });
@@ -100,6 +107,7 @@ export function TrendChart({
   config: ChartConfig;
   data: Record<string, string | number | null>[];
 }) {
+  const { formatDate, formatNumber } = useI18n();
   const series = Object.keys(config);
   return (
     <div className="relative min-h-28 flex-1">
@@ -116,9 +124,13 @@ export function TrendChart({
             content={
               <ChartTooltipContent
                 labelFormatter={(label: unknown) =>
-                  typeof label === "string" ? formatTrendDay(label) : ""
+                  typeof label === "string"
+                    ? formatTrendDay(label, formatDate)
+                    : ""
                 }
-                valueFormatter={(value) => formatCount(Number(value))}
+                valueFormatter={(value) =>
+                  formatNumber(Math.round(Number(value)))
+                }
               />
             }
           />

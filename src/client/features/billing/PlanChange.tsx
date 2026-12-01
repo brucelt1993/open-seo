@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/client/components/ui/button";
 import type { PlanOffer } from "@/client/features/billing/plan-offers";
+import { useI18n } from "@/client/i18n";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import {
   canUpgradePlan,
@@ -11,6 +12,7 @@ import {
 /** Opens the plan picker from Billing. Yearly plans and plans granted by
  *  hand change by email, so they get no button. */
 export function ChangePlanButton({ planId }: { planId: string | null }) {
+  const { t } = useI18n();
   if (!isMonthlyPlan(planId)) return null;
   return (
     <Button
@@ -19,7 +21,7 @@ export function ChangePlanButton({ planId }: { planId: string | null }) {
       nativeButton={false}
       render={<Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />}
     >
-      Change plan
+      {t("billing.planChange.changePlan")}
     </Button>
   );
 }
@@ -42,6 +44,7 @@ export function PlanChangeAction({
   onUpgrade: () => void;
   onSwitchToYearly: () => void;
 }) {
+  const { t } = useI18n();
   if (yearly) {
     return (
       <Button
@@ -49,14 +52,14 @@ export function PlanChangeAction({
         variant={highlighted ? "default" : "outline"}
         onClick={onSwitchToYearly}
       >
-        Switch to yearly
+        {t("billing.planChange.switchToYearly")}
       </Button>
     );
   }
   if (offer.planId === currentPlanId) {
     return (
       <Button className="w-full" variant="outline" disabled>
-        Current plan
+        {t("billing.planChange.currentPlan")}
       </Button>
     );
   }
@@ -67,7 +70,7 @@ export function PlanChangeAction({
         variant={highlighted ? "default" : "outline"}
         onClick={onUpgrade}
       >
-        Upgrade
+        {t("billing.planChange.upgrade")}
       </Button>
     );
   }
@@ -84,7 +87,7 @@ export function PlanChangeAction({
         />
       }
     >
-      Email us to switch
+      {t("billing.planChange.emailToSwitch")}
     </Button>
   );
 }

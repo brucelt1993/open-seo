@@ -18,6 +18,7 @@ import {
   PLATFORM_SHORT_LABEL,
 } from "@/client/features/ai-search/platformLabels";
 import { formatUrlForDisplay } from "@/client/components/table/url";
+import { tSync, type AppLocale } from "@/client/i18n";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type TopPageRow = BrandLookupResult["topPages"][number];
@@ -39,14 +40,6 @@ function HeaderWithHelp({
   );
 }
 
-const PLATFORM_HELP =
-  "Which AI surface produced the answer — ChatGPT or Google AI Overview.";
-
-/**
- * Platform indicator used only when a table actually spans >1 platform. A dot +
- * short label replaces the old full-width pill that repeated identically on
- * every row.
- */
 function PlatformCell({ platform }: { platform: PlatformKey }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -87,9 +80,11 @@ function isTargetDomain(domain: string, targetDomain: string): boolean {
 function PageUrlCell({
   row,
   targetDomain,
+  youLabel,
 }: {
   row: TopPageRow;
   targetDomain: string | null;
+  youLabel: string;
 }) {
   const path = urlPath(row.url);
   const isOwn =
@@ -108,7 +103,7 @@ function PageUrlCell({
         <span className="font-medium text-foreground group-hover:underline">
           {row.domain ?? formatUrlForDisplay(row.url)}
         </span>
-        {isOwn ? <Badge size="sm">You</Badge> : null}
+        {isOwn ? <Badge size="sm">{youLabel}</Badge> : null}
         <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
       </span>
       {path ? (
@@ -129,10 +124,14 @@ function KeywordsCell({
   keywords,
   projectId,
   brand,
+  t,
+  locale,
 }: {
   keywords: TopPageRow["keywords"];
   projectId: string;
   brand: string;
+  t: typeof tSync;
+  locale?: AppLocale;
 }) {
   if (keywords.length === 0) {
     return <span className="text-muted-foreground">—</span>;
@@ -149,16 +148,18 @@ function KeywordsCell({
             params={{ projectId }}
             search={{ q: keyword.question, hb: brand || undefined }}
             className="group/kw inline-flex items-baseline gap-2 text-xs"
-            title="Run this prompt in Prompt Explorer"
+            title={t("aiSearch.brandLookup.table.runPromptTooltip")}
           >
             <span className="text-foreground/80 group-hover/kw:underline">
               {keyword.question}
             </span>
             <span
               className="shrink-0 text-muted-foreground tabular-nums"
-              title="Prompt volume in the fetched sample"
+              title={t("aiSearch.brandLookup.table.promptVolumeTooltip")}
             >
-              {formatCount(keyword.aiSearchVolume)} vol.
+              {t("aiSearch.brandLookup.table.volumeShort", {
+                count: formatCount(keyword.aiSearchVolume, locale),
+              })}
             </span>
           </Link>
         </li>
@@ -178,11 +179,15 @@ export function buildTopPagesColumns({
   targetDomain,
   projectId,
   brand,
+  t = tSync,
+  locale,
 }: {
   showPlatform: boolean;
   targetDomain: string | null;
   projectId: string;
   brand: string;
+  t?: typeof tSync;
+  locale?: AppLocale;
 }) {
   return [
     pagesHelper.accessor("url", {
@@ -190,13 +195,17 @@ export function buildTopPagesColumns({
       meta: { cellClassName: TEXT_CELL },
       header: () => (
         <HeaderWithHelp
-          label="Source"
-          helpText="A page cited as a source in AI answers where the searched brand or domain appears."
+          label={t("aiSearch.brandLookup.table.columns.source")}
+          helpText={t("aiSearch.brandLookup.table.columns.sourceHelp")}
         />
       ),
       enableSorting: false,
       cell: ({ row }) => (
-        <PageUrlCell row={row.original} targetDomain={targetDomain} />
+        <PageUrlCell
+          row={row.original}
+          targetDomain={targetDomain}
+          youLabel={t("aiSearch.brandLookup.youBadge")}
+        />
       ),
     }),
     ...(showPlatform
@@ -205,7 +214,10 @@ export function buildTopPagesColumns({
             id: "platform",
             meta: { cellClassName: "whitespace-nowrap align-top" },
             header: () => (
-              <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
+              <HeaderWithHelp
+                label={t("aiSearch.brandLookup.stats.platform")}
+                helpText={t("aiSearch.brandLookup.table.platformHelp")}
+              />
             ),
             enableSorting: false,
             cell: ({ getValue }) => <PlatformCell platform={getValue()} />,
@@ -217,8 +229,8 @@ export function buildTopPagesColumns({
       meta: { cellClassName: "max-w-lg align-top" },
       header: () => (
         <HeaderWithHelp
-          label="Cited for"
-          helpText="Example prompts from the fetched sample where this page was cited."
+          label={t("aiSearch.brandLookup.table.columns.citedFor")}
+          helpText={t("aiSearch.brandLookup.table.columns.citedForHelp")}
         />
       ),
       cell: ({ row }) => (
@@ -226,6 +238,8 @@ export function buildTopPagesColumns({
           keywords={row.original.keywords}
           projectId={projectId}
           brand={brand}
+          t={t}
+          locale={locale}
         />
       ),
     }),
@@ -235,13 +249,13 @@ export function buildTopPagesColumns({
       header: ({ column }) => (
         <SortableHeader
           column={column}
-          label="Source vol."
-          helpText="Estimated monthly prompt demand DataForSEO reports for this cited source, across prompts where the searched brand or domain appears."
+          label={t("aiSearch.brandLookup.table.columns.sourceVol")}
+          helpText={t("aiSearch.brandLookup.table.columns.sourceVolHelp")}
           align="right"
         />
       ),
       cell: ({ getValue }) => (
-        <span className="tabular-nums">{formatCount(getValue())}</span>
+        <span className="tabular-nums">{formatCount(getValue(), locale)}</span>
       ),
       sortingFn: numericNullsLast,
       sortDescFirst: true,
@@ -253,10 +267,14 @@ export function buildTopQueriesColumns({
   showPlatform,
   projectId,
   brand,
+  t = tSync,
+  locale,
 }: {
   showPlatform: boolean;
   projectId: string;
   brand: string;
+  t?: typeof tSync;
+  locale?: AppLocale;
 }) {
   return [
     queriesHelper.accessor("question", {
@@ -264,8 +282,8 @@ export function buildTopQueriesColumns({
       meta: { cellClassName: TEXT_CELL },
       header: () => (
         <HeaderWithHelp
-          label="Query"
-          helpText="A sampled user prompt whose AI answer cited the searched brand or domain in its text or sources. The prompt itself may not name the brand."
+          label={t("aiSearch.brandLookup.table.columns.query")}
+          helpText={t("aiSearch.brandLookup.table.columns.queryHelp")}
         />
       ),
       enableSorting: false,
@@ -274,7 +292,9 @@ export function buildTopQueriesColumns({
           <p className="break-words font-medium">{row.original.question}</p>
           {row.original.brandsMentioned.length > 0 ? (
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Brands: {row.original.brandsMentioned.slice(0, 5).join(", ")}
+              {t("aiSearch.brandLookup.table.brandsPrefix", {
+                brands: row.original.brandsMentioned.slice(0, 5).join(", "),
+              })}
             </p>
           ) : null}
         </>
@@ -286,7 +306,10 @@ export function buildTopQueriesColumns({
             id: "platform",
             meta: { cellClassName: "whitespace-nowrap align-top" },
             header: () => (
-              <HeaderWithHelp label="Platform" helpText={PLATFORM_HELP} />
+              <HeaderWithHelp
+                label={t("aiSearch.brandLookup.stats.platform")}
+                helpText={t("aiSearch.brandLookup.table.platformHelp")}
+              />
             ),
             enableSorting: false,
             cell: ({ getValue }) => <PlatformCell platform={getValue()} />,
@@ -299,20 +322,24 @@ export function buildTopQueriesColumns({
       header: ({ column }) => (
         <SortableHeader
           column={column}
-          label="AI search vol."
-          helpText="Estimated monthly search demand for this prompt's topic. This is prompt demand, not the number of brand mentions."
+          label={t("aiSearch.brandLookup.table.columns.aiSearchVol")}
+          helpText={t("aiSearch.brandLookup.table.columns.aiSearchVolHelp")}
           align="right"
         />
       ),
       cell: ({ getValue }) => (
-        <span className="tabular-nums">{formatCount(getValue())}</span>
+        <span className="tabular-nums">{formatCount(getValue(), locale)}</span>
       ),
       sortingFn: numericNullsLast,
       sortDescFirst: true,
     }),
     queriesHelper.display({
       id: "action",
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => (
+        <span className="sr-only">
+          {t("aiSearch.brandLookup.table.actionsAriaLabel")}
+        </span>
+      ),
       meta: { cellClassName: "w-px whitespace-nowrap text-right align-top" },
       cell: ({ row }) => (
         <Tooltip>
@@ -328,14 +355,14 @@ export function buildTopQueriesColumns({
                   size: "icon-xs",
                   className: "text-muted-foreground",
                 })}
-                aria-label="Run this prompt in Prompt Explorer"
+                aria-label={t("aiSearch.brandLookup.table.runPromptTooltip")}
               />
             }
           >
             <Sparkles />
           </TooltipTrigger>
           <TooltipContent side="left">
-            Run this prompt in Prompt Explorer
+            {t("aiSearch.brandLookup.table.runPromptTooltip")}
           </TooltipContent>
         </Tooltip>
       ),

@@ -7,6 +7,7 @@ import { ArrowLeft, MessageSquare, Save } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
+import { useI18n } from "@/client/i18n/core";
 import {
   WidgetTool,
   type SearchConsoleData,
@@ -55,6 +56,7 @@ export function SearchConsoleWidget({
   host: WidgetHost;
   data: SearchConsoleData;
 }) {
+  const { t, formatNumber } = useI18n();
   const [filter, setFilter] = useState("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [confirmSave, setConfirmSave] = useState(false);
@@ -151,9 +153,15 @@ export function SearchConsoleWidget({
   return (
     <section className="space-y-3">
       <div>
-        <h1 className="text-2xl font-semibold">Search Performance</h1>
+        <h1 className="text-2xl font-semibold">
+          {t("widgets.searchConsole.title")}
+        </h1>
         <p className="break-all text-sm text-muted-foreground">
-          {data.siteUrl} · {data.startDate} to {data.endDate}
+          {t("widgets.searchConsole.dateRangeSummary", {
+            siteUrl: data.siteUrl ?? "",
+            startDate: data.startDate ?? "",
+            endDate: data.endDate ?? "",
+          })}
         </p>
       </div>
       {previous && (
@@ -168,7 +176,7 @@ export function SearchConsoleWidget({
           disabled={busy}
         >
           <ArrowLeft />
-          Back to results
+          {t("widgets.searchConsole.backToResults")}
         </Button>
       )}
       <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -176,13 +184,13 @@ export function SearchConsoleWidget({
           <Tabs value={view} onValueChange={changeView}>
             <TabsList variant="line" className="max-w-full flex-wrap">
               <TabsTrigger value={View.Striking} disabled={busy}>
-                Striking distance
+                {t("widgets.searchConsole.views.striking")}
               </TabsTrigger>
               <TabsTrigger value={View.Queries} disabled={busy}>
-                Queries
+                {t("widgets.searchConsole.views.queries")}
               </TabsTrigger>
               <TabsTrigger value={View.Pages} disabled={busy}>
-                Pages
+                {t("widgets.searchConsole.views.pages")}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -190,13 +198,16 @@ export function SearchConsoleWidget({
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
           <Input
             className="h-8 w-48"
-            aria-label="Filter returned rows"
-            placeholder="Filter returned rows…"
+            aria-label={t("widgets.searchConsole.filterAriaLabel")}
+            placeholder={t("widgets.searchConsole.filterPlaceholder")}
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           />
           <span className="text-xs text-muted-foreground">
-            {matching.length} of {rows.length} returned rows
+            {t("widgets.searchConsole.rowsSummary", {
+              shown: formatNumber(matching.length),
+              total: formatNumber(rows.length),
+            })}
           </span>
         </div>
         <SearchConsoleTable
@@ -211,8 +222,8 @@ export function SearchConsoleWidget({
         {!matching.length && (
           <p className="p-5 text-sm text-muted-foreground">
             {rows.length
-              ? "No rows match this filter."
-              : "No Search Console rows in this scope. Try another range or view."}
+              ? t("widgets.searchConsole.noMatchingRows")
+              : t("widgets.searchConsole.emptyScope")}
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3">
@@ -239,7 +250,7 @@ export function SearchConsoleWidget({
                 request({ ...input, startRow: 0 }, () => setPageHistory([]))
               }
             >
-              First page
+              {t("widgets.searchConsole.firstPage")}
             </Button>
             <Button
               variant="outline"
@@ -252,7 +263,7 @@ export function SearchConsoleWidget({
                 setPageHistory((history) => history.slice(0, -1));
               }}
             >
-              Previous page
+              {t("widgets.pagination.previousPage")}
             </Button>
             <Button
               variant="outline"
@@ -265,20 +276,24 @@ export function SearchConsoleWidget({
                 )
               }
             >
-              Next page
+              {t("widgets.pagination.nextPage")}
             </Button>
           </div>
         </div>
       </div>
       {selection.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-          <span className="mr-auto text-sm">{selection.length} selected</span>
+          <span className="mr-auto text-sm">
+            {t("widgets.selectedCount", {
+              count: formatNumber(selection.length),
+            })}
+          </span>
           <Button
             variant="ghost"
             disabled={busy}
             onClick={() => setSelected(new Set())}
           >
-            Clear
+            {t("widgets.clear")}
           </Button>
           <Button
             variant="outline"
@@ -286,11 +301,11 @@ export function SearchConsoleWidget({
             onClick={() => setConfirmSave(true)}
           >
             <Save />
-            Save keywords
+            {t("widgets.searchConsole.saveKeywords")}
           </Button>
           {keywords.length > 100 && (
             <p className="w-full text-xs text-muted-foreground">
-              Select at most 100 unique queries to save at once.
+              {t("widgets.searchConsole.maxKeywordsLimit")}
             </p>
           )}
         </div>
@@ -298,50 +313,50 @@ export function SearchConsoleWidget({
       {confirmSave && selection.length > 0 && (
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <p className="text-sm">
-            Save these queries to this project’s keywords? No tags or rank
-            tracking will be added.
+            {t("widgets.searchConsole.confirmSaveDescription")}
           </p>
           <div className="flex gap-2">
             <Button pending={busy} onClick={save}>
-              Confirm save ({keywords.length})
+              {t("widgets.searchConsole.confirmSave", {
+                count: formatNumber(keywords.length),
+              })}
             </Button>
             <Button
               variant="ghost"
               disabled={busy}
               onClick={() => setConfirmSave(false)}
             >
-              Cancel
+              {t("widgets.cancel")}
             </Button>
           </div>
         </div>
       )}
       {saved && (
         <p role="status" className="text-sm">
-          Keywords saved to OpenSEO.
+          {t("widgets.searchConsole.keywordsSaved")}
         </p>
       )}
       {rows.length > 0 && conversation && (
         <Button
           disabled={busy}
           onClick={() =>
-            conversation.ask(
-              "Use this Search Console selection to recommend which page to improve and a concrete next step. Read the page before proposing edits; do not change the website.",
-              {
-                projectId: input.projectId,
-                siteUrl: data.siteUrl,
-                startDate: data.startDate,
-                endDate: data.endDate,
-                request: input,
-                dimensions,
-                rows: selection.length ? selection : matching,
-              },
-            )
+            conversation.ask(t("widgets.searchConsole.askPrompt"), {
+              projectId: input.projectId,
+              siteUrl: data.siteUrl,
+              startDate: data.startDate,
+              endDate: data.endDate,
+              request: input,
+              dimensions,
+              rows: selection.length ? selection : matching,
+            })
           }
         >
           <MessageSquare />
           {conversation.clientName
-            ? `Ask ${conversation.clientName} for a plan`
-            : "Ask for a plan"}
+            ? t("widgets.searchConsole.askWithClient", {
+                clientName: conversation.clientName,
+              })
+            : t("widgets.searchConsole.ask")}
         </Button>
       )}
     </section>

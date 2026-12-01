@@ -12,6 +12,7 @@ import {
 } from "@/client/components/ui/dialog";
 import { Step } from "@/client/features/every-app/Step";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { createEveryAppTransferCode } from "@/serverFunctions/everyAppTransfer";
@@ -23,6 +24,7 @@ import { version } from "../../../../package.json";
  * Every App dialog.
  */
 export function ImportFromSelfHosted() {
+  const { t } = useI18n();
   const { data: organization } = useQuery(organizationContextQueryOptions());
   const [open, setOpen] = useState(false);
   if (
@@ -35,14 +37,13 @@ export function ImportFromSelfHosted() {
     <>
       <div className="flex items-start justify-between gap-6">
         <div>
-          <p className="text-sm">Import from self-hosted OpenSEO</p>
+          <p className="text-sm">{t("settings.everyApp.import.title")}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Bring over the projects, history and chats from an OpenSEO you host
-            yourself.
+            {t("settings.everyApp.import.description")}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-          Import
+          {t("settings.everyApp.import.button")}
         </Button>
       </div>
       {open ? <ImportDialog onClose={() => setOpen(false)} /> : null}
@@ -51,6 +52,7 @@ export function ImportFromSelfHosted() {
 }
 
 function ImportDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const createCode = useMutation({
     mutationFn: () => createEveryAppTransferCode(),
   });
@@ -61,17 +63,17 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="grid-cols-1 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Import from self-hosted OpenSEO</DialogTitle>
+          <DialogTitle>{t("settings.everyApp.import.title")}</DialogTitle>
           <DialogDescription>
-            Copies its projects and their history here.
+            {t("settings.everyApp.import.dialogDescription")}
           </DialogDescription>
         </DialogHeader>
         <ol className="space-y-4">
           <Step
             number={1}
-            title={`Update your self-hosted OpenSEO to v${version}`}
+            title={t("settings.everyApp.import.step1", { version })}
           />
-          <Step number={2} title="Create a transfer code">
+          <Step number={2} title={t("settings.everyApp.import.step2")}>
             {code ? (
               <>
                 <div className="flex items-center gap-2">
@@ -83,14 +85,14 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
                   </code>
                   <CopyButton
                     value={code}
-                    successMessage="Transfer code copied"
-                    label="Copy transfer code"
+                    successMessage={t("settings.everyApp.import.codeCopied")}
+                    label={t("settings.everyApp.import.copyCode")}
                     variant="ghost"
                     size="icon-sm"
                   />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Works once, for 24 hours.
+                  {t("settings.everyApp.import.codeValidity")}
                 </p>
               </>
             ) : (
@@ -99,12 +101,12 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
                 disabled={createCode.isPending}
                 onClick={() => createCode.mutate()}
               >
-                Create code
+                {t("settings.everyApp.import.createCode")}
               </Button>
             )}
             {moveRunning ? (
               <p className="text-sm text-destructive" role="alert">
-                A move is already running. Try again once it finishes.
+                {t("settings.everyApp.import.moveRunning")}
               </p>
             ) : null}
             {createCode.isError ? (
@@ -113,15 +115,15 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
               </p>
             ) : null}
           </Step>
-          <Step number={3} title="Paste it in your self-hosted OpenSEO">
+          <Step number={3} title={t("settings.everyApp.import.step3")}>
             <p className="text-sm text-muted-foreground">
-              Settings → Move to Every App → I have a Gateway
+              {t("settings.everyApp.import.step3Hint")}
             </p>
           </Step>
         </ol>
         <DialogFooter>
           <Button variant={code ? "default" : "ghost"} onClick={onClose}>
-            {code ? "Done" : "Cancel"}
+            {code ? t("common.actions.done") : t("common.actions.cancel")}
           </Button>
         </DialogFooter>
       </DialogContent>

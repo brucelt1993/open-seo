@@ -19,12 +19,13 @@ import {
   useRankTrackingColumns,
 } from "./RankTrackingColumns";
 import { useSetKeywordPinned } from "./useSetKeywordPinned";
-import { exportRankTracking } from "./RankTrackingTableParts";
+import { exportRankTracking } from "./RankTrackingExport";
 import {
   KeywordTrendModal,
   type KeywordTrendTarget,
 } from "./KeywordTrendModal";
 import type { SelectionAnchor } from "@/client/components/table/tableSelection";
+import { pluralKey, useI18n } from "@/client/i18n";
 
 // A tracker holds thousands of keywords, and a browser can't draw them all at
 // once. Sorting, filters, selection and exports still cover every row.
@@ -66,6 +67,7 @@ export function RankTrackingTable({
   onAddKeywords: () => void;
   onClearFilters: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);
   const [trendTarget, setTrendTarget] = useState<KeywordTrendTarget | null>(
@@ -155,6 +157,7 @@ export function RankTrackingTable({
       domain,
       locationName,
       scope: "selection",
+      t,
     });
 
   const removeMutation = useMutation({
@@ -170,7 +173,14 @@ export function RankTrackingTable({
         queryKey: ["rankTrackingCostEstimate", projectId, configId],
       });
       toast.success(
-        `${result.removed} keyword${result.removed !== 1 ? "s" : ""} removed`,
+        t(
+          pluralKey(
+            result.removed,
+            "rankTracking.table.removedToastOne",
+            "rankTracking.table.removedToastOther",
+          ),
+          { count: formatNumber(result.removed) },
+        ),
       );
     },
   });
@@ -187,17 +197,17 @@ export function RankTrackingTable({
               onClick={() => setShowConfirm(true)}
               variant="danger"
             >
-              Remove
+              {t("common.actions.remove")}
             </TableBulkActionButton>
             <TableBulkExportMenu
               actions={[
                 {
-                  label: "Export to Sheets",
+                  label: t("common.actions.exportMenuSheets"),
                   icon: <Sheet className="size-4" />,
                   onClick: () => exportSelection("sheets"),
                 },
                 {
-                  label: "Export CSV",
+                  label: t("common.actions.exportCsv"),
                   icon: <FileDown className="size-4" />,
                   onClick: () => exportSelection("csv"),
                 },
@@ -209,16 +219,28 @@ export function RankTrackingTable({
 
       {showConfirm && (
         <ConfirmDialog
-          title="Remove keywords?"
-          confirmLabel={`Remove ${selectedCount} keyword${selectedCount !== 1 ? "s" : ""}`}
+          title={t("rankTracking.table.confirmRemoveTitle")}
+          confirmLabel={t(
+            pluralKey(
+              selectedCount,
+              "rankTracking.table.confirmRemoveActionOne",
+              "rankTracking.table.confirmRemoveActionOther",
+            ),
+            { count: formatNumber(selectedCount) },
+          )}
           destructive
           pending={removeMutation.isPending}
           onConfirm={() => removeMutation.mutate(selectedRows.map((r) => r.id))}
           onClose={() => setShowConfirm(false)}
         >
-          This will stop tracking {selectedCount} keyword
-          {selectedCount !== 1 ? "s" : ""}. Historical ranking data is preserved
-          but won't appear in the table.
+          {t(
+            pluralKey(
+              selectedCount,
+              "rankTracking.table.confirmRemoveBodyOne",
+              "rankTracking.table.confirmRemoveBodyOther",
+            ),
+            { count: formatNumber(selectedCount) },
+          )}
         </ConfirmDialog>
       )}
 
@@ -241,12 +263,12 @@ export function RankTrackingTable({
         isFiltered={totalCount > 0}
         onClearFilters={onClearFilters}
         empty={{
-          title: "No keywords yet",
-          description: "Add the keywords you want to track for this domain.",
+          title: t("rankTracking.table.emptyTitle"),
+          description: t("rankTracking.table.emptyDescription"),
           action: (
             <Button size="sm" onClick={onAddKeywords}>
               <Plus data-icon="inline-start" />
-              Add Keywords
+              {t("rankTracking.detail.addKeywords")}
             </Button>
           ),
         }}
@@ -254,7 +276,10 @@ export function RankTrackingTable({
           rows.length > 0 ? (
             <>
               <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-                {rows.length} of {totalCount} keywords
+                {t("rankTracking.table.countSummary", {
+                  shown: formatNumber(rows.length),
+                  total: formatNumber(totalCount),
+                })}
               </p>
               {rows.length > PAGE_SIZES[0] ? (
                 <TablePagination

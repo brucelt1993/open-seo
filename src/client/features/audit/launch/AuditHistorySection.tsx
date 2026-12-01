@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { formatDate, StatusBadge } from "@/client/features/audit/shared";
+import { useI18n } from "@/client/i18n";
 
 type AuditHistory = Awaited<ReturnType<typeof getAuditHistory>>;
 
@@ -32,10 +33,12 @@ export function AuditHistorySection({
   historyQuery: UseQueryResult<AuditHistory>;
   onDelete: (auditId: string) => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <QueryState
       query={historyQuery}
-      errorFallback="Failed to load audit history"
+      errorFallback={t("audit.history.loadError")}
     >
       {(history) => (
         <AuditHistoryTable
@@ -57,12 +60,14 @@ function AuditHistoryTable({
   history: AuditHistory;
   onDelete: (auditId: string) => void;
 }) {
+  const { locale, t, formatNumber } = useI18n();
+
   if (history.length === 0) {
     return (
       <EmptyState
         illustration={<AuditChecksIllustration />}
-        title="Find what's holding your site back"
-        description="An audit crawls your pages for broken links, missing titles and pages Google can't index."
+        title={t("audit.history.emptyTitle")}
+        description={t("audit.history.emptyDescription")}
       />
     );
   }
@@ -70,16 +75,18 @@ function AuditHistoryTable({
   return (
     <TableCard>
       <DataTableToolbar>
-        <h2 className="text-sm font-semibold">Previous Audits</h2>
+        <h2 className="text-sm font-semibold">{t("audit.history.title")}</h2>
       </DataTableToolbar>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Date</TableHead>
-            <TableHead>URL</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Pages</TableHead>
-            <TableHead>Lighthouse</TableHead>
+            <TableHead>{t("audit.history.columns.date")}</TableHead>
+            <TableHead>{t("audit.history.columns.url")}</TableHead>
+            <TableHead>{t("audit.history.columns.status")}</TableHead>
+            <TableHead className="text-right">
+              {t("audit.history.columns.pages")}
+            </TableHead>
+            <TableHead>{t("audit.history.columns.lighthouse")}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>
@@ -87,7 +94,7 @@ function AuditHistoryTable({
           {history.map((audit) => (
             <TableRow key={audit.id} className="group">
               <TableCell className="text-xs text-muted-foreground">
-                {formatDate(audit.startedAt)}
+                {formatDate(audit.startedAt, locale)}
               </TableCell>
               <TableCell className="max-w-[220px] truncate">
                 {audit.startUrl}
@@ -96,12 +103,12 @@ function AuditHistoryTable({
                 <StatusBadge status={audit.status} />
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {audit.pagesTotal || audit.pagesCrawled}
+                {formatNumber(audit.pagesTotal || audit.pagesCrawled)}
               </TableCell>
               <TableCell>
                 {audit.ranLighthouse ? (
                   <Badge variant="outline" size="sm">
-                    Yes
+                    {t("audit.history.yes")}
                   </Badge>
                 ) : null}
               </TableCell>
@@ -129,6 +136,8 @@ function HistoryActions({
   auditId: string;
   onDelete: (auditId: string) => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="flex items-center justify-end gap-2 reveal-on-hover">
       <Button
@@ -142,15 +151,15 @@ function HistoryActions({
           />
         }
       >
-        View
+        {t("audit.history.view")}
       </Button>
-      <RowActionsMenu label="Audit actions">
+      <RowActionsMenu label={t("audit.history.actionsAriaLabel")}>
         <DropdownMenuItem
           variant="destructive"
           onClick={() => onDelete(auditId)}
         >
           <Trash2 />
-          Delete audit
+          {t("audit.history.delete")}
         </DropdownMenuItem>
       </RowActionsMenu>
     </div>

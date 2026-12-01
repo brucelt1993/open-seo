@@ -3,7 +3,13 @@ import { TableCard } from "@/client/components/ui/table";
 import { TabsTrigger } from "@/client/components/ui/tabs";
 import { BillingInvoices } from "@/client/features/billing/BillingInvoices";
 import { BillingUsage } from "@/client/features/billing/BillingUsage";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import { BILLING_TABS, type BillingTab } from "@/shared/billing";
+
+const TAB_LABEL_KEYS = {
+  usage: "billing.tabs.usage",
+  invoices: "billing.tabs.invoices",
+} as const satisfies Record<BillingTab, TranslationKey>;
 
 /**
  * Usage and, for owners, invoices in one card with a tab row. Members see
@@ -19,6 +25,7 @@ export function BillingTabs({
   /** Null hides the Invoices tab. */
   invoiceEmailsEnabled: boolean | null;
 }) {
+  const { t } = useI18n();
   const showInvoices = invoiceEmailsEnabled !== null && tab === "invoices";
 
   return (
@@ -33,7 +40,7 @@ export function BillingTabs({
         >
           {BILLING_TABS.map((item) => (
             <TabsTrigger key={item.value} value={item.value}>
-              {item.label}
+              {t(TAB_LABEL_KEYS[item.value])}
             </TabsTrigger>
           ))}
         </DataTableTabs>

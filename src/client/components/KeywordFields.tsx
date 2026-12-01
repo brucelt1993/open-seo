@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Plus, X } from "lucide-react";
+import { useI18n } from "@/client/i18n";
 import { Button } from "@/client/components/ui/button";
 import {
   Field,
@@ -32,6 +33,7 @@ export function KeywordFields({
   max: number;
   maxLength: number;
 }) {
+  const { t } = useI18n();
   const id = useId();
   // The row "Add keyword" just created, so typing can start right away.
   const [addedRow, setAddedRow] = useState<number | null>(null);
@@ -47,7 +49,9 @@ export function KeywordFields({
           <div key={index} className="flex items-center gap-1">
             <Input
               id={`${id}-${index}`}
-              aria-label={`Keyword ${index + 1}`}
+              aria-label={t("common.keywordFields.inputAriaLabel", {
+                index: index + 1,
+              })}
               placeholder={placeholder}
               maxLength={maxLength}
               autoFocus={index === addedRow}
@@ -80,7 +84,9 @@ export function KeywordFields({
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={`Remove keyword ${index + 1}`}
+              aria-label={t("common.keywordFields.removeAriaLabel", {
+                index: index + 1,
+              })}
               onClick={() =>
                 setRows(value.filter((_, position) => position !== index))
               }
@@ -101,7 +107,7 @@ export function KeywordFields({
           onChange([...value, ""]);
         }}
       >
-        <Plus /> Add keyword
+        <Plus /> {t("common.keywordFields.add")}
       </Button>
     </Field>
   );

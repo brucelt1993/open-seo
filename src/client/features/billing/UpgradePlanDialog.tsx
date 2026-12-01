@@ -12,7 +12,9 @@ import {
 } from "@/client/components/ui/dialog";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { UpdateCardButton } from "@/client/features/billing/AutoReloadNotice";
+import { getLocalizedPlanName } from "@/client/features/billing/billingPlanDisplay";
 import type { PlanOffer } from "@/client/features/billing/plan-offers";
+import { useI18n } from "@/client/i18n";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -22,12 +24,17 @@ import { previewPlanUpgrade, upgradePlan } from "@/serverFunctions/billing";
 import { BILLING_ROUTE } from "@/shared/billing";
 
 const usd = (amount: number) => `$${amount.toFixed(2)}`;
+const usdPlain = (amount: number) => amount.toFixed(2);
 
-function upgradeErrorMessage(error: unknown, fallback: string) {
+function upgradeErrorMessage(
+  error: unknown,
+  fallback: string,
+  t: ReturnType<typeof useI18n>["t"],
+) {
   // A charge that got no answer may still land, so ask for a look before
   // another try. The standard message for the code is about auto-reload.
   if (getErrorCode(error) === "PAYMENT_ACTION_REQUIRED") {
-    return "Your bank needs more time or a confirmation for this charge. Check your plan on the Billing page in a minute before trying again.";
+    return t("billing.upgradeDialog.errors.paymentActionRequired");
   }
   return getStandardErrorMessage(error, fallback);
 }
@@ -46,7 +53,9 @@ export function UpgradePlanDialog({
   onOpenChange: (open: boolean) => void;
   offer: PlanOffer;
 }) {
+  const { t, formatDate } = useI18n();
   const navigate = useNavigate();
+  const planName = getLocalizedPlanName(offer.planId, offer.name, t);
   const previewQuery = useQuery({
     queryKey: ["billing", "upgrade-preview", offer.planId],
     queryFn: () => previewPlanUpgrade({ data: { planId: offer.planId } }),
@@ -70,7 +79,7 @@ export function UpgradePlanDialog({
         queryKey: ["billing"],
         predicate: (query) => query.queryKey[1] !== "upgrade-preview",
       });
-      toast.success(`You're on the ${offer.name}`);
+      toast.success(t("billing.subscribe.onPlan", { plan: planName }));
       void navigate({ to: BILLING_ROUTE });
     },
   });
@@ -90,10 +99,11 @@ export function UpgradePlanDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Upgrade to the {offer.name}</DialogTitle>
+          <DialogTitle>
+            {t("billing.upgradeDialog.title", { plan: planName })}
+          </DialogTitle>
           <DialogDescription>
-            Your plan starts over today. Credits you haven&rsquo;t used carry
-            over until it renews.
+            {t("billing.upgradeDialog.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -102,22 +112,37 @@ export function UpgradePlanDialog({
           // are dollar amounts, so they must not read as one list.
           <dl className="space-y-3 text-sm">
             <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Due today</dt>
+              <dt className="text-muted-foreground">
+                {t("billing.upgradeDialog.dueToday")}
+              </dt>
               <dd className="font-medium tabular-nums">
                 {usd(preview.chargeUsd)}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Then</dt>
-              <dd className="tabular-nums">{usd(preview.renewalUsd)}/month</dd>
+              <dt className="text-muted-foreground">
+                {t("billing.upgradeDialog.then")}
+              </dt>
+              <dd className="tabular-nums">
+                {t("billing.upgradeDialog.perMonth", {
+                  amount: usdPlain(preview.renewalUsd),
+                })}
+              </dd>
             </div>
             <div className="flex justify-between gap-4 border-t border-border pt-3">
               <dt className="text-muted-foreground">
-                Usage credits until {renewalDate(preview.renewsAt)}
+                {t("billing.upgradeDialog.creditsUntil", {
+                  date: formatDate(preview.renewsAt, {
+                    month: "short",
+                    day: "numeric",
+                  }),
+                })}
                 {preview.carriedUsd > 0 ? (
                   <span className="block text-xs tabular-nums">
-                    {usd(offer.monthlyCreditsUsd)} plan +{" "}
-                    {usd(preview.carriedUsd)} unused
+                    {t("billing.upgradeDialog.creditsBreakdown", {
+                      plan: usdPlain(offer.monthlyCreditsUsd),
+                      carried: usdPlain(preview.carriedUsd),
+                    })}
                   </span>
                 ) : null}
               </dt>
@@ -140,8 +165,9 @@ export function UpgradePlanDialog({
               {upgradeErrorMessage(
                 error,
                 mutation.error
-                  ? "We couldn't upgrade your plan. Please try again."
-                  : "We couldn't work out the price of this upgrade. Please try again.",
+                  ? t("billing.upgradeDialog.errors.upgradeFailed")
+                  : t("billing.upgradeDialog.errors.previewFailed"),
+                t,
               )}
             </p>
             {getErrorCode(error) === "PAYMENT_METHOD_REQUIRED" ? (
@@ -156,25 +182,21 @@ export function UpgradePlanDialog({
             disabled={upgrading}
             onClick={() => handleOpenChange(false)}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             pending={upgrading}
             disabled={!preview || upgrading}
             onClick={() => mutation.mutate()}
           >
-            {preview ? `Pay ${usd(preview.chargeUsd)} and upgrade` : "Upgrade"}
+            {preview
+              ? t("billing.upgradeDialog.payAndUpgrade", {
+                  amount: usdPlain(preview.chargeUsd),
+                })
+              : t("billing.planChange.upgrade")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
-
-// e.g. "Dec 21", like the refill date on the Billing page.
-function renewalDate(at: number) {
-  return new Date(at).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
 }

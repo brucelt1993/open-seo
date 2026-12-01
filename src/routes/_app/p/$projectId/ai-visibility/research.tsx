@@ -4,42 +4,43 @@ import { z } from "zod";
 import { PromptResearchPage } from "@/client/features/ai-visibility/PromptResearchPage";
 import { PromptTrackingWithoutUpgradeButton } from "@/client/features/ai-visibility/shared";
 import { PaidPlanGate } from "@/client/features/billing/PaidPlanGate";
+import { useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/ai-visibility/research",
 )({
-  head: () => pageHead("Prompt Research"),
+  head: () => pageHead("nav.promptResearch"),
   validateSearch: z.object({ q: z.string().trim().max(100).optional() }),
   component: AiResearchRoute,
 });
 
-const PROMPT_RESEARCH_FEATURES = [
-  {
-    icon: MessagesSquare,
-    title: "Questions about your market",
-    body: "See the questions people ask about a keyword, most common first, with ChatGPT's answer to each.",
-  },
-  {
-    icon: Link2,
-    title: "Who gets cited",
-    body: "See which sites ChatGPT cited when it answered, and whether yours is one of them.",
-  },
-  {
-    icon: ListPlus,
-    title: "Track the ones that matter",
-    body: "Pick the questions worth watching and add them to Prompt Tracking in one step.",
-  },
-];
-
 function AiResearchRoute() {
+  const { t } = useI18n();
   const { projectId } = Route.useParams();
   const { q } = Route.useSearch();
+  const features = [
+    {
+      icon: MessagesSquare,
+      title: t("aiVisibilitySetup.research.gate.bullets.questions.title"),
+      body: t("aiVisibilitySetup.research.gate.bullets.questions.body"),
+    },
+    {
+      icon: Link2,
+      title: t("aiVisibilitySetup.research.gate.bullets.cited.title"),
+      body: t("aiVisibilitySetup.research.gate.bullets.cited.body"),
+    },
+    {
+      icon: ListPlus,
+      title: t("aiVisibilitySetup.research.gate.bullets.track.title"),
+      body: t("aiVisibilitySetup.research.gate.bullets.track.body"),
+    },
+  ];
   return (
     <PaidPlanGate
-      feature="Prompt Research"
-      description="Find questions people ask about your market, see how ChatGPT answers them, and check which sites the answers cite."
-      features={PROMPT_RESEARCH_FEATURES}
+      feature={t("nav.promptResearch")}
+      description={t("aiVisibilitySetup.research.gate.description")}
+      features={features}
       alternative={<PromptTrackingWithoutUpgradeButton projectId={projectId} />}
     >
       <PromptResearchPage key={projectId} projectId={projectId} keyword={q} />

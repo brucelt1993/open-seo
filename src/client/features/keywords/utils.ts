@@ -1,22 +1,11 @@
 import { sortBy } from "remeda";
+import {
+  formatNumber as formatLocaleNumber,
+  type AppLocale,
+} from "@/client/i18n";
 import type { MonthlySearch } from "@/types/keywords";
 
 export { LOCATIONS } from "./locations";
-
-export const MONTH_SHORT_LABELS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
 
 /** The most recent 12 months of a trend, oldest first. */
 export function lastTwelveMonths(trend: MonthlySearch[]): MonthlySearch[] {
@@ -31,15 +20,18 @@ export function parseTerms(value: string): string[] {
     .filter(Boolean);
 }
 
-export function formatNumber(value: number | null | undefined): string {
+export function formatNumber(
+  value: number | null | undefined,
+  locale?: AppLocale,
+): string {
   if (value == null) return "-";
-  return new Intl.NumberFormat().format(value);
+  return formatLocaleNumber(value, undefined, locale);
 }
 
 export function formatCompactNumber(value: number | null | undefined): string {
   if (value == null) return "-";
-  return new Intl.NumberFormat(undefined, {
+  return formatLocaleNumber(value, {
     notation: "compact",
     maximumFractionDigits: 1,
-  }).format(value);
+  });
 }

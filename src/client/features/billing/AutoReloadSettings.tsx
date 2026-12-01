@@ -16,6 +16,7 @@ import { BillingRow } from "@/client/features/billing/BillingRow";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
 import { parseUsdAmount } from "@/client/features/billing/HostedBillingContentUtils";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { RichText, useI18n } from "@/client/i18n";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -45,6 +46,7 @@ type AutoReload = NonNullable<
  * Owner-only at the call site, as the server enforces.
  */
 export function AutoReloadSettings() {
+  const { t } = useI18n();
   const {
     topUpRemaining,
     refillDate,
@@ -93,6 +95,7 @@ export function AutoReloadSettings() {
     isValid,
     chargesNow,
     topUpRemaining,
+    t,
   });
 
   const mutation = useMutation({
@@ -106,7 +109,13 @@ export function AutoReloadSettings() {
         queryKey: billingAccountQueryOptions().queryKey,
       });
       setEditing(false);
-      toast.success(input.enabled ? "Auto-reload is on" : "Auto-reload is off");
+      toast.success(
+        t(
+          input.enabled
+            ? "billing.autoReload.savedOn"
+            : "billing.autoReload.savedOff",
+        ),
+      );
     },
   });
   const saving = mutation.isPending && Boolean(mutation.variables?.enabled);
@@ -127,10 +136,15 @@ export function AutoReloadSettings() {
   };
 
   const saveLabel = chargesNow
-    ? `${on ? "Retry" : "Turn on"} and buy $${values.amountUsd} now`
+    ? t(
+        on
+          ? "billing.autoReload.retryAndBuy"
+          : "billing.autoReload.turnOnAndBuy",
+        { amount: values.amountUsd },
+      )
     : on
-      ? "Save"
-      : "Turn on auto-reload";
+      ? t("common.actions.save")
+      : t("billing.autoReload.turnOnFull");
 
   const notice = saved ? (
     <AutoReloadNotice
@@ -152,27 +166,44 @@ export function AutoReloadSettings() {
 
   return (
     <BillingRow
-      label="Auto-reload"
+      label={t("billing.autoReload.title")}
       summary={
         on ? (
           <>
-            <span className="font-medium text-foreground">On</span> &middot;
-            Adds ${on.amountUsd} when top-ups drop to $
-            {AUTO_RELOAD_THRESHOLD_USD} &middot; ${on.spentUsd.toFixed(2)} of $
-            {on.monthlyLimitUsd} monthly budget used
-            {refillDate ? `, resets ${refillDate}` : ""}
+            <RichText
+              id="billing.autoReload.summaryOn"
+              values={{
+                amount: on.amountUsd,
+                threshold: AUTO_RELOAD_THRESHOLD_USD,
+                spent: on.spentUsd.toFixed(2),
+                limit: on.monthlyLimitUsd,
+              }}
+              components={{
+                state: (children) => (
+                  <span className="font-medium text-foreground">
+                    {children}
+                  </span>
+                ),
+              }}
+            />
+            {refillDate
+              ? t("billing.autoReload.summaryResets", { date: refillDate })
+              : ""}
           </>
         ) : (
-          <>
-            Off &middot; Buy more automatically when top-ups drop to $
-            {AUTO_RELOAD_THRESHOLD_USD}
-          </>
+          t("billing.autoReload.summaryOff", {
+            threshold: AUTO_RELOAD_THRESHOLD_USD,
+          })
         )
       }
       action={
         editing ? null : (
           <Button variant="outline" size="sm" onClick={openForm}>
-            {!on ? "Turn on" : chargesNow ? "Retry" : "Edit"}
+            {!on
+              ? t("billing.autoReload.turnOn")
+              : chargesNow
+                ? t("billing.autoReload.retry")
+                : t("common.actions.edit")}
           </Button>
         )
       }
@@ -183,12 +214,15 @@ export function AutoReloadSettings() {
           <div className="grid gap-3 sm:grid-cols-2">
             <AmountField
               id="auto-reload-amount"
-              label="Add each time"
+              label={t("billing.autoReload.amountLabel")}
               value={fields.amountUsd}
               error={
                 amount.isValid
                   ? undefined
-                  : `Enter between $${TOP_UP_MIN_USD}–$${TOP_UP_MAX_USD}.`
+                  : t("billing.autoReload.rangeError", {
+                      min: TOP_UP_MIN_USD,
+                      max: TOP_UP_MAX_USD,
+                    })
               }
               onChange={(value) =>
                 setFields((prev) => ({ ...prev, amountUsd: value }))
@@ -196,12 +230,15 @@ export function AutoReloadSettings() {
             />
             <AmountField
               id="auto-reload-budget"
-              label="Monthly budget"
+              label={t("billing.autoReload.budgetLabel")}
               value={fields.monthlyLimitUsd}
               error={
                 budget.isValid
                   ? undefined
-                  : `Enter between $${amount.parsed}–$${AUTO_RELOAD_MAX_MONTHLY_USD}.`
+                  : t("billing.autoReload.rangeError", {
+                      min: amount.parsed,
+                      max: AUTO_RELOAD_MAX_MONTHLY_USD,
+                    })
               }
               onChange={(value) =>
                 setFields((prev) => ({ ...prev, monthlyLimitUsd: value }))
@@ -209,8 +246,7 @@ export function AutoReloadSettings() {
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            The budget caps what you spend on top-up credits each month,
-            including ones you buy yourself.
+            {t("billing.autoReload.budgetNote")}
           </p>
 
           {hint ? <p className="text-xs text-amber-600">{hint}</p> : null}
@@ -233,7 +269,7 @@ export function AutoReloadSettings() {
               disabled={mutation.isPending}
               onClick={() => setEditing(false)}
             >
-              Cancel
+              {t("common.actions.cancel")}
             </Button>
             {on ? (
               <Button
@@ -244,7 +280,7 @@ export function AutoReloadSettings() {
                 disabled={mutation.isPending}
                 onClick={() => mutation.mutate({ enabled: false })}
               >
-                Turn off auto-reload
+                {t("billing.autoReload.turnOff")}
               </Button>
             ) : null}
           </div>
@@ -254,7 +290,7 @@ export function AutoReloadSettings() {
               <p role="alert" className="text-sm text-destructive">
                 {getStandardErrorMessage(
                   mutation.error,
-                  "We couldn't save auto-reload. Please try again.",
+                  t("billing.autoReload.saveError"),
                 )}
               </p>
               {getErrorCode(mutation.error) === "PAYMENT_METHOD_REQUIRED" ? (
@@ -289,6 +325,7 @@ function hintCopy({
   isValid,
   chargesNow,
   topUpRemaining,
+  t,
 }: {
   saved: AutoReload | null;
   on: AutoReload | null;
@@ -296,22 +333,33 @@ function hintCopy({
   isValid: boolean;
   chargesNow: boolean;
   topUpRemaining: number;
+  t: ReturnType<typeof useI18n>["t"];
 }) {
   if (
     saved &&
     isBudgetUnderSpend(saved, values.monthlyLimitUsd) &&
     (!on || values.monthlyLimitUsd !== on.monthlyLimitUsd)
   ) {
-    return `You've already spent $${saved.spentUsd.toFixed(2)} on top-up credits this month. Set a budget of at least $${Math.ceil(saved.spentUsd + AUTO_RELOAD_THRESHOLD_USD)} to keep going.`;
+    return t("billing.autoReload.hintBudgetUnderSpend", {
+      spent: saved.spentUsd.toFixed(2),
+      min: Math.ceil(saved.spentUsd + AUTO_RELOAD_THRESHOLD_USD),
+    });
   }
   if (!chargesNow || !isValid) return null;
   if (on) {
-    return `Retrying charges your card $${values.amountUsd} now.`;
+    return t("billing.autoReload.hintRetryCharge", {
+      amount: values.amountUsd,
+    });
   }
   if (topUpRemaining > 0) {
-    return `Your top-up credits are already at $${topUpRemaining.toFixed(2)}, so turning this on buys $${values.amountUsd} now.`;
+    return t("billing.autoReload.hintTurnOnWithTopUps", {
+      remaining: topUpRemaining.toFixed(2),
+      amount: values.amountUsd,
+    });
   }
-  return `You have no top-up credits yet, so turning this on buys $${values.amountUsd} now. They're used after your monthly credits run out.`;
+  return t("billing.autoReload.hintTurnOnEmpty", {
+    amount: values.amountUsd,
+  });
 }
 
 function AmountField({

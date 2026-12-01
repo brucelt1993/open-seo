@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { triggerRankCheck } from "@/serverFunctions/rank-tracking";
 
@@ -14,6 +15,7 @@ export function useRankCheckTrigger({
   projectId: string;
   onSuccess: () => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
 
   const triggerMutation = useMutation({
@@ -31,12 +33,12 @@ export function useRankCheckTrigger({
         queryKey: ["rankTrackingLatestRun", projectId, configId],
       });
       if (!result.ok) {
-        toast.info("A rank check is already running");
+        toast.info(t("rankTracking.toast.alreadyRunning"));
         return;
       }
 
       captureClientEvent("rank_tracking:check_trigger");
-      toast.success("Rank check started");
+      toast.success(t("rankTracking.toast.checkStarted"));
     },
   });
 

@@ -19,11 +19,10 @@ import {
   runAiVisibilityCheck,
   setAiVisibilitySchedule,
 } from "@/serverFunctions/ai-visibility";
-import {
-  aiLiveRunDuration,
-  type AiRun,
-  type AiScheduleInterval,
-  type AiTracker,
+import type {
+  AiRun,
+  AiScheduleInterval,
+  AiTracker,
 } from "@/shared/ai-visibility";
 import { ScheduleField } from "@/client/features/rank-tracking/ScheduleField";
 import {
@@ -31,7 +30,14 @@ import {
   randomScheduleDate,
   withBrowserTimeZone,
 } from "@/client/features/rank-tracking/scheduleTime";
-import { AiLoading, AiQueryError, aiMoney, aiVisibilityKey } from "./shared";
+import { pluralKey, useI18n } from "@/client/i18n";
+import {
+  AiLoading,
+  AiQueryError,
+  aiMoney,
+  aiVisibilityKey,
+  localizeAiLiveRunDuration,
+} from "./shared";
 
 const costEstimateQueryOptions = ({
   projectId,
@@ -99,6 +105,7 @@ export function TrackingCostReview({
   onClose: () => void;
   onStarted: (run: AiRun | null) => void;
 }) {
+  const { t, locale, formatNumber } = useI18n();
   const [scheduleInterval, setScheduleInterval] = useState<AiScheduleInterval>(
     tracker.scheduleInterval,
   );
@@ -126,7 +133,9 @@ export function TrackingCostReview({
     (mode === "check" ? cost?.runNowCostUsd : cost?.costUsd) ?? 0;
   const start = useMutation({
     mutationFn: async () => {
-      if (!cost) throw new Error("Review the estimate before starting.");
+      if (!cost) {
+        throw new Error(t("aiVisibilitySetup.costReview.missingEstimate"));
+      }
       if (mode === "schedule") {
         const result = await setAiVisibilitySchedule({
           data: {
@@ -155,14 +164,35 @@ export function TrackingCostReview({
     onSuccess: onStarted,
   });
 
+  const answersLabel = cost
+    ? t(
+        pluralKey(
+          cost.observations,
+          "aiVisibilitySetup.costReview.answersOne",
+          "aiVisibilitySetup.costReview.answersOther",
+        ),
+        { count: formatNumber(cost.observations) },
+      )
+    : "";
+  const runsLabel = cost
+    ? t(
+        pluralKey(
+          cost.checksPerMonth,
+          "aiVisibilitySetup.costReview.runsOne",
+          "aiVisibilitySetup.costReview.runsOther",
+        ),
+        { count: formatNumber(cost.checksPerMonth) },
+      )
+    : "";
+
   return (
     <FormDialog
       title={
         mode === "check"
-          ? "Run now"
+          ? t("aiVisibilitySetup.costReview.runNowTitle")
           : tracker.enabled
-            ? "Change tracking schedule"
-            : "Schedule tracking"
+            ? t("aiVisibilitySetup.costReview.changeScheduleTitle")
+            : t("aiVisibilitySetup.costReview.scheduleTitle")
       }
       onClose={() => {
         if (!start.isPending) onClose();
@@ -170,7 +200,7 @@ export function TrackingCostReview({
       actions={
         <>
           <Button variant="ghost" disabled={start.isPending} onClick={onClose}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             disabled={
@@ -185,10 +215,10 @@ export function TrackingCostReview({
           >
             {start.isPending && <Loader2 className="size-4 animate-spin" />}
             {mode === "check"
-              ? "Run now"
+              ? t("aiVisibilitySetup.costReview.runNowTitle")
               : tracker.enabled
-                ? "Save schedule"
-                : "Start tracking"}
+                ? t("aiVisibilitySetup.costReview.saveSchedule")
+                : t("aiVisibilitySetup.costReview.startTracking")}
           </Button>
         </>
       }
@@ -221,19 +251,34 @@ export function TrackingCostReview({
             )}
             <Field>
               <FieldLabel>
-                {mode === "schedule" ? "Cost per run" : "Cost"}
+                {mode === "schedule"
+                  ? t("aiVisibilitySetup.costReview.costPerRun")
+                  : t("aiVisibilitySetup.costReview.cost")}
               </FieldLabel>
               <span className="text-2xl font-semibold tabular-nums">
-                {aiMoney(runCostUsd)}
+                {aiMoney(runCostUsd, locale)}
               </span>
               <FieldDescription>
                 {/* No per-answer price: engines cost different amounts. */}
-                {`${cost.observations} ${cost.observations === 1 ? "answer" : "answers"}${mode === "schedule" ? ` · about ${aiMoney(cost.monthlyCostUsd)} a month (${cost.checksPerMonth} ${cost.checksPerMonth === 1 ? "run" : "runs"})` : ` · live answers, ready in ${aiLiveRunDuration(cost.observations)}`}`}
+                {mode === "schedule"
+                  ? t("aiVisibilitySetup.costReview.scheduleDescription", {
+                      answers: answersLabel,
+                      monthlyCost: aiMoney(cost.monthlyCostUsd, locale),
+                      runs: runsLabel,
+                    })
+                  : t("aiVisibilitySetup.costReview.checkDescription", {
+                      answers: answersLabel,
+                      duration: localizeAiLiveRunDuration(
+                        cost.observations,
+                        t,
+                        formatNumber,
+                      ),
+                    })}
               </FieldDescription>
               {/* Pausing keeps the next check, so only a tracker never scheduled has none. */}
               {mode === "check" && tracker.nextCheckAt && (
                 <FieldDescription>
-                  Your scheduled tracking doesn't change.
+                  {t("aiVisibilitySetup.costReview.scheduleUnchanged")}
                 </FieldDescription>
               )}
             </Field>

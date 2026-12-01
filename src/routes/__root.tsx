@@ -15,6 +15,8 @@ import { DefaultCatchBoundary } from "@/client/components/DefaultCatchBoundary";
 import { captureGoogleLinkError } from "@/client/features/integrations/googleLinkError";
 import { ExportToSheetsModal } from "@/client/components/table/ExportToSheetsModal";
 import { themePreferenceInitScript } from "@/client/lib/theme";
+import { localeInitScript } from "@/client/i18n";
+import { DocumentTitleSync, LocaleGate, initAppI18n } from "@/client/i18n/app";
 import { runtimeAuthModeScript } from "@/lib/auth-mode";
 import { NotFound } from "@/client/components/NotFound";
 import { PrivacyBootstrap } from "@/client/components/PrivacyChoices";
@@ -26,6 +28,7 @@ import { queryClient } from "@/client/tanstack-db";
 // Capture Google link error params before the router starts — a route loader
 // redirect would otherwise replace the URL and lose them. See googleLinkError.ts.
 captureGoogleLinkError();
+initAppI18n();
 
 // Zod speeds up object parsing with `new Function`, after probing once whether
 // the page allows it. A Content-Security-Policy without 'unsafe-eval' refuses
@@ -33,7 +36,7 @@ captureGoogleLinkError();
 // try. Zod reads this global when it loads, which is before any app module
 // could call `z.config`.
 //
-// The three inline scripts below go through ScriptOnce, which gives each the
+// The inline scripts below go through ScriptOnce, which gives each the
 // response's Content-Security-Policy nonce (router.tsx).
 const zodJitlessScript = "globalThis.__zod_globalConfig={jitless:true}";
 
@@ -110,33 +113,40 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html suppressHydrationWarning translate="no">
       <head>
         <ScriptOnce>{themePreferenceInitScript}</ScriptOnce>
+        <ScriptOnce>{localeInitScript}</ScriptOnce>
         <ScriptOnce>{runtimeAuthModeScript()}</ScriptOnce>
         <ScriptOnce>{zodJitlessScript}</ScriptOnce>
         <HeadContent />
       </head>
       <body>
         <ClientOnly>
-          <QueryClientProvider client={queryClient}>
-            <TooltipProvider>
-              <PrivacyBootstrap />
-              {children}
-              <ExportToSheetsModal />
-              <Toaster position="bottom-right" mobileOffset={{ bottom: 100 }} />
-              {showDevtools ? (
-                <TanStackDevtools
-                  config={{ position: "bottom-right" }}
-                  eventBusConfig={{ connectToServerBus: true }}
-                  plugins={[
-                    {
-                      name: "TanStack Router",
-                      render: <TanStackRouterDevtoolsPanel />,
-                      defaultOpen: true,
-                    },
-                  ]}
+          <LocaleGate>
+            <DocumentTitleSync />
+            <QueryClientProvider client={queryClient}>
+              <TooltipProvider>
+                <PrivacyBootstrap />
+                {children}
+                <ExportToSheetsModal />
+                <Toaster
+                  position="bottom-right"
+                  mobileOffset={{ bottom: 100 }}
                 />
-              ) : null}
-            </TooltipProvider>
-          </QueryClientProvider>
+                {showDevtools ? (
+                  <TanStackDevtools
+                    config={{ position: "bottom-right" }}
+                    eventBusConfig={{ connectToServerBus: true }}
+                    plugins={[
+                      {
+                        name: "TanStack Router",
+                        render: <TanStackRouterDevtoolsPanel />,
+                        defaultOpen: true,
+                      },
+                    ]}
+                  />
+                ) : null}
+              </TooltipProvider>
+            </QueryClientProvider>
+          </LocaleGate>
         </ClientOnly>
         <Scripts />
       </body>

@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { EmptyState } from "@/client/components/EmptyState";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 
 export function GoogleProjectEmptyState({
   name,
@@ -24,16 +25,17 @@ export function GoogleProjectEmptyState({
   onLink: () => void;
   children?: ReactNode;
 }) {
+  const { t } = useI18n();
   const description = hasGrant
-    ? `Choose a ${name} property to finish connecting this project.`
-    : `Connect ${name} to see this project’s data.`;
+    ? t("integrations.google.choosePropertyPrompt", { name })
+    : t("integrations.google.connectPrompt", { name });
   const label = disabled
-    ? "Opening Google…"
+    ? t("integrations.google.openingGoogle")
     : canManage
       ? hasGrant
-        ? "Choose property"
-        : "Connect"
-      : "Manage Google accounts";
+        ? t("integrations.google.chooseProperty")
+        : t("integrations.google.connect")
+      : t("integrations.google.manageAccounts");
   const canAct = canManage || hasGrant;
   const onClick = hasGrant ? onChoose : onLink;
   const showGlyph = !disabled && !hasGrant;

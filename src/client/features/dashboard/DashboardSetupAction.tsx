@@ -4,10 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ONE_CLICK_INSTALLS } from "@/client/features/ai-mcp/agentInstalls";
 import { getAgentSetupPrompt } from "@/client/features/ai-mcp/agentSetupPrompt";
-import {
-  AgentSetupPanel,
-  AGENT_SETUP_DESCRIPTION,
-} from "@/client/features/ai-mcp/AgentSetupPanel";
+import { AgentSetupPanel } from "@/client/features/ai-mcp/AgentSetupPanel";
 import { CopyButton } from "@/client/components/CopyButton";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import { InviteTeammateModal } from "@/client/features/team/InviteTeammateModal";
@@ -20,6 +17,7 @@ import {
   CollapsibleTrigger,
 } from "@/client/components/ui/collapsible";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { RichText, useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
@@ -27,11 +25,6 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import { listMcpConnections } from "@/serverFunctions/mcp-connections";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 import { parseResearchTarget } from "@/shared/researchScope";
-
-const projectPrompt = `Use OpenSEO to set up a separate project for each website below. List my existing projects first and reuse matches so you don’t create duplicates. Set the country and language for each site, and ask me about anything missing.
-
-Replace this list with my websites:
-- Project name — website — country — language`;
 
 export function DashboardSetupAction({
   step,
@@ -44,20 +37,22 @@ export function DashboardSetupAction({
   domain: string | null;
   onComplete: () => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const org = useQuery(organizationContextQueryOptions());
+  const validateTarget = (value: string) => validateDomain(value, t);
   // Research steps open the page with the user's input already applied, so
   // the research runs on arrival and completes the step.
   if (step === "competitor")
     return (
       <StepInputForm
-        description="Explore a competitor’s domain to discover the topics they rank for and the websites linking to them."
-        label="Competitor website"
-        placeholder="competitor.com"
-        submitLabel="Explore competitor"
-        validate={validateDomain}
+        description={t("dashboard.setup.competitor.description")}
+        label={t("dashboard.setup.competitor.label")}
+        placeholder={t("dashboard.setup.competitor.placeholder")}
+        submitLabel={t("dashboard.setup.competitor.submit")}
+        validate={validateTarget}
         onSubmit={(value) => {
           onComplete();
           void navigate({
@@ -71,12 +66,12 @@ export function DashboardSetupAction({
   if (step === "keywords")
     return (
       <StepInputForm
-        description="Start from one keyword that describes what you offer. You’ll get related searches with volume and difficulty."
-        label="Seed keyword"
-        placeholder="e.g. running shoes"
-        submitLabel="Get keyword ideas"
+        description={t("dashboard.setup.keywords.description")}
+        label={t("dashboard.setup.keywords.label")}
+        placeholder={t("dashboard.setup.keywords.placeholder")}
+        submitLabel={t("dashboard.setup.keywords.submit")}
         validate={(value) =>
-          value.trim() ? undefined : "Enter a keyword to start from"
+          value.trim() ? undefined : t("dashboard.setup.keywords.required")
         }
         onSubmit={(value) => {
           onComplete();
@@ -91,12 +86,12 @@ export function DashboardSetupAction({
   if (step === "audit")
     return (
       <StepInputForm
-        description="Crawl your site to find broken links, missing tags, and pages search engines can’t index. You can adjust the crawl size before it starts."
-        label="Site URL"
-        placeholder="https://example.com"
+        description={t("dashboard.setup.audit.description")}
+        label={t("dashboard.setup.audit.label")}
+        placeholder={t("dashboard.setup.audit.placeholder")}
         defaultValue={domain ? `https://${domain}` : ""}
-        submitLabel="Set up audit"
-        validate={validateDomain}
+        submitLabel={t("dashboard.setup.audit.submit")}
+        validate={validateTarget}
         onSubmit={(value) => {
           onComplete();
           void navigate({
@@ -111,7 +106,7 @@ export function DashboardSetupAction({
     return (
       <div className="max-w-2xl space-y-4">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {AGENT_SETUP_DESCRIPTION}
+          {t("help.agentSetup.panelDescription")}
         </p>
         <AgentSetupPanel
           prompt={getAgentSetupPrompt(
@@ -138,47 +133,52 @@ export function DashboardSetupAction({
   if (!canManage)
     return org.isPending ? (
       <p className="text-sm text-muted-foreground">
-        Checking workspace permissions…
+        {t("dashboard.setup.checkingPermissions")}
       </p>
     ) : org.isError ? (
       <p className="text-sm text-muted-foreground">
         {getStandardErrorMessage(org.error)}
       </p>
     ) : (
-      <PermissionHint action="help with this step" />
+      <PermissionHint action={t("dashboard.setup.permissionAction")} />
     );
-  if (step === "project")
+  if (step === "project") {
+    const projectPrompt = t("dashboard.setup.project.prompt");
     return (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Keep each website’s research, rankings, and connections in its own
-          project. Use the project switcher in the sidebar → New project
-          anytime.
+          {t("dashboard.setup.project.description")}
         </p>
         <Button onClick={() => setShowModal(true)}>
-          Create another project
+          {t("dashboard.setup.project.createButton")}
         </Button>
         <Collapsible className="rounded-lg border border-border p-4">
           <CollapsibleTrigger className="cursor-pointer text-sm font-medium">
-            Have a list of websites? Let your agent set them up.
+            {t("dashboard.setup.project.agentTrigger")}
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-3 space-y-3">
             <p className="text-sm text-muted-foreground">
-              <Link
-                to="/ai"
-                className="text-primary underline-offset-4 hover:underline"
-              >
-                Connect your agent
-              </Link>
-              , then paste this prompt with your list of websites.
+              <RichText
+                id="dashboard.setup.project.agentHint"
+                components={{
+                  link: (children) => (
+                    <Link
+                      to="/ai"
+                      className="text-primary underline-offset-4 hover:underline"
+                    >
+                      {children}
+                    </Link>
+                  ),
+                }}
+              />
             </p>
             <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-muted-foreground">
               {projectPrompt}
             </pre>
             <CopyButton
               value={projectPrompt}
-              label="Copy project prompt"
-              successMessage="Project prompt copied"
+              label={t("dashboard.setup.project.copyPrompt")}
+              successMessage={t("dashboard.setup.project.promptCopied")}
             />
           </CollapsibleContent>
         </Collapsible>
@@ -187,13 +187,15 @@ export function DashboardSetupAction({
         )}
       </div>
     );
+  }
   return (
     <div className="space-y-4">
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Bring a teammate into your workspace to share projects, research, and
-        results.
+        {t("dashboard.setup.team.description")}
       </p>
-      <Button onClick={() => setShowModal(true)}>Invite a teammate</Button>
+      <Button onClick={() => setShowModal(true)}>
+        {t("dashboard.setup.team.inviteButton")}
+      </Button>
       {showModal && (
         <InviteTeammateModal
           onClose={() => setShowModal(false)}
@@ -211,12 +213,8 @@ export function DashboardSetupAction({
   );
 }
 
-function getSkillsSetupPrompt(domain: string | null) {
-  const site = domain ? ` for ${domain}` : "";
-  return `Check whether I have the OpenSEO skills set up in this agent. If not, walk me through installing them using https://openseo.so/docs/skills/setup. Then recommend the single most useful OpenSEO skill to try first${site} and show me how to run it.`;
-}
-
 function DashboardSkillsAction({ domain }: { domain: string | null }) {
+  const { t } = useI18n();
   const connections = useQuery({
     queryKey: ["mcpConnections"],
     queryFn: () => listMcpConnections(),
@@ -226,16 +224,16 @@ function DashboardSkillsAction({ domain }: { domain: string | null }) {
   const chats = ONE_CLICK_INSTALLS.filter(({ agent }) =>
     grants.some((grant) => grant.webChat === agent),
   );
-  const prompt = getSkillsSetupPrompt(domain);
+  const prompt = domain
+    ? t("dashboard.setup.skills.promptWithDomain", { domain })
+    : t("dashboard.setup.skills.prompt");
 
   return (
     <div className="max-w-2xl space-y-4">
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Skills guide your agent through complete SEO workflows and save results
-        as reports.{" "}
         {chats.length > 0
-          ? "Open a chat to check your skills setup and pick one to try."
-          : "Paste this prompt into your agent to check your skills setup and pick one to try."}
+          ? t("dashboard.setup.skills.descriptionWithChat")
+          : t("dashboard.setup.skills.descriptionCopyOnly")}
       </p>
       <pre className="whitespace-pre-wrap break-words rounded-lg border border-border bg-background/25 p-3.5 font-sans text-sm leading-relaxed text-muted-foreground">
         {prompt}
@@ -256,13 +254,13 @@ function DashboardSkillsAction({ domain }: { domain: string | null }) {
             }
           >
             <Icon data-icon="inline-start" />
-            Open in {name}
+            {t("dashboard.agentCard.openIn", { name })}
           </Button>
         ))}
         <CopyButton
           value={prompt}
-          label="Copy prompt"
-          successMessage="Prompt copied"
+          label={t("dashboard.agentCard.copyPrompt")}
+          successMessage={t("dashboard.agentCard.promptCopied")}
           variant={chats.length === 0 ? "default" : "outline"}
           size="default"
           onCopy={() => captureClientEvent("dashboard:skills_prompt_copy")}
@@ -272,16 +270,27 @@ function DashboardSkillsAction({ domain }: { domain: string | null }) {
           search={{ tab: "skills" }}
           className="ml-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          Browse skills
+          {t("dashboard.setup.skills.browseSkills")}
         </Link>
       </div>
     </div>
   );
 }
 
-function validateDomain(value: string) {
+function validateDomain(
+  value: string,
+  t: ReturnType<typeof useI18n>["t"],
+): string | undefined {
   const parsed = parseResearchTarget(value);
-  return parsed.ok ? undefined : parsed.message;
+  if (parsed.ok) return undefined;
+  switch (parsed.message) {
+    case "Enter a domain or URL":
+      return t("dashboard.setup.validation.domainRequired");
+    case "URLs with embedded credentials are not supported":
+      return t("dashboard.setup.validation.embeddedCredentials");
+    default:
+      return t("dashboard.setup.validation.invalidDomain");
+  }
 }
 
 function parseDomain(value: string) {

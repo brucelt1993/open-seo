@@ -30,12 +30,14 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { prefetchBillingAccount } from "@/client/features/billing/billingAccountQuery";
 import { AutoReloadSettings } from "@/client/features/billing/AutoReloadSettings";
 import { BillingRow } from "@/client/features/billing/BillingRow";
+import { getLocalizedPlanName } from "@/client/features/billing/billingPlanDisplay";
 import { ChangePlanButton } from "@/client/features/billing/PlanChange";
 import { BillingTabs } from "@/client/features/billing/BillingTabs";
 import { CreditsCard } from "@/client/features/billing/CreditsCard";
 import { parseTopUpAmount } from "@/client/features/billing/HostedBillingContentUtils";
 import { billingUsageQueryOptions } from "@/client/features/billing/useBillingUsage";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { useI18n } from "@/client/i18n";
 import {
   createBillingPortalSession,
   createTopUpCheckout,
@@ -50,7 +52,7 @@ import {
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/_app/billing")({
-  head: () => pageHead("Billing"),
+  head: () => pageHead("nav.billing"),
   validateSearch: z.object({
     tab: z
       .enum(BILLING_TABS.map((item) => item.value))
@@ -77,6 +79,7 @@ export const Route = createFileRoute("/_app/billing")({
 type BillingAction = "plan" | "topUp";
 
 function BillingPage() {
+  const { t } = useI18n();
   const { tab } = Route.useSearch();
   const navigate = useNavigate();
   const [topUpAmount, setTopUpAmount] = useState("20");
@@ -143,14 +146,14 @@ function BillingPage() {
 
   return (
     <div className="mx-auto box-content max-w-7xl space-y-6 px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <PageHeader title="Billing" />
+      <PageHeader title={t("nav.billing")} />
 
       {accountQuery.isPending ? (
         <BillingSummarySkeleton />
       ) : !account ? (
         <QueryError
           cause={accountQuery.error}
-          fallback="We couldn't load your billing details right now. Please try again."
+          fallback={t("billing.summary.loadError")}
           onRetry={() => void accountQuery.refetch()}
           isRetrying={accountQuery.isFetching}
         />
@@ -159,7 +162,7 @@ function BillingPage() {
           {accountQuery.isError ? (
             <QueryError
               cause={accountQuery.error}
-              fallback="Failed to refresh billing details"
+              fallback={t("billing.summary.refreshError")}
               onRetry={() => void accountQuery.refetch()}
               isRetrying={accountQuery.isFetching}
             />
@@ -170,24 +173,30 @@ function BillingPage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                <h2>Plan</h2>
+                <h2>{t("billing.summary.planCardTitle")}</h2>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
                   <p className="text-xl font-semibold tracking-tight">
-                    {account.paidPlanId ? account.paidPlanName : "Free Plan"}
+                    {account.paidPlanId
+                      ? getLocalizedPlanName(
+                          account.paidPlanId,
+                          account.paidPlanName,
+                          t,
+                        )
+                      : t("billing.plans.free.name")}
                   </p>
                   {account.paidPlanId ? (
                     <p className="text-sm text-muted-foreground">
-                      ${account.monthlyCreditsUsd.toFixed(2)} of credits each
-                      month
+                      {t("billing.summary.monthlyCreditsAllowance", {
+                        amount: account.monthlyCreditsUsd.toFixed(2),
+                      })}
                     </p>
                   ) : canManageBilling ? (
                     <p className="text-sm text-muted-foreground">
-                      Upgrade to access every feature and more credits each
-                      month
+                      {t("billing.summary.freePlanHint")}
                     </p>
                   ) : null}
                 </div>
@@ -200,7 +209,7 @@ function BillingPage() {
                       <Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />
                     }
                   >
-                    Upgrade Plan
+                    {t("billing.summary.upgradePlan")}
                   </Button>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -214,13 +223,13 @@ function BillingPage() {
                         void runAction(
                           "plan",
                           openPortal,
-                          "We couldn't open the billing portal. Please try again.",
+                          t("billing.summary.portalError"),
                         )
                       }
                     >
                       {pendingAction === "plan"
-                        ? "Redirecting to Stripe..."
-                        : "Manage subscription"}
+                        ? t("billing.summary.redirectingToStripe")
+                        : t("billing.summary.manageSubscription")}
                     </Button>
                   </div>
                 )}
@@ -228,8 +237,7 @@ function BillingPage() {
 
               {!canManageBilling ? (
                 <p className="text-sm text-muted-foreground">
-                  Only the organization owner can change the plan or buy
-                  credits. Ask them if you need more.
+                  {t("billing.summary.ownerOnlyManage")}
                 </p>
               ) : (
                 actionError("plan")
@@ -243,11 +251,11 @@ function BillingPage() {
             {canManageBilling ? (
               <>
                 <BillingRow
-                  label="Top-up credits"
+                  label={t("billing.summary.topUpTitle")}
                   summary={
                     isFreePlan
-                      ? "Need more than your monthly credits? On a paid plan, buy as many as you need. They never expire."
-                      : "Never expire and are used after your monthly credits."
+                      ? t("billing.summary.topUpSummaryFree")
+                      : t("billing.summary.topUpSummaryPaid")
                   }
                   action={
                     isFreePlan || buyingCredits ? null : (
@@ -256,7 +264,7 @@ function BillingPage() {
                         size="sm"
                         onClick={() => setBuyingCredits(true)}
                       >
-                        Buy credits
+                        {t("billing.summary.buyCredits")}
                       </Button>
                     )
                   }
@@ -273,7 +281,7 @@ function BillingPage() {
                               max={TOP_UP_MAX_USD}
                               step={1}
                               inputMode="numeric"
-                              aria-label="Top-up amount in USD"
+                              aria-label={t("billing.summary.topUpAriaLabel")}
                               aria-invalid={showTopUpError}
                               autoFocus
                               value={topUpAmount}
@@ -293,13 +301,15 @@ function BillingPage() {
                             void runAction(
                               "topUp",
                               startTopUpCheckout,
-                              "We couldn't start the checkout. Please try again.",
+                              t("billing.subscribe.checkoutFailed"),
                             )
                           }
                         >
                           {pendingAction === "topUp"
-                            ? "Redirecting to Stripe..."
-                            : `Buy $${parsedTopUpAmount} of credits`}
+                            ? t("billing.summary.redirectingToStripe")
+                            : t("billing.summary.buyAmount", {
+                                amount: parsedTopUpAmount,
+                              })}
                         </Button>
                         <Button
                           variant="ghost"
@@ -311,18 +321,20 @@ function BillingPage() {
                             setError((e) => (e?.action === "topUp" ? null : e));
                           }}
                         >
-                          Cancel
+                          {t("common.actions.cancel")}
                         </Button>
                       </div>
                       {showTopUpError ? (
                         <p className="text-xs text-destructive">
-                          Enter between ${TOP_UP_MIN_USD}–${TOP_UP_MAX_USD}.
+                          {t("billing.summary.topUpRangeError", {
+                            min: TOP_UP_MIN_USD,
+                            max: TOP_UP_MAX_USD,
+                          })}
                         </p>
                       ) : null}
                       {budgetSpent ? (
                         <p className="text-xs text-muted-foreground">
-                          You&rsquo;ve hit your monthly auto-reload budget.
-                          Raise it below to buy more.
+                          {t("billing.summary.budgetSpentNotice")}
                         </p>
                       ) : null}
                       {actionError("topUp")}
@@ -337,8 +349,8 @@ function BillingPage() {
                   <AutoReloadSettings />
                 ) : (
                   <BillingRow
-                    label="Auto-reload"
-                    summary="On a paid plan, buy more automatically when you run low, up to a monthly budget you set."
+                    label={t("billing.autoReload.title")}
+                    summary={t("billing.summary.autoReloadFreeSummary")}
                   />
                 )}
               </>
@@ -363,7 +375,7 @@ function BillingPage() {
       />
 
       <p className="text-xs text-muted-foreground">
-        Billing is powered by Stripe.
+        {t("billing.summary.poweredByStripe")}
       </p>
     </div>
   );

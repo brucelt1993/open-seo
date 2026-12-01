@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import { formatRelativeTime } from "@/client/lib/relative-time";
+import { useI18n } from "@/client/i18n";
 import type { ReportTemplate } from "@/types/schemas/report-templates";
 
 export function ReportTemplatesList({
@@ -23,12 +23,14 @@ export function ReportTemplatesList({
   onEdit: (template: ReportTemplate) => void;
   onDelete: (template: ReportTemplate) => void;
 }) {
+  const { t, formatRelativeTime } = useI18n();
+
   if (templates.length === 0) {
     return (
       <EmptyState
         icon={LayoutTemplate}
-        title="No templates yet"
-        description="A template is a reusable brief for a kind of report: who it is for, which sections it has, how it sounds."
+        title={t("reports.templatesList.emptyTitle")}
+        description={t("reports.templatesList.emptyDescription")}
       />
     );
   }
@@ -38,9 +40,11 @@ export function ReportTemplatesList({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Description</TableHead>
-            <TableHead>Updated</TableHead>
+            <TableHead>{t("reports.templatesList.columns.name")}</TableHead>
+            <TableHead>
+              {t("reports.templatesList.columns.description")}
+            </TableHead>
+            <TableHead>{t("reports.templatesList.columns.updated")}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>
@@ -63,17 +67,21 @@ export function ReportTemplatesList({
                 {formatRelativeTime(template.updatedAt)}
               </TableCell>
               <TableCell className="w-10 text-right">
-                <RowActionsMenu label={`Actions for ${template.name}`}>
+                <RowActionsMenu
+                  label={t("reports.templatesList.actionsAriaLabel", {
+                    name: template.name,
+                  })}
+                >
                   <DropdownMenuItem onClick={() => onEdit(template)}>
                     <Pencil />
-                    Edit
+                    {t("common.actions.edit")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
                     onClick={() => onDelete(template)}
                   >
                     <Trash2 />
-                    Delete
+                    {t("common.actions.delete")}
                   </DropdownMenuItem>
                 </RowActionsMenu>
               </TableCell>

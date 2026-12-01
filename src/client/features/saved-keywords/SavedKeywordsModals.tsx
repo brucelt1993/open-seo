@@ -1,6 +1,7 @@
 import { AlertCircle } from "lucide-react";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { pluralKey, useI18n } from "@/client/i18n";
 
 export function RemoveSavedKeywordsError({ message }: { message: string }) {
   return (
@@ -22,17 +23,32 @@ export function DeleteSavedKeywordsModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  const plural = selectedCount !== 1 ? "s" : "";
+  const { t, formatNumber } = useI18n();
+  const formattedCount = formatNumber(selectedCount);
   return (
     <ConfirmDialog
-      title="Delete keywords?"
-      confirmLabel={`Delete ${selectedCount} keyword${plural}`}
+      title={t("savedKeywords.deleteModal.title")}
+      confirmLabel={t(
+        pluralKey(
+          selectedCount,
+          "savedKeywords.deleteModal.confirmOne",
+          "savedKeywords.deleteModal.confirmOther",
+        ),
+        { count: formattedCount },
+      )}
       destructive
       pending={isPending}
       onClose={onClose}
       onConfirm={onConfirm}
     >
-      This will permanently delete {selectedCount} saved keyword{plural}.
+      {t(
+        pluralKey(
+          selectedCount,
+          "savedKeywords.deleteModal.bodyOne",
+          "savedKeywords.deleteModal.bodyOther",
+        ),
+        { count: formattedCount },
+      )}
     </ConfirmDialog>
   );
 }

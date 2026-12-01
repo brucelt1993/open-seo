@@ -3,11 +3,16 @@ import { Link } from "@tanstack/react-router";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { RichText, useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
 import { BILLING_ROUTE, SUBSCRIBE_ROUTE } from "@/shared/billing";
 
+const BANNER_LINK_CLASS =
+  "font-medium text-primary underline-offset-4 hover:underline";
+
 export function FreePlanBanner() {
+  const { t } = useI18n();
   const {
     accountQuery,
     isFreePlan,
@@ -30,29 +35,44 @@ export function FreePlanBanner() {
     return null;
   }
 
+  const billingLink = (children: React.ReactNode) => (
+    <Link to={BILLING_ROUTE} className={BANNER_LINK_CLASS}>
+      {children}
+    </Link>
+  );
+  const upgradeLink = (children: React.ReactNode) => (
+    <Link
+      to={SUBSCRIBE_ROUTE}
+      search={{ upgrade: true }}
+      className={BANNER_LINK_CLASS}
+    >
+      {children}
+    </Link>
+  );
+
   // Credits may be in the balance, but the budget holds them back; buying
   // more would not help, only raising it does.
   if (isPausedByBudget && autoReload) {
-    const until = refillDate ? ` until ${refillDate}` : "";
     return (
       <AppBanner variant="warning">
         {canManageBilling ? (
-          <>
-            You&rsquo;ve hit your ${autoReload.monthlyLimitUsd} monthly
-            auto-reload budget, so credits are paused{until}.{" "}
-            <Link
-              to={BILLING_ROUTE}
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Raise your budget
-            </Link>{" "}
-            to keep going.
-          </>
+          refillDate ? (
+            <RichText
+              id="billing.banner.budgetOwnerUntil"
+              values={{ limit: autoReload.monthlyLimitUsd, date: refillDate }}
+              components={{ link: billingLink }}
+            />
+          ) : (
+            <RichText
+              id="billing.banner.budgetOwner"
+              values={{ limit: autoReload.monthlyLimitUsd }}
+              components={{ link: billingLink }}
+            />
+          )
+        ) : refillDate ? (
+          t("billing.banner.budgetMemberUntil", { date: refillDate })
         ) : (
-          <>
-            Your organization hit its monthly auto-reload budget, so credits are
-            paused{until}. Ask the owner to raise it.
-          </>
+          t("billing.banner.budgetMember")
         )}
       </AppBanner>
     );
@@ -63,8 +83,7 @@ export function FreePlanBanner() {
   if (!isFreePlan && isOutOfCredits && autoReloadState === "on" && autoReload) {
     return (
       <AppBanner variant="info">
-        You&rsquo;re out of credits. Auto-reload is adding $
-        {autoReload.amountUsd} now.
+        {t("billing.banner.autoReloading", { amount: autoReload.amountUsd })}
       </AppBanner>
     );
   }
@@ -74,65 +93,47 @@ export function FreePlanBanner() {
   if (!canManageBilling && (isOutOfCredits || isLowCredits)) {
     return (
       <AppBanner variant={isOutOfCredits ? "destructive" : "warning"}>
-        {isOutOfCredits
-          ? autoReloadState === "card_failed"
-            ? "Your organization is out of credits and its card was declined."
-            : "Your organization has used its credits."
-          : "Your organization is running low on credits."}{" "}
-        Ask your organization owner to{" "}
-        {autoReloadState === "card_failed" ? "update it" : "add more"}.
+        {t(
+          isOutOfCredits
+            ? autoReloadState === "card_failed"
+              ? "billing.banner.memberOutCardFailed"
+              : "billing.banner.memberOut"
+            : "billing.banner.memberLow",
+        )}
       </AppBanner>
     );
   }
-
-  const creditsActionLink = isFreePlan ? (
-    <Link
-      to={SUBSCRIBE_ROUTE}
-      search={{ upgrade: true }}
-      className="font-medium text-primary underline-offset-4 hover:underline"
-    >
-      Upgrade your plan
-    </Link>
-  ) : (
-    <Link
-      to={BILLING_ROUTE}
-      className="font-medium text-primary underline-offset-4 hover:underline"
-    >
-      Buy more credits
-    </Link>
-  );
 
   if (isOutOfCredits) {
     return (
       <AppBanner variant="destructive">
         {isFreePlan ? (
-          <>
-            You&rsquo;ve used your free credits. {creditsActionLink} to get $
-            {BASE_PLAN_OFFER.monthlyCreditsUsd} of credits every month.
-          </>
+          <RichText
+            id="billing.banner.outFree"
+            values={{ amount: BASE_PLAN_OFFER.monthlyCreditsUsd }}
+            components={{ link: upgradeLink }}
+          />
         ) : autoReloadState === "card_failed" ? (
-          <>
-            You&rsquo;re out of credits and auto-reload couldn&rsquo;t charge
-            your card.{" "}
-            <Link
-              to={BILLING_ROUTE}
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Update your card
-            </Link>{" "}
-            to keep going.
-          </>
+          <RichText
+            id="billing.banner.outCardFailed"
+            components={{ link: billingLink }}
+          />
         ) : autoReloadState === "failed" ? (
-          <>
-            You&rsquo;re out of credits and auto-reload couldn&rsquo;t buy more.{" "}
-            {creditsActionLink} to keep going.
-          </>
+          <RichText
+            id="billing.banner.outAutoReloadFailed"
+            components={{ link: billingLink }}
+          />
+        ) : refillDate ? (
+          <RichText
+            id="billing.banner.outPaidWithDate"
+            values={{ date: refillDate }}
+            components={{ link: billingLink }}
+          />
         ) : (
-          <>
-            You&rsquo;ve used this month&rsquo;s credits. {creditsActionLink} to
-            keep going
-            {refillDate ? `, or wait for them to refill on ${refillDate}` : ""}.
-          </>
+          <RichText
+            id="billing.banner.outPaid"
+            components={{ link: billingLink }}
+          />
         )}
       </AppBanner>
     );
@@ -141,8 +142,17 @@ export function FreePlanBanner() {
   if (isLowCredits) {
     return (
       <AppBanner variant="warning">
-        You&rsquo;re running low on credits. {creditsActionLink} to keep using
-        OpenSEO.
+        {isFreePlan ? (
+          <RichText
+            id="billing.banner.lowFree"
+            components={{ link: upgradeLink }}
+          />
+        ) : (
+          <RichText
+            id="billing.banner.lowPaid"
+            components={{ link: billingLink }}
+          />
+        )}
       </AppBanner>
     );
   }
@@ -150,22 +160,17 @@ export function FreePlanBanner() {
   if (isFreePlan) {
     return (
       <AppBanner variant="info">
-        We hope you&rsquo;re enjoying OpenSEO!{" "}
-        <Link
-          to={SUBSCRIBE_ROUTE}
-          search={{ upgrade: true }}
-          className="font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Upgrade anytime
-        </Link>{" "}
-        or{" "}
-        <Link
-          to="/support"
-          className="font-medium text-primary underline-offset-4 hover:underline"
-        >
-          reach out with questions
-        </Link>
-        .
+        <RichText
+          id="billing.banner.freeEnjoy"
+          components={{
+            upgrade: upgradeLink,
+            support: (children) => (
+              <Link to="/support" className={BANNER_LINK_CLASS}>
+                {children}
+              </Link>
+            ),
+          }}
+        />
       </AppBanner>
     );
   }

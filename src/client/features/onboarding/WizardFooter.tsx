@@ -2,13 +2,14 @@ import type { ReactNode, Ref } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 
 export function WizardFooter({
   onBack,
   onSkip,
-  skipLabel = "Skip",
+  skipLabel,
   onContinue,
-  continueLabel = "Continue",
+  continueLabel,
   continueDisabled = false,
   continueAction,
   continueRef,
@@ -21,9 +22,13 @@ export function WizardFooter({
   continueLabel?: string;
   continueDisabled?: boolean;
   continueAction?: ReactNode;
-  continueRef?: Ref<HTMLButtonElement>;
+  continueRef?: Ref<ButtonRef>;
   className?: string;
 }) {
+  const { t } = useI18n();
+  const resolvedSkipLabel = skipLabel ?? t("onboarding.wizard.skip");
+  const resolvedContinueLabel =
+    continueLabel ?? t("onboarding.wizard.continue");
   return (
     <div
       className={cn(
@@ -38,7 +43,7 @@ export function WizardFooter({
           className="gap-1.5 px-0 text-xs font-normal text-muted-foreground hover:bg-transparent"
           onClick={onBack}
         >
-          <ArrowLeft className="size-3.5" /> Back
+          <ArrowLeft className="size-3.5" /> {t("common.actions.back")}
         </Button>
       ) : (
         <span />
@@ -51,7 +56,7 @@ export function WizardFooter({
             className="h-8 px-3 text-xs font-semibold text-foreground/55"
             onClick={onSkip}
           >
-            {skipLabel}
+            {resolvedSkipLabel}
           </Button>
         ) : null}
         {continueAction ?? (
@@ -62,7 +67,7 @@ export function WizardFooter({
             onClick={onContinue}
             disabled={continueDisabled || !onContinue}
           >
-            {continueLabel}
+            {resolvedContinueLabel}
             <ArrowRight className="size-4" />
           </Button>
         )}
@@ -70,3 +75,5 @@ export function WizardFooter({
     </div>
   );
 }
+
+type ButtonRef = HTMLButtonElement;

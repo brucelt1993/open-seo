@@ -9,6 +9,7 @@ import { Input } from "@/client/components/ui/input";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
+import { useI18n } from "@/client/i18n";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
@@ -25,6 +26,7 @@ import type {
 } from "@/types/schemas/projectWebsite";
 
 export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [website, setWebsite] = useState("");
   const [research, setResearch] = useState<WebsiteResearch | null>(null);
@@ -55,7 +57,7 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
           queryKey: ["aiVisibility", projectId],
         }),
       ]);
-      toast.success("Project context saved");
+      toast.success(t("projects.websiteSetup.savedToast"));
     },
   });
   if (research)
@@ -98,33 +100,35 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
               <Sparkles className="size-5" />
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Set up AI visibility
+              {t("projects.websiteSetup.title")}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              We’ll research your brand and find the most relevant topics to
-              monitor.
+              {t("projects.websiteSetup.description")}
             </p>
           </div>
           <Field>
-            <FieldLabel htmlFor="project-website">Website URL</FieldLabel>
+            <FieldLabel htmlFor="project-website">
+              {t("projects.websiteSetup.websiteUrlLabel")}
+            </FieldLabel>
             <Input
               id="project-website"
               inputMode="url"
               autoComplete="url"
-              placeholder="Enter your website URL"
+              placeholder={t("projects.websiteSetup.websiteUrlPlaceholder")}
               value={website}
               onChange={(event) => setWebsite(event.target.value)}
               required
             />
           </Field>
           {getErrorCode(researchMutation.error) === "INSUFFICIENT_CREDITS" ? (
-            <InsufficientCreditsError title="We couldn’t research this website" />
+            <InsufficientCreditsError
+              title={t("projects.websiteSetup.insufficientCreditsTitle")}
+            />
           ) : (
             researchMutation.isError && (
               <Alert variant="destructive">
                 <AlertDescription>
-                  We couldn’t research this website. Check the URL and provider
-                  settings, then try again.
+                  {t("projects.websiteSetup.researchError")}
                 </AlertDescription>
               </Alert>
             )
@@ -136,12 +140,12 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
               disabled={!website.trim()}
               className="w-full"
             >
-              Start research
+              {t("projects.websiteSetup.startResearch")}
             </Button>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {isEveryAppClientAuthMode()
-                ? "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway."
-                : "Research and a first run of your prompts use a small amount of usage credits."}
+                ? t("projects.websiteSetup.usageHintEveryApp")
+                : t("projects.websiteSetup.usageHintCredits")}
             </p>
           </div>
         </form>

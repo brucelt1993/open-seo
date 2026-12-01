@@ -28,10 +28,6 @@ const QUEUED_EXTRA_PAGE_COST_USD = 0.00045;
  */
 export const MAX_READS_PER_CHECK = 2;
 
-/** How long a check takes, shown before and during one. */
-export const RANK_CHECK_DURATION_COPY =
-  "Usually takes about an hour, up to 2 hours.";
-
 /** A failed run's error when DataForSEO never returned any of its results. */
 export const RANK_CHECK_DELAYED_ERROR =
   "Our search data provider didn't return results in time.";
@@ -423,24 +419,6 @@ export function computeNextCheckAt(
   const minute = Math.floor(Math.random() * 60);
   nextDate.setUTCHours(hour, minute, 0, 0);
   return nextDate.toISOString();
-}
-
-// ---------------------------------------------------------------------------
-// Display labels
-// ---------------------------------------------------------------------------
-
-export function devicesLabel(devices: RankTrackingConfig["devices"]): string {
-  if (devices === "both") return "Desktop + Mobile";
-  return devices === "desktop" ? "Desktop" : "Mobile";
-}
-
-export function scheduleLabel(
-  interval: RankTrackingConfig["scheduleInterval"],
-): string {
-  if (interval === "daily") return "Daily";
-  if (interval === "weekly") return "Weekly";
-  if (interval === "monthly") return "Monthly";
-  return "Manual";
 }
 
 /** Older failed runs stored "AppError: Insufficient credits for rank check". */

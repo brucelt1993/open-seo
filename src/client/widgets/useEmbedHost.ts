@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { tSync } from "@/client/i18n/core";
 import { embedDataPath } from "@/shared/embeds";
 import {
   widgetSnapshotSchema,
@@ -25,7 +26,7 @@ async function fetchSnapshot(
   if (!response.ok)
     throw new Error(
       errorSchema.safeParse(body).data?.error ??
-        "Couldn't load this widget. Refresh to try again.",
+        tSync("widgets.embed.loadFailed"),
     );
   return widgetSnapshotSchema.parse(body);
 }
@@ -48,7 +49,9 @@ export function useEmbedHost(
       const next = await fetchSnapshot(token, context);
       // Keep the current Search Console table when a later call fails.
       if (shown?.data.ok === true && next.data.ok === false)
-        throw new Error(next.text || "Could not refresh Search Console data.");
+        throw new Error(
+          next.text || tSync("widgets.host.searchConsoleRefreshFailed"),
+        );
       return next;
     },
     onSuccess: setSnapshot,

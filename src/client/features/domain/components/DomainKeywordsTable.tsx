@@ -19,6 +19,7 @@ import {
   formatNumber,
   formatRounded,
 } from "@/client/features/domain/utils";
+import { useI18n } from "@/client/i18n";
 import type {
   DomainSortMode,
   KeywordRow,
@@ -49,6 +50,7 @@ export function DomainKeywordsTable({
   onToggleKeyword,
   ...frame
 }: Props) {
+  const { t, locale, formatNumber: formatLocaleNumber } = useI18n();
   const selectAnchorRef = useSelectionAnchor();
   const rowSelection = useMemo<RowSelectionState>(
     () =>
@@ -61,7 +63,7 @@ export function DomainKeywordsTable({
     () => [
       makeSelectionColumn<KeywordRow>(selectAnchorRef),
       keywordColumnHelper.accessor("keyword", {
-        header: () => "Keyword",
+        header: () => t("keywords.table.columns.keyword"),
         cell: ({ getValue }) => (
           <span className="font-medium">{getValue()}</span>
         ),
@@ -69,7 +71,7 @@ export function DomainKeywordsTable({
       keywordColumnHelper.accessor("position", {
         header: () => (
           <SortableHeader
-            label="Rank"
+            label={t("domain.keywords.columns.rank")}
             column={domainSortColumn(
               sortMode === "rank",
               currentSortOrder,
@@ -77,12 +79,12 @@ export function DomainKeywordsTable({
             )}
           />
         ),
-        cell: ({ getValue }) => getValue() ?? "-",
+        cell: ({ getValue }) => formatNumber(getValue(), locale),
       }),
       keywordColumnHelper.accessor("searchVolume", {
         header: () => (
           <SortableHeader
-            label="Volume"
+            label={t("keywords.table.columns.volume")}
             column={domainSortColumn(
               sortMode === "volume",
               currentSortOrder,
@@ -90,12 +92,12 @@ export function DomainKeywordsTable({
             )}
           />
         ),
-        cell: ({ getValue }) => formatNumber(getValue()),
+        cell: ({ getValue }) => formatNumber(getValue(), locale),
       }),
       keywordColumnHelper.accessor("traffic", {
         header: () => (
           <SortableHeader
-            label="Traffic"
+            label={t("domain.keywords.columns.traffic")}
             column={domainSortColumn(
               sortMode === "traffic",
               currentSortOrder,
@@ -103,13 +105,13 @@ export function DomainKeywordsTable({
             )}
           />
         ),
-        cell: ({ getValue }) => formatRounded(getValue()),
+        cell: ({ getValue }) => formatRounded(getValue(), locale),
       }),
       keywordColumnHelper.accessor("cpc", {
         header: () => (
           <SortableHeader
-            label="CPC"
-            helpText="Cost per click in USD."
+            label={t("keywords.table.columns.cpc")}
+            helpText={t("keywords.table.tooltips.cpc")}
             column={domainSortColumn(sortMode === "cpc", currentSortOrder, () =>
               onSortClick("cpc"),
             )}
@@ -117,12 +119,17 @@ export function DomainKeywordsTable({
         ),
         cell: ({ getValue }) => {
           const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
+          return value == null
+            ? "-"
+            : `$${formatLocaleNumber(value, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`;
         },
       }),
       keywordColumnHelper.display({
         id: "url",
-        header: () => "URL",
+        header: () => t("domain.keywords.columns.url"),
         cell: ({ row }) => (
           <ExternalUrlCell
             value={row.original.url || row.original.relativeUrl}
@@ -137,8 +144,8 @@ export function DomainKeywordsTable({
       keywordColumnHelper.accessor("keywordDifficulty", {
         header: () => (
           <SortableHeader
-            label="Score"
-            helpText="Organic ranking difficulty (0-100): higher means harder to reach Google's top 10."
+            label={t("keywords.table.columns.score")}
+            helpText={t("keywords.table.tooltips.score")}
             column={domainSortColumn(
               sortMode === "score",
               currentSortOrder,
@@ -149,7 +156,16 @@ export function DomainKeywordsTable({
         cell: ({ getValue }) => <ScoreBadge value={getValue()} />,
       }),
     ],
-    [currentSortOrder, domain, onSortClick, selectAnchorRef, sortMode],
+    [
+      currentSortOrder,
+      domain,
+      formatLocaleNumber,
+      locale,
+      onSortClick,
+      selectAnchorRef,
+      sortMode,
+      t,
+    ],
   );
   const table = useDataTable({
     data: rows,
@@ -174,7 +190,7 @@ export function DomainKeywordsTable({
   return (
     <DataTable
       table={table}
-      empty={{ title: "No keywords match this search." }}
+      empty={{ title: t("domain.keywords.empty") }}
       {...frame}
     />
   );

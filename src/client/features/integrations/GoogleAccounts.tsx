@@ -9,6 +9,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/client/components/ui/popover";
+import { tSync, useI18n } from "@/client/i18n";
 import { GSC_SELF_HOSTED_SETUP_DOCS_URL } from "@/shared/gsc";
 import type { GooglePickerAccount } from "./GooglePropertyPicker";
 
@@ -24,21 +25,30 @@ type AccountsProps = {
 };
 
 export function accountLabel(account: GooglePickerAccount) {
-  return account.email ?? `Google account · ${account.accountId.slice(-6)}`;
+  return (
+    account.email ??
+    tSync("integrations.google.accountFallback", {
+      suffix: account.accountId.slice(-6),
+    })
+  );
 }
 
 export function accountStatus(
   account: GooglePickerAccount,
   provider: "gsc" | "ga4",
 ) {
-  if (account.requiresReconnect) return "Connection expired";
+  if (account.requiresReconnect) {
+    return tSync("integrations.google.accountStatus.expired");
+  }
   if (account.unavailable) {
     return account.apiDisabled
-      ? "Search Console API isn't enabled"
-      : "Couldn't load properties";
+      ? tSync("integrations.google.accountStatus.apiDisabled")
+      : tSync("integrations.google.accountStatus.loadError");
   }
   if (account.properties.length === 0) {
-    return provider === "gsc" ? "No websites found" : "No properties found";
+    return provider === "gsc"
+      ? tSync("integrations.google.accountStatus.noWebsites")
+      : tSync("integrations.google.accountStatus.noProperties");
   }
   return null;
 }
@@ -57,6 +67,7 @@ export function GoogleAccounts({
   inline,
   ...props
 }: AccountsProps & { inline: boolean }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   if (inline) return <AccountList {...props} />;
   if (props.accounts.length === 0) return <AddAccountButton {...props} />;
@@ -87,15 +98,19 @@ export function GoogleAccounts({
           <span className="truncate">
             {props.accounts.length === 1
               ? accountLabel(props.accounts[0])
-              : `${props.accounts.length} Google accounts`}
+              : t("integrations.google.accountsCount", {
+                  count: props.accounts.length,
+                })}
           </span>
           <ChevronDown className="size-3.5 shrink-0" />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80">
           <PopoverHeader>
-            <PopoverTitle>Google accounts</PopoverTitle>
+            <PopoverTitle>
+              {t("integrations.google.accountsTitle")}
+            </PopoverTitle>
             <PopoverDescription>
-              Properties come from these accounts.
+              {t("integrations.google.accountsDescription")}
             </PopoverDescription>
           </PopoverHeader>
           <AccountList
@@ -132,6 +147,7 @@ function AddAccountButton({
   saving,
   onReconnect,
 }: Pick<AccountsProps, "linking" | "saving" | "onReconnect">) {
+  const { t } = useI18n();
   return (
     <div>
       <Button
@@ -143,7 +159,9 @@ function AddAccountButton({
         pending={linking}
       >
         {linking ? null : <Plus className="size-4" />}
-        {linking ? "Opening Google…" : "Add Google account"}
+        {linking
+          ? t("integrations.google.openingGoogle")
+          : t("integrations.google.addAccount")}
       </Button>
     </div>
   );
@@ -162,6 +180,7 @@ function AccountRow({
   account: GooglePickerAccount;
   onRemove?: () => void;
 }) {
+  const { t } = useI18n();
   const label = accountLabel(account);
   const status = loading ? null : accountStatus(account, provider);
   return (
@@ -180,7 +199,7 @@ function AccountRow({
               rel="noopener noreferrer"
               className="underline underline-offset-4"
             >
-              How to enable it ↗
+              {t("integrations.google.howToEnable")}
             </a>
           </>
         ) : null}
@@ -191,20 +210,22 @@ function AccountRow({
             variant="ghost"
             size="xs"
             onClick={onReconnect}
-            aria-label={`Reconnect ${label}`}
+            aria-label={t("integrations.google.reconnectAriaLabel", { label })}
             disabled={linking}
             aria-busy={linking}
           >
-            {linking ? "Opening Google…" : "Reconnect"}
+            {linking
+              ? t("integrations.google.openingGoogle")
+              : t("integrations.google.reconnect")}
           </Button>
         ) : account.unavailable ? (
           <Button
             variant="ghost"
             size="xs"
             onClick={onRetry}
-            aria-label={`Retry ${label}`}
+            aria-label={t("integrations.google.retryAriaLabel", { label })}
           >
-            Try again
+            {t("common.actions.retry")}
           </Button>
         ) : null}
         {onRemove ? (
@@ -214,9 +235,9 @@ function AccountRow({
             className="text-muted-foreground hover:text-destructive"
             disabled={saving}
             onClick={onRemove}
-            aria-label={`Remove ${label}`}
+            aria-label={t("integrations.google.removeAriaLabel", { label })}
           >
-            Remove
+            {t("common.actions.remove")}
           </Button>
         ) : null}
       </span>

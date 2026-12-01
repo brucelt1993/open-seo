@@ -5,6 +5,8 @@ import {
   getFieldError,
   shouldValidateFieldOnChange,
 } from "@/client/lib/forms";
+import { localizeResearchTargetError } from "@/client/features/domain/researchScopeMessages";
+import { tSync, useI18n } from "@/client/i18n";
 import { ResearchScopeSelect } from "@/client/components/ResearchScopeSelect";
 import { SearchCard, SearchInput } from "@/client/components/SearchCard";
 import {
@@ -27,7 +29,7 @@ function getBacklinksValidationErrors(
 
     return createFormValidationErrors({
       fields: {
-        target: "Enter a domain or URL to analyze.",
+        target: tSync("backlinks.validation.targetRequired"),
       },
     });
   }
@@ -36,7 +38,7 @@ function getBacklinksValidationErrors(
     const parsed = parseBacklinksTarget(value.target, value.scope);
     if (!parsed.ok) {
       return createFormValidationErrors({
-        fields: { target: parsed.message },
+        fields: { target: localizeResearchTargetError(parsed.message) },
       });
     }
   }
@@ -51,6 +53,7 @@ export function BacklinksSearchCard({
   initialValues: SearchDraft;
   onSubmit: (values: SearchDraft) => void;
 }) {
+  const { t } = useI18n();
   const [userSelectedScope, setUserSelectedScope] = useState(false);
   const form = useForm({
     defaultValues: initialValues,
@@ -88,8 +91,8 @@ export function BacklinksSearchCard({
       <form.Field name="target">
         {(field) => (
           <SearchInput
-            placeholder="Enter a domain or URL"
-            aria-label="Domain or URL"
+            placeholder={t("backlinks.search.placeholder")}
+            aria-label={t("backlinks.search.ariaLabel")}
             value={field.state.value}
             onChange={(event) => {
               const nextTarget = event.target.value;

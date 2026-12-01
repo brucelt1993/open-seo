@@ -15,6 +15,7 @@ import {
 } from "@/client/components/ui/combobox";
 import { InputGroupAddon } from "@/client/components/ui/input-group";
 import { Spinner } from "@/client/components/ui/spinner";
+import { useI18n } from "@/client/i18n";
 import { searchSerpLocations } from "@/serverFunctions/serp-locations";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import type { SerpLocationResult } from "@/server/lib/dataforseo/serp-locations";
@@ -43,6 +44,7 @@ function useDebounce<T>(value: T, delayMs: number): T {
 }
 
 function useSerpLocationSearch(countryCode: string) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const trimmed = query.trim();
   const debounced = useDebounce(trimmed, 350);
@@ -60,12 +62,12 @@ function useSerpLocationSearch(countryCode: string) {
   const results = searching || !trimmed ? [] : (searchQuery.data ?? []);
 
   const emptyMessage = !trimmed
-    ? "Type a city, county, or region"
+    ? t("common.serpLocation.typePrompt")
     : searching
-      ? "Searching..."
+      ? t("common.serpLocation.searching")
       : searchQuery.isError
-        ? "Unable to load locations"
-        : `No locations found for "${trimmed}"`;
+        ? t("common.serpLocation.loadError")
+        : t("common.serpLocation.noMatches", { query: trimmed });
 
   return { setQuery, searching, results, emptyMessage };
 }
@@ -98,10 +100,11 @@ export function SerpLocationCombobox({
   value,
   onChange,
   countryCode,
-  placeholder = "Search cities...",
+  placeholder,
   id,
   invalid,
 }: Props) {
+  const { t } = useI18n();
   // The list lines up with the whole field, not only the text input.
   const anchor = useComboboxAnchor();
   const { setQuery, searching, results, emptyMessage } =
@@ -136,7 +139,9 @@ export function SerpLocationCombobox({
           id={id}
           aria-invalid={invalid || undefined}
           className="w-full"
-          placeholder={placeholder}
+          placeholder={
+            placeholder ?? t("common.serpLocation.searchCitiesPlaceholder")
+          }
           showTrigger={false}
         >
           <InputGroupAddon align="inline-start">
@@ -161,8 +166,10 @@ export function SerpLocationChip({
   countryCode,
   label,
 }: Pick<Props, "value" | "onChange" | "countryCode"> & { label: string }) {
+  const { locale, t } = useI18n();
   const { setQuery, searching, results, emptyMessage } =
     useSerpLocationSearch(countryCode);
+  const labelForAction = locale === "en" ? label.toLowerCase() : label;
 
   return (
     <div className="flex min-w-0">
@@ -188,7 +195,14 @@ export function SerpLocationChip({
         }}
       >
         <ComboboxTrigger
-          aria-label={value ? `${label}: ${formatLocationLabel(value)}` : label}
+          aria-label={
+            value
+              ? t("common.serpLocation.chipSelectedAriaLabel", {
+                  label,
+                  location: formatLocationLabel(value),
+                })
+              : label
+          }
           render={
             <Button
               variant="outline"
@@ -204,8 +218,10 @@ export function SerpLocationChip({
         <ComboboxContent className="w-80">
           <ComboboxInput
             showTrigger={false}
-            placeholder="Search"
-            aria-label={`Search ${label.toLowerCase()}`}
+            placeholder={t("common.actions.search")}
+            aria-label={t("common.serpLocation.searchAriaLabel", {
+              label: labelForAction,
+            })}
           >
             <InputGroupAddon>
               {searching ? <Spinner /> : <Search />}
@@ -220,7 +236,9 @@ export function SerpLocationChip({
           variant="outline"
           size="icon"
           className="-ml-px rounded-l-none focus-visible:z-10"
-          aria-label={`Clear ${label.toLowerCase()}`}
+          aria-label={t("common.serpLocation.clearAriaLabel", {
+            label: labelForAction,
+          })}
           onClick={() => onChange(undefined)}
         >
           <X />

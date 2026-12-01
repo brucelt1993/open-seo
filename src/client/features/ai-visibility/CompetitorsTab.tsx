@@ -22,6 +22,7 @@ import {
 } from "@/client/components/ui/table";
 import { DomainFavicon } from "./DomainFavicon";
 import { SuggestedCompetitors } from "./SuggestedCompetitors";
+import { RichText, useI18n, type tSync } from "@/client/i18n";
 import { AiQueryError, aiVisibilityKey } from "./shared";
 
 export function CompetitorsTab({
@@ -35,6 +36,7 @@ export function CompetitorsTab({
   runId: string | undefined;
   collecting: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   const [selectedEngines, setSelectedEngines] = useState<AiEngine[] | null>(
     null,
   );
@@ -68,13 +70,13 @@ export function CompetitorsTab({
             nativeButton={false}
             render={<Link to="/p/$projectId/context" params={{ projectId }} />}
           >
-            Manage competitors
+            {t("aiVisibility.competitors.manageButton")}
           </Button>
         }
       >
         {runId && state.engines.length > 1 && (
           <EngineFilter
-            label="Filter engine"
+            label={t("aiVisibility.competitors.filterEngineAriaLabel")}
             engines={state.engines}
             value={engines}
             onChange={setSelectedEngines}
@@ -88,17 +90,25 @@ export function CompetitorsTab({
       ) : runId && !rows.length ? (
         <p className="p-10 text-center text-sm text-muted-foreground">
           {collecting
-            ? "Collecting answers. Brands appear here as answers arrive."
-            : "No answers match these filters."}
+            ? t("aiVisibility.competitors.collectingEmpty")
+            : t("aiVisibility.competitors.filteredEmpty")}
         </p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Brand</TableHead>
-              <TableHead>Mentioned in</TableHead>
-              <TableHead>Cited in</TableHead>
-              <TableHead>Avg. position</TableHead>
+              <TableHead>
+                {t("aiVisibility.competitors.columns.brand")}
+              </TableHead>
+              <TableHead>
+                {t("aiVisibility.competitors.columns.mentionedIn")}
+              </TableHead>
+              <TableHead>
+                {t("aiVisibility.competitors.columns.citedIn")}
+              </TableHead>
+              <TableHead>
+                {t("aiVisibility.competitors.columns.avgPosition")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -110,20 +120,27 @@ export function CompetitorsTab({
                     {aiBrandLabel({ name, domain, own })}
                     {own && (
                       <Badge variant="secondary" className="ml-2">
-                        You
+                        {t("aiVisibility.youBadge")}
                       </Badge>
                     )}
                   </span>
                 </TableCell>
                 <TableCell>
-                  {summary ? share(summary.mentions, summary.answers) : "—"}
+                  {summary
+                    ? share(summary.mentions, summary.answers, t, formatNumber)
+                    : "—"}
                 </TableCell>
                 <TableCell>
-                  {summary ? share(summary.citations, summary.answers) : "—"}
+                  {summary
+                    ? share(summary.citations, summary.answers, t, formatNumber)
+                    : "—"}
                 </TableCell>
                 <TableCell>
                   {summary?.positionCount
-                    ? (summary.positionTotal / summary.positionCount).toFixed(1)
+                    ? formatNumber(
+                        summary.positionTotal / summary.positionCount,
+                        { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+                      )
                     : "—"}
                 </TableCell>
               </TableRow>
@@ -134,7 +151,7 @@ export function CompetitorsTab({
                   colSpan={4}
                   className="py-8 text-center text-muted-foreground"
                 >
-                  No competitors saved yet. Use Manage competitors to add them.
+                  {t("aiVisibility.competitors.emptySaved")}
                 </TableCell>
               </TableRow>
             )}
@@ -143,15 +160,20 @@ export function CompetitorsTab({
       )}
       {!runId && (
         <p className="border-t border-border p-4 text-sm text-muted-foreground">
-          Run{" "}
-          <Link
-            to="/p/$projectId/ai-visibility"
-            params={{ projectId }}
-            className="text-foreground underline underline-offset-4"
-          >
-            prompt tracking
-          </Link>{" "}
-          to see how often AI answers mention and cite your competitors.
+          <RichText
+            id="aiVisibility.competitors.noRunHint"
+            components={{
+              link: (children) => (
+                <Link
+                  to="/p/$projectId/ai-visibility"
+                  params={{ projectId }}
+                  className="text-foreground underline underline-offset-4"
+                >
+                  {children}
+                </Link>
+              ),
+            }}
+          />
         </p>
       )}
       {runId && (
@@ -165,8 +187,17 @@ export function CompetitorsTab({
   );
 }
 
-function share(count: number, total: number) {
+function share(
+  count: number,
+  total: number,
+  t: typeof tSync,
+  formatNumber: (value: number) => string,
+) {
   return total
-    ? `${count} / ${total} (${Math.round((count / total) * 100)}%)`
-    : "No answers";
+    ? t("aiVisibility.competitors.shareValue", {
+        count: formatNumber(count),
+        total: formatNumber(total),
+        rate: formatNumber(Math.round((count / total) * 100)),
+      })
+    : t("aiVisibility.competitors.noAnswers");
 }

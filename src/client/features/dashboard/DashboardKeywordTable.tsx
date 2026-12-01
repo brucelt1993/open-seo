@@ -1,7 +1,8 @@
+import { useMemo, type ComponentProps } from "react";
 import { ExternalPage } from "./siteTabParts";
 import type { ColumnDef } from "@tanstack/react-table";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
-import type { ComponentProps } from "react";
+import { useI18n } from "@/client/i18n";
 import { DashboardDataTable } from "./DashboardDataTable";
 
 type Keyword = {
@@ -11,41 +12,7 @@ type Keyword = {
   impressions: number;
   position: number;
 };
-const columns: ColumnDef<Keyword>[] = [
-  {
-    accessorKey: "query",
-    header: ({ column }) => <SortableHeader column={column} label="Keyword" />,
-    filterFn: "includesString",
-  },
-  ...(["impressions", "clicks", "position"] as const).map(
-    (id) =>
-      ({
-        accessorKey: id,
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label={
-              id === "position"
-                ? "Avg. position"
-                : id === "clicks"
-                  ? "Clicks"
-                  : "Impressions"
-            }
-            align="right"
-          />
-        ),
-        cell: ({ getValue }) =>
-          id === "position"
-            ? Number(getValue()).toFixed(1)
-            : Number(getValue()).toLocaleString(),
-        filterFn: "inNumberRange",
-        meta: {
-          headerClassName: "text-right",
-          cellClassName: "text-right tabular-nums",
-        },
-      }) satisfies ColumnDef<Keyword>,
-  ),
-];
+
 export function DashboardKeywordTable({
   rows,
   showPages = false,
@@ -59,28 +26,85 @@ export function DashboardKeywordTable({
   ComponentProps<typeof DashboardDataTable>,
   "tabs" | "resetKey" | "isLoading" | "error" | "empty"
 >) {
-  const pageColumn: ColumnDef<Keyword> = {
-    accessorKey: "page",
-    header: "Page",
-    filterFn: "includesString",
-    cell: ({ row }) => <ExternalPage url={row.original.page ?? null} />,
-  };
+  const { t, formatNumber } = useI18n();
+  const columns = useMemo<ColumnDef<Keyword>[]>(() => {
+    const queryColumn: ColumnDef<Keyword> = {
+      accessorKey: "query",
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("dashboard.columns.keyword")}
+        />
+      ),
+      filterFn: "includesString",
+    };
+    const pageColumn: ColumnDef<Keyword> = {
+      accessorKey: "page",
+      header: t("dashboard.columns.page"),
+      filterFn: "includesString",
+      cell: ({ row }) => <ExternalPage url={row.original.page ?? null} />,
+    };
+    const metricColumns = (["impressions", "clicks", "position"] as const).map(
+      (id) =>
+        ({
+          accessorKey: id,
+          header: ({ column }) => (
+            <SortableHeader
+              column={column}
+              label={
+                id === "position"
+                  ? t("dashboard.columns.avgPosition")
+                  : id === "clicks"
+                    ? t("dashboard.metrics.clicks")
+                    : t("dashboard.metrics.impressions")
+              }
+              align="right"
+            />
+          ),
+          cell: ({ getValue }) =>
+            id === "position"
+              ? Number(getValue()).toFixed(1)
+              : formatNumber(Number(getValue())),
+          filterFn: "inNumberRange",
+          meta: {
+            headerClassName: "text-right",
+            cellClassName: "text-right tabular-nums",
+          },
+        }) satisfies ColumnDef<Keyword>,
+    );
+    return showPages
+      ? [queryColumn, pageColumn, ...metricColumns]
+      : [queryColumn, ...metricColumns];
+  }, [formatNumber, showPages, t]);
+
   return (
     <DashboardDataTable
       {...tableProps}
       rows={rows}
-      columns={
-        showPages ? [columns[0], pageColumn, ...columns.slice(1)] : columns
-      }
+      columns={columns}
       initialSorting={[{ id: sortBy, desc: true }]}
       filters={[
-        { id: "query", label: "Keyword", kind: "text" },
+        { id: "query", label: t("dashboard.columns.keyword"), kind: "text" },
         ...(showPages
-          ? [{ id: "page", label: "Page", kind: "text" as const }]
+          ? [
+              {
+                id: "page",
+                label: t("dashboard.columns.page"),
+                kind: "text" as const,
+              },
+            ]
           : []),
-        { id: "impressions", label: "Impressions", kind: "number" },
-        { id: "clicks", label: "Clicks", kind: "number" },
-        { id: "position", label: "Average position", kind: "number" },
+        {
+          id: "impressions",
+          label: t("dashboard.metrics.impressions"),
+          kind: "number",
+        },
+        { id: "clicks", label: t("dashboard.metrics.clicks"), kind: "number" },
+        {
+          id: "position",
+          label: t("dashboard.metrics.avgPosition"),
+          kind: "number",
+        },
       ]}
     />
   );

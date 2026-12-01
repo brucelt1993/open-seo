@@ -1,3 +1,4 @@
+import { formatNumber, tSync, type AppLocale } from "@/client/i18n";
 import type {
   BacklinksRowsFilters,
   ReferringDomainsFilters,
@@ -129,10 +130,17 @@ export function backlinksFilterBudgetError(
   values: BacklinksTabFilterValues,
   scope: ResearchScope,
   hideSpam: boolean,
+  t: typeof tSync = tSync,
+  locale?: AppLocale,
 ): string | null {
   const limit = backlinksFilterConditionLimit(scope, hideSpam);
   if (countFilterConditions(values) <= limit) return null;
-  return `These filters exceed the ${limit}-condition limit for this view. Remove conditions in Filters${hideSpam ? " or choose All links (spammy included) from Best links" : ""}. Your filters have been kept.`;
+  return t(
+    hideSpam
+      ? "backlinks.filters.budgetErrorWithBestLinks"
+      : "backlinks.filters.budgetError",
+    { limit: formatNumber(limit, undefined, locale) },
+  );
 }
 
 /**

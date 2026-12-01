@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { billingAccountQueryOptions } from "@/client/features/billing/billingAccountQuery";
+import { useI18n } from "@/client/i18n";
 import {
   AUTO_RELOAD_CARD_FAILURE_REASONS,
   isAutoReloadBudgetSpent,
@@ -8,6 +9,7 @@ import {
 
 /** The signed-in organization's plan and remaining credits in USD. */
 export function useCreditBalance() {
+  const { formatDate } = useI18n();
   const accountQuery = useQuery(billingAccountQueryOptions());
   const account = accountQuery.data;
 
@@ -58,7 +60,7 @@ export function useCreditBalance() {
     autoReloadPrimesOnEnable: account?.autoReloadPrimesOnEnable ?? false,
     // When monthly credits refill, e.g. "Oct 12".
     refillDate: account?.monthlyRefillsAt
-      ? new Date(account.monthlyRefillsAt).toLocaleDateString(undefined, {
+      ? formatDate(account.monthlyRefillsAt, {
           month: "short",
           day: "numeric",
         })

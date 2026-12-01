@@ -19,6 +19,7 @@ import {
 } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
+import { pluralKey, useI18n } from "@/client/i18n";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -28,42 +29,53 @@ import {
   getAccountDeletionStatus,
   requestAccountDeletion,
 } from "@/serverFunctions/account-deletion";
-import { formatDeletionDate } from "@/shared/account-deletion";
 
 type Status = Awaited<ReturnType<typeof getAccountDeletionStatus>>;
+type TranslateFn = ReturnType<typeof useI18n>["t"];
 
-function blockerText(blocker: Status["blockers"][number]) {
-  const others =
-    blocker.otherMemberCount === 1
-      ? "1 other member"
-      : `${blocker.otherMemberCount} other members`;
-  return `You own “${blocker.organizationName}”, which has ${others}. Deleting your account would leave them without an owner. Remove them in Organization settings, or email support@openseo.so to hand the workspace to one of them.`;
+function blockerText(blocker: Status["blockers"][number], t: TranslateFn) {
+  const others = t(
+    pluralKey(
+      blocker.otherMemberCount,
+      "settings.deleteAccount.otherMemberOne",
+      "settings.deleteAccount.otherMemberOther",
+    ),
+    { count: blocker.otherMemberCount },
+  );
+  return t("settings.deleteAccount.blocker", {
+    organization: blocker.organizationName,
+    others,
+  });
 }
 
-function billingText(charge: Status["billingToStop"][number]) {
-  const stops = [
-    charge.renewingPlan ? "cancel its paid plan" : null,
-    charge.autoReload ? "turn off auto-reload" : null,
-  ]
-    .filter(Boolean)
-    .join(" and ");
-  return `“${charge.organizationName}”: we'll ${stops}.`;
+function billingText(charge: Status["billingToStop"][number], t: TranslateFn) {
+  const stops =
+    charge.renewingPlan && charge.autoReload
+      ? t("settings.deleteAccount.stopBoth")
+      : charge.renewingPlan
+        ? t("settings.deleteAccount.stopPlan")
+        : t("settings.deleteAccount.stopAutoReload");
+  return t("settings.deleteAccount.billingSummary", {
+    organization: charge.organizationName,
+    stops,
+  });
 }
 
-function deletionErrorMessage(error: unknown) {
+function deletionErrorMessage(error: unknown, t: TranslateFn) {
   switch (getErrorCode(error)) {
     case "FORBIDDEN":
-      return "For your security, sign out and sign back in, then try again.";
+      return t("settings.deleteAccount.errors.forbidden");
     case "VALIDATION_ERROR":
-      return "Your account can't be deleted yet. Click Delete account again to see why.";
+      return t("settings.deleteAccount.errors.validation");
     case "CONFLICT":
-      return "Your account is already scheduled for deletion.";
+      return t("settings.deleteAccount.errors.conflict");
     default:
       return getStandardErrorMessage(error);
   }
 }
 
 export function DeleteAccountSettings() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const statusQuery = useQuery({
     queryKey: ["accountDeletionStatus"],
@@ -72,15 +84,15 @@ export function DeleteAccountSettings() {
     staleTime: 0,
   });
   const status = statusQuery.data;
+  const delay = status
+    ? t("settings.deleteAccount.delayDays", { days: status.deletionDelayDays })
+    : t("settings.deleteAccount.delayTwoWeeks");
 
   return (
     <section className="space-y-3">
-      <SectionHeader title="Delete account" />
+      <SectionHeader title={t("settings.deleteAccount.title")} />
       <p className="text-sm text-muted-foreground">
-        Permanently delete your account, and every workspace where you are the
-        only member, with all its projects and data. You are signed out right
-        away and the deletion happens{" "}
-        {status ? `${status.deletionDelayDays} days` : "two weeks"} later.
+        {t("settings.deleteAccount.description", { delay })}
       </p>
       <Button
         variant="ghost"
@@ -89,7 +101,7 @@ export function DeleteAccountSettings() {
         disabled={!status}
         onClick={() => setOpen(true)}
       >
-        Delete account
+        {t("settings.deleteAccount.title")}
       </Button>
 
       {open && status ? (
@@ -112,21 +124,26 @@ function BlockedDialog({
   status: Status;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <AlertDialog open onOpenChange={(next) => !next && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>You can't delete your account yet</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("settings.deleteAccount.blockedTitle")}
+          </AlertDialogTitle>
           <AlertDialogDescription render={<div />}>
             <ul className="list-disc space-y-1 pl-5 text-left">
               {status.blockers.map((blocker) => (
-                <li key={blocker.organizationName}>{blockerText(blocker)}</li>
+                <li key={blocker.organizationName}>
+                  {blockerText(blocker, t)}
+                </li>
               ))}
             </ul>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Close</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.actions.close")}</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -134,19 +151,23 @@ function BlockedDialog({
 }
 
 function SignInAgainDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   return (
     <AlertDialog open onOpenChange={(next) => !next && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Sign in again to continue</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("settings.deleteAccount.signInAgainTitle")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            For your security, sign out and sign back in before deleting your
-            account.
+            {t("settings.deleteAccount.signInAgainDescription")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button onClick={() => signOutAndRedirect()}>Sign out</Button>
+          <AlertDialogCancel>{t("common.actions.cancel")}</AlertDialogCancel>
+          <Button onClick={() => signOutAndRedirect()}>
+            {t("nav.signOut")}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -160,6 +181,7 @@ function DeleteAccountDialog({
   status: Status;
   onClose: () => void;
 }) {
+  const { t, formatDate } = useI18n();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const [confirmEmail, setConfirmEmail] = useState("");
@@ -171,12 +193,19 @@ function DeleteAccountDialog({
     mutationFn: () => requestAccountDeletion({ data: { confirmEmail } }),
     onSuccess: ({ deleteAfter }) => {
       toast.success(
-        `Your account will be deleted on ${formatDeletionDate(deleteAfter)}.`,
+        t("settings.deleteAccount.scheduledToast", {
+          date: formatDate(deleteAfter, {
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+            timeZone: "UTC",
+          }),
+        }),
       );
       signOutAndRedirect();
     },
     onError: (error) => {
-      toast.error(deletionErrorMessage(error));
+      toast.error(deletionErrorMessage(error, t));
       // A blocker or an expired sign-in found by the server: reopening the
       // dialog shows the explanation.
       void queryClient.invalidateQueries({
@@ -195,26 +224,29 @@ function DeleteAccountDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("settings.deleteAccount.confirmTitle")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            You'll be signed out now, and any paid plan and auto-reload on the
-            workspaces deleted with your account are canceled. This can't be
-            undone after the deletion date. Type your email to confirm.
+            {t("settings.deleteAccount.confirmDescription")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {status.billingToStop.length > 0 ? (
           <Alert variant="warning">
             <AlertTriangle />
-            <AlertTitle>Deleting your account stops billing</AlertTitle>
+            <AlertTitle>
+              {t("settings.deleteAccount.billingWarningTitle")}
+            </AlertTitle>
             <AlertDescription>
               <ul className="list-disc space-y-1 pl-5">
                 {status.billingToStop.map((charge) => (
-                  <li key={charge.organizationName}>{billingText(charge)}</li>
+                  <li key={charge.organizationName}>
+                    {billingText(charge, t)}
+                  </li>
                 ))}
               </ul>
               <p className="mt-2">
-                A canceled plan doesn't renew, and you keep its credits until
-                the deletion date.
+                {t("settings.deleteAccount.billingWarningNote")}
               </p>
             </AlertDescription>
           </Alert>
@@ -223,12 +255,12 @@ function DeleteAccountDialog({
           value={confirmEmail}
           onChange={(event) => setConfirmEmail(event.target.value)}
           placeholder={email}
-          aria-label="Your email"
+          aria-label={t("settings.deleteAccount.emailAriaLabel")}
           autoComplete="off"
         />
         <AlertDialogFooter>
           <AlertDialogCancel disabled={mutation.isPending}>
-            Cancel
+            {t("common.actions.cancel")}
           </AlertDialogCancel>
           <Button
             variant="destructive"
@@ -236,7 +268,7 @@ function DeleteAccountDialog({
             pending={mutation.isPending}
             onClick={() => mutation.mutate()}
           >
-            Delete account
+            {t("settings.deleteAccount.title")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
 import { LOCATIONS } from "@/client/features/keywords/locations";
+import { formatRankTrackingLocation } from "@/client/features/rank-tracking/rankTrackingLabels";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   addTrackingKeywords,
@@ -31,6 +33,7 @@ export function TrackRankingsMenu({
   /** Ghost in the bulk action bar; outline beside other outline buttons. */
   variant?: "ghost" | "outline";
 }) {
+  const { t, locale, formatNumber, formatCountryName } = useI18n();
   const queryClient = useQueryClient();
   const configsQuery = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
@@ -68,11 +71,34 @@ export function TrackRankingsMenu({
         queryKey: ["rankTrackingConfigSummaries", projectId],
       });
       const skipped = queries.length - result.added;
-      toast.success(
-        `Tracking ${result.added} new keyword${result.added === 1 ? "" : "s"}${skipped > 0 ? ` (${skipped} already tracked, too long, or over the limit)` : ""}`,
-      );
+      if (skipped > 0) {
+        toast.success(
+          t(
+            pluralKey(
+              result.added,
+              "searchPerformance.trackRankings.addedWithSkippedOne",
+              "searchPerformance.trackRankings.addedWithSkippedOther",
+            ),
+            {
+              count: formatNumber(result.added),
+              skipped: formatNumber(skipped),
+            },
+          ),
+        );
+      } else {
+        toast.success(
+          t(
+            pluralKey(
+              result.added,
+              "searchPerformance.trackRankings.addedOne",
+              "searchPerformance.trackRankings.addedOther",
+            ),
+            { count: formatNumber(result.added) },
+          ),
+        );
+      }
       if (result.checkScheduledSoon) {
-        toast.info("The scheduled check within the hour covers these keywords");
+        toast.info(t("rankTracking.detail.scheduledCheckSoon"));
       }
       onAdded?.();
     },
@@ -84,7 +110,7 @@ export function TrackRankingsMenu({
         render={<Button variant={variant} size="sm" pending={add.isPending} />}
       >
         {add.isPending ? null : <LineChart data-icon="inline-start" />}
-        Track rankings
+        {t("searchPerformance.trackRankings.button")}
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end" className="w-72">
         {configs.length === 0 ? (
@@ -95,26 +121,36 @@ export function TrackRankingsMenu({
             }
           >
             {configsQuery.isLoading
-              ? "Loading rank trackers…"
-              : "Set up rank tracking first"}
+              ? t("searchPerformance.trackRankings.loading")
+              : t("searchPerformance.trackRankings.setupFirst")}
           </DropdownMenuItem>
         ) : (
           <>
-            <DropdownMenuLabel>Add to rank tracker</DropdownMenuLabel>
-            {configs.map((config) => (
-              <DropdownMenuItem
-                key={config.id}
-                disabled={add.isPending}
-                onClick={() => add.mutate(config.id)}
-              >
-                <span className="truncate">
-                  {config.domain} ·{" "}
-                  {config.locationName ??
-                    LOCATIONS[config.locationCode] ??
-                    config.locationCode}
-                </span>
-              </DropdownMenuItem>
-            ))}
+            <DropdownMenuLabel>
+              {t("searchPerformance.trackRankings.menuLabel")}
+            </DropdownMenuLabel>
+            {configs.map((config) => {
+              const location =
+                config.locationName || LOCATIONS[config.locationCode]
+                  ? formatRankTrackingLocation(
+                      config.locationCode,
+                      config.locationName,
+                      locale,
+                      formatCountryName,
+                    )
+                  : String(config.locationCode);
+              return (
+                <DropdownMenuItem
+                  key={config.id}
+                  disabled={add.isPending}
+                  onClick={() => add.mutate(config.id)}
+                >
+                  <span className="truncate">
+                    {config.domain} · {location}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
           </>
         )}
       </DropdownMenuContent>

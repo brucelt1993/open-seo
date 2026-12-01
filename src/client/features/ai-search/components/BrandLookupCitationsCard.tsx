@@ -27,6 +27,7 @@ import {
   filterTopPages,
 } from "@/client/features/ai-search/brandLookupFiltering";
 import { useBrandLookupFilters } from "@/client/features/ai-search/useBrandLookupFilters";
+import { RichText, useI18n } from "@/client/i18n";
 import type { CitationTab } from "@/client/features/ai-search/brandLookupFilterTypes";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
@@ -42,6 +43,7 @@ export function CitationTabsCard({
   result: BrandLookupResult;
   projectId: string;
 }) {
+  const { t, locale } = useI18n();
   const [activeTab, setActiveTab] = useState<CitationTab>("queries");
   const [pagesSort, setPagesSort] = useState<SortingState>(DEFAULT_PAGES_SORT);
   const [queriesSort, setQueriesSort] =
@@ -85,8 +87,10 @@ export function CitationTabsCard({
         targetDomain,
         projectId,
         brand,
+        t,
+        locale,
       }),
-    [showPagePlatform, targetDomain, projectId, brand],
+    [showPagePlatform, targetDomain, projectId, brand, t, locale],
   );
   const queriesColumns = useMemo(
     () =>
@@ -94,8 +98,10 @@ export function CitationTabsCard({
         showPlatform: showQueryPlatform,
         projectId,
         brand,
+        t,
+        locale,
       }),
-    [showQueryPlatform, projectId, brand],
+    [showQueryPlatform, projectId, brand, t, locale],
   );
 
   const pagesTable = useDataTable({
@@ -124,6 +130,7 @@ export function CitationTabsCard({
     activeTab,
     pagesTable.getSortedRowModel().rows.map((row) => row.original),
     queriesTable.getSortedRowModel().rows.map((row) => row.original),
+    t,
   );
 
   const handleExport = (format: "csv" | "sheets") => {
@@ -156,27 +163,23 @@ export function CitationTabsCard({
         description={
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <p className="min-w-0 break-words">
-              {pagesActive ? (
-                <>
-                  {isUrlScoped
-                    ? "Cited pages within "
-                    : "Pages cited alongside "}
-                  <strong className="text-foreground">
-                    {result.resolvedTarget}
-                  </strong>
-                  {isUrlScoped ? "." : " in AI answers."} Prompt examples come
-                  from the fetched sample.
-                </>
-              ) : (
-                <>
-                  Fetched sample of prompts whose AI answer cited{" "}
-                  {isUrlScoped ? "a page within " : null}
-                  <strong className="text-foreground">
-                    {result.resolvedTarget}
-                  </strong>
-                  {isUrlScoped ? "." : " in its text or sources."}
-                </>
-              )}
+              <RichText
+                id={
+                  pagesActive
+                    ? isUrlScoped
+                      ? "aiSearch.brandLookup.tabs.pagesScopedDescription"
+                      : "aiSearch.brandLookup.tabs.pagesGlobalDescription"
+                    : isUrlScoped
+                      ? "aiSearch.brandLookup.tabs.queriesScopedDescription"
+                      : "aiSearch.brandLookup.tabs.queriesGlobalDescription"
+                }
+                values={{ target: result.resolvedTarget }}
+                components={{
+                  target: (children) => (
+                    <strong className="text-foreground">{children}</strong>
+                  ),
+                }}
+              />
             </p>
             {captionPlatform ? (
               <span className="inline-flex shrink-0 items-center gap-1.5 text-xs">
@@ -189,8 +192,12 @@ export function CitationTabsCard({
           </div>
         }
       >
-        <TabsTrigger value="queries">Queries</TabsTrigger>
-        <TabsTrigger value="pages">Cited sources</TabsTrigger>
+        <TabsTrigger value="queries">
+          {t("aiSearch.brandLookup.tabs.queries")}
+        </TabsTrigger>
+        <TabsTrigger value="pages">
+          {t("aiSearch.brandLookup.tabs.citedSources")}
+        </TabsTrigger>
       </DataTableTabs>
       <DataTableToolbar
         actions={
@@ -228,10 +235,12 @@ export function CitationTabsCard({
       table={pagesTable}
       empty={{
         title: isUrlScoped
-          ? `None of this domain's top cited pages fall under ${result.resolvedTarget}.`
-          : "No cited sources to show.",
+          ? t("aiSearch.brandLookup.empty.pagesScopedTitle", {
+              target: result.resolvedTarget,
+            })
+          : t("aiSearch.brandLookup.empty.pagesTitle"),
         description: isUrlScoped
-          ? "Broaden the scope to see domain-level citations."
+          ? t("aiSearch.brandLookup.empty.pagesScopedDescription")
           : undefined,
       }}
       {...tableProps}
@@ -241,10 +250,12 @@ export function CitationTabsCard({
       table={queriesTable}
       empty={{
         title: isUrlScoped
-          ? `No sampled prompts cited a page under ${result.resolvedTarget}.`
-          : "No matching queries found.",
+          ? t("aiSearch.brandLookup.empty.queriesScopedTitle", {
+              target: result.resolvedTarget,
+            })
+          : t("aiSearch.brandLookup.empty.queriesTitle"),
         description: isUrlScoped
-          ? "Broaden the scope to see domain-level prompts."
+          ? t("aiSearch.brandLookup.empty.queriesScopedDescription")
           : undefined,
       }}
       {...tableProps}

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
+import { RichText } from "@/client/i18n";
 import { getScheduledRankChecksPaused } from "@/serverFunctions/rank-tracking";
 
 /**
@@ -27,9 +28,14 @@ export function ScheduledChecksPausedAlert({
       <AlertTriangle />
       <AlertDescription className="text-foreground">
         <p>
-          <span className="font-medium">Scheduled checks are paused</span> while
-          our rankings data provider recovers from an outage. They'll catch up
-          automatically once it's back.
+          <RichText
+            id="rankTracking.pausedAlert"
+            components={{
+              lead: (children) => (
+                <span className="font-medium">{children}</span>
+              ),
+            }}
+          />
         </p>
       </AlertDescription>
     </Alert>

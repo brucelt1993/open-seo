@@ -9,6 +9,7 @@ import {
   List,
   Sheet,
 } from "lucide-react";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import { Button } from "@/client/components/ui/button";
 import {
   DropdownMenu,
@@ -24,14 +25,17 @@ import type { ExportFormat } from "@/client/lib/exportRows";
 /** Every `exportRows()` format, plus a plain list copy (one item per line). */
 type ExportAction = ExportFormat | "copy-list";
 
-const ACTION_ITEMS: Record<ExportAction, { label: string; icon: ReactNode }> = {
-  sheets: { label: "Export to Sheets", icon: <Sheet /> },
-  csv: { label: "Export CSV", icon: <FileDown /> },
-  excel: { label: "Export Excel", icon: <FileSpreadsheet /> },
-  json: { label: "Download JSON", icon: <FileJson /> },
-  "copy-json": { label: "Copy JSON", icon: <Copy /> },
-  "copy-list": { label: "Copy list", icon: <List /> },
-};
+const ACTION_ITEMS = {
+  sheets: { labelKey: "common.actions.exportMenuSheets", icon: <Sheet /> },
+  csv: { labelKey: "common.actions.exportCsv", icon: <FileDown /> },
+  excel: { labelKey: "common.actions.exportExcel", icon: <FileSpreadsheet /> },
+  json: { labelKey: "common.actions.downloadJson", icon: <FileJson /> },
+  "copy-json": { labelKey: "common.actions.copyJson", icon: <Copy /> },
+  "copy-list": { labelKey: "common.actions.copyList", icon: <List /> },
+} as const satisfies Record<
+  ExportAction,
+  { labelKey: TranslationKey; icon: ReactNode }
+>;
 
 /**
  * The toolbar Export button. The caller runs each action through
@@ -57,13 +61,14 @@ export function ExportMenu<A extends ExportAction>({
   copyListLabel?: string;
   scopes?: { id: string; label: string; actions?: A[] }[];
 }) {
+  const { t } = useI18n();
   const renderItems = (scope?: string, scopeActions: A[] = actions) =>
     scopeActions.map((action) => (
       <DropdownMenuItem key={action} onClick={() => onExport(action, scope)}>
         {ACTION_ITEMS[action].icon}
         {action === "copy-list" && copyListLabel
           ? copyListLabel
-          : ACTION_ITEMS[action].label}
+          : t(ACTION_ITEMS[action].labelKey)}
       </DropdownMenuItem>
     ));
 
@@ -80,7 +85,7 @@ export function ExportMenu<A extends ExportAction>({
         }
       >
         {busy ? null : <Download data-icon="inline-start" />}
-        Export
+        {t("common.actions.export")}
         <ChevronDown data-icon="inline-end" className="opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

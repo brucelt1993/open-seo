@@ -8,20 +8,15 @@ import {
 import { ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 import { QueryError } from "@/client/components/QueryState";
-import { ExportMenu } from "@/client/components/ExportMenu";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
-import {
-  DataTableFilterToggle,
-  DataTableTabs,
-} from "@/client/components/table/DataTableToolbar";
-import { TabsTrigger } from "@/client/components/ui/tabs";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { SearchPerformanceDetailSheet } from "@/client/features/search-performance/SearchPerformanceDetailSheet";
-import { DimensionSection } from "@/client/features/search-performance/SearchPerformanceDimensionSection";
+import { SearchPerformanceTableCard } from "@/client/features/search-performance/SearchPerformanceDimensionSection";
 import { SearchPerformanceOverview } from "@/client/features/search-performance/SearchPerformanceOverview";
-import { DATE_RANGE_LABELS } from "@/client/features/search-performance/SearchPerformanceSelects";
+import { getDateRangeLabel } from "@/client/features/search-performance/SearchPerformanceSelects";
 import { SearchPerformanceLoadingState } from "@/client/features/search-performance/SearchPerformanceLoadingState";
+import { useI18n } from "@/client/i18n";
 import {
   tableQueryOptions,
   type DetailSelection,
@@ -36,7 +31,6 @@ import {
 import {
   exportDimensionRows,
   exportStriking,
-  StrikingDistanceTable,
   type ExportTarget,
 } from "@/client/features/search-performance/SearchPerformanceParts";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -46,7 +40,6 @@ import {
 } from "@/serverFunctions/searchPerformance";
 import {
   SEARCH_PERFORMANCE_DEFAULT_PAGE_SIZE,
-  SEARCH_PERFORMANCE_TABS,
   type SearchPerformanceSearch,
   type SearchPerformanceTab,
   type SearchPerformanceTableDimension,
@@ -86,6 +79,7 @@ export function SearchPerformancePage({
   search: SearchPerformanceSearch;
   onSearchChange: (update: Partial<SearchPerformanceSearch>) => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { type, range, country } = search;
   // Discover and Google News report pages only, with no queries or position.
@@ -197,21 +191,24 @@ export function SearchPerformancePage({
     setIsExporting(true);
     try {
       if (tab === "striking") {
-        await exportStriking(report, target);
+        await exportStriking(report, target, t);
         return;
       }
       const data = await exportSearchPerformanceTable({
         data: { projectId, dimension, ...filterInput },
       });
-      await exportDimensionRows(
+      await exportDimensionRows({
         dimension,
-        data.rows,
-        report.range,
+        rows: data.rows,
+        range: report.range,
         target,
-        isWeb,
-      );
+        showPosition: isWeb,
+        t,
+      });
     } catch (error) {
-      toast.error(getStandardErrorMessage(error, "Export failed"));
+      toast.error(
+        getStandardErrorMessage(error, t("searchPerformance.page.exportError")),
+      );
     } finally {
       setIsExporting(false);
     }
@@ -234,7 +231,7 @@ export function SearchPerformancePage({
   const reportError = (
     <QueryError
       error={reportQuery.error}
-      fallback="Failed to load Search Console data"
+      fallback={t("searchPerformance.page.loadError")}
       onRetry={() => void reportQuery.refetch()}
       isRetrying={reportQuery.isFetching}
     />
@@ -265,8 +262,8 @@ export function SearchPerformancePage({
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
-          title="Search Performance"
-          description="See your site's clicks, impressions, CTR, and position from Google Search Console."
+          title={t("searchPerformance.page.title")}
+          description={t("searchPerformance.page.description")}
           actions={
             report?.connected ? (
               <Button
@@ -281,7 +278,7 @@ export function SearchPerformancePage({
                 }
               >
                 <ArrowLeftRight data-icon="inline-start" />
-                Change property
+                {t("searchPerformance.page.changeProperty")}
               </Button>
             ) : null
           }
@@ -315,94 +312,34 @@ export function SearchPerformancePage({
               isPlaceholderData={reportQuery.isPlaceholderData}
               onSelect={setSelection}
             />
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
-              <DataTableTabs
-                value={tab}
-                onValueChange={(value) => {
-                  const nextTab = SEARCH_PERFORMANCE_TABS.find(
-                    (item) => item === value,
-                  );
-                  if (nextTab)
-                    onSearchChange({ tab: nextTab, page: undefined });
-                }}
-                actions={
-                  <ExportMenu
-                    actions={["sheets", "csv"]}
-                    onExport={(target) => void handleExport(target)}
-                    busy={isExporting}
-                    disabled={reportQuery.isPlaceholderData}
-                  />
-                }
-              >
-                {isWeb ? (
-                  <>
-                    <TabsTrigger value="striking">
-                      {reportQuery.isPlaceholderData
-                        ? "Striking distance"
-                        : `Striking distance (${report.strikingDistance.length})`}
-                    </TabsTrigger>
-                    <TabsTrigger value="queries">Queries</TabsTrigger>
-                  </>
-                ) : null}
-                <TabsTrigger value="pages">Pages</TabsTrigger>
-              </DataTableTabs>
-              <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-                <DataTableFilterToggle
-                  open={showFilters}
-                  activeCount={textFilterCount}
-                  onToggle={() => setShowFilters((current) => !current)}
-                />
-              </div>
-
-              {showFilters ? filtersPanel : null}
-              {reportQuery.isPlaceholderData ? (
-                <div className="p-8 text-sm" role="status">
-                  Loading matching results…
-                </div>
-              ) : tab === "striking" ? (
-                <StrikingDistanceTable
-                  projectId={projectId}
-                  rows={report.strikingDistance}
-                  page={page}
-                  pageSize={pageSize}
-                  onPageChange={(nextPage) =>
-                    onSearchChange({ page: nextPage })
-                  }
-                  onPageSizeChange={(size) =>
-                    onSearchChange({ page: undefined, size })
-                  }
-                  isFiltered={activeFilterCount > 0}
-                  onClearFilters={resetFilters}
-                />
-              ) : (
-                <DimensionSection
-                  projectId={projectId}
-                  tableQuery={tableQuery}
-                  keyLabel={tab === "queries" ? "Query" : "Page"}
-                  showPosition={isWeb}
-                  page={page}
-                  pageSize={pageSize}
-                  onPageChange={(nextPage) =>
-                    onSearchChange({ page: nextPage })
-                  }
-                  onPageSizeChange={(size) =>
-                    onSearchChange({ page: undefined, size })
-                  }
-                  isFiltered={activeFilterCount > 0}
-                  onClearFilters={resetFilters}
-                  selectedKey={
-                    selection?.dimension === dimension ? selection.key : null
-                  }
-                  onSelect={(key) => setSelection({ dimension, key })}
-                />
-              )}
-            </div>
+            <SearchPerformanceTableCard
+              projectId={projectId}
+              report={report}
+              isPlaceholderData={reportQuery.isPlaceholderData}
+              isWeb={isWeb}
+              tab={tab}
+              dimension={dimension}
+              page={page}
+              pageSize={pageSize}
+              showFilters={showFilters}
+              onToggleFilters={() => setShowFilters((current) => !current)}
+              filtersPanel={filtersPanel}
+              textFilterCount={textFilterCount}
+              activeFilterCount={activeFilterCount}
+              isExporting={isExporting}
+              onExport={(target) => void handleExport(target)}
+              onSearchChange={onSearchChange}
+              onResetFilters={resetFilters}
+              tableQuery={tableQuery}
+              selection={selection}
+              onSelect={setSelection}
+            />
             <SearchPerformanceDetailSheet
               projectId={projectId}
               selection={selection}
               filterInput={filterInput}
               isWeb={isWeb}
-              periodLabel={DATE_RANGE_LABELS[range ?? "last_28_days"]}
+              periodLabel={getDateRangeLabel(range ?? "last_28_days", t)}
               onClose={() => setSelection(null)}
             />
           </>

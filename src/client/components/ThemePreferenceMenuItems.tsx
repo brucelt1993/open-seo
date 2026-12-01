@@ -7,25 +7,31 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/client/components/ui/dropdown-menu";
+import { useI18n } from "@/client/i18n";
 import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
 
-const THEME_OPTIONS: {
+const THEME_ITEMS: {
   value: ThemePreference;
-  label: string;
+  labelKey: "common.theme.system" | "common.theme.light" | "common.theme.dark";
   icon: ReactNode;
 }[] = [
-  { value: "system", label: "System", icon: <Monitor /> },
-  { value: "light", label: "Light", icon: <Sun /> },
-  { value: "dark", label: "Dark", icon: <Moon /> },
+  { value: "system", labelKey: "common.theme.system", icon: <Monitor /> },
+  { value: "light", labelKey: "common.theme.light", icon: <Sun /> },
+  { value: "dark", labelKey: "common.theme.dark", icon: <Moon /> },
 ];
 
 /** System / Light / Dark segmented radio, shared by Settings and account menus. */
 export function ThemePreferenceRadio() {
+  const { t } = useI18n();
   const { themePreference, setThemePreference } = useThemePreference();
 
   return (
     <SegmentedToggle
-      items={THEME_OPTIONS}
+      items={THEME_ITEMS.map(({ value, labelKey, icon }) => ({
+        value,
+        label: t(labelKey),
+        icon,
+      }))}
       value={themePreference}
       onChange={setThemePreference}
     />
@@ -33,21 +39,22 @@ export function ThemePreferenceRadio() {
 }
 
 export function ThemePreferenceDropdownItems() {
+  const { t } = useI18n();
   const { themePreference, setThemePreference } = useThemePreference();
 
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>Theme</DropdownMenuLabel>
+      <DropdownMenuLabel>{t("common.theme.label")}</DropdownMenuLabel>
       <DropdownMenuRadioGroup
         value={themePreference}
         onValueChange={(value) => {
-          const option = THEME_OPTIONS.find((item) => item.value === value);
+          const option = THEME_ITEMS.find((item) => item.value === value);
           if (option) setThemePreference(option.value);
         }}
       >
-        {THEME_OPTIONS.map(({ value, label, icon }) => (
+        {THEME_ITEMS.map(({ value, labelKey, icon }) => (
           <DropdownMenuRadioItem key={value} value={value}>
-            {icon} {label}
+            {icon} {t(labelKey)}
           </DropdownMenuRadioItem>
         ))}
       </DropdownMenuRadioGroup>

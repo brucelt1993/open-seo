@@ -1,10 +1,11 @@
-import type { FormEvent } from "react";
+import { useMemo, type FormEvent } from "react";
 import { useStore } from "@tanstack/react-form";
 import { getFieldError } from "@/client/lib/forms";
 import type { DomainOverviewControlsForm } from "@/client/features/domain/DomainOverviewPage";
 import { toSortMode } from "@/client/features/domain/utils";
 import type { DomainSortMode } from "@/client/features/domain/types";
 import { LABS_LOCATION_OPTIONS } from "@/client/features/keywords/locations";
+import { useI18n } from "@/client/i18n";
 import { LocationSelect } from "@/client/components/LocationSelect";
 import { ResearchScopeSelect } from "@/client/components/ResearchScopeSelect";
 import { SearchCard, SearchInput } from "@/client/components/SearchCard";
@@ -16,14 +17,6 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 import type { ResearchScope } from "@/shared/researchScope";
-
-const SORT_ITEMS: { value: DomainSortMode; label: string }[] = [
-  { value: "rank", label: "By Rank" },
-  { value: "traffic", label: "By Traffic" },
-  { value: "volume", label: "By Volume" },
-  { value: "score", label: "By Score" },
-  { value: "cpc", label: "By CPC" },
-];
 
 type Props = {
   controlsForm: DomainOverviewControlsForm;
@@ -44,6 +37,17 @@ export function DomainSearchCard({
   onSortChange,
   onLocationChange,
 }: Props) {
+  const { t } = useI18n();
+  const sortItems = useMemo<{ value: DomainSortMode; label: string }[]>(
+    () => [
+      { value: "rank", label: t("domain.search.sort.rank") },
+      { value: "traffic", label: t("domain.search.sort.traffic") },
+      { value: "volume", label: t("domain.search.sort.volume") },
+      { value: "score", label: t("domain.search.sort.score") },
+      { value: "cpc", label: t("domain.search.sort.cpc") },
+    ],
+    [t],
+  );
   const domainError = useStore(controlsForm.store, (state) =>
     getFieldError(state.fieldMeta.domain?.errors ?? []),
   );
@@ -58,8 +62,8 @@ export function DomainSearchCard({
       <controlsForm.Field name="domain">
         {(field) => (
           <SearchInput
-            placeholder="Enter a domain or URL"
-            aria-label="Domain or URL"
+            placeholder={t("domain.search.placeholder")}
+            aria-label={t("domain.search.ariaLabel")}
             value={field.state.value}
             onChange={(event) => {
               field.handleChange(event.target.value);
@@ -101,7 +105,7 @@ export function DomainSearchCard({
       <controlsForm.Field name="sort">
         {(field) => (
           <Select
-            items={SORT_ITEMS}
+            items={sortItems}
             value={field.state.value}
             onValueChange={(value) => {
               const next = toSortMode(value ?? "") ?? "traffic";
@@ -110,13 +114,13 @@ export function DomainSearchCard({
             }}
           >
             <SelectTrigger
-              aria-label="Sort keywords"
+              aria-label={t("domain.search.sortAriaLabel")}
               className="w-full shrink-0 lg:w-36"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {SORT_ITEMS.map((item) => (
+              {sortItems.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}
                 </SelectItem>

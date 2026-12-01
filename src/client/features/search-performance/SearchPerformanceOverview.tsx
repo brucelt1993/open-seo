@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/client/components/ui/card";
 import { BiggestChangesCard } from "@/client/features/search-performance/SearchPerformanceChanges";
 import { SearchPerformanceChart } from "@/client/features/search-performance/SearchPerformanceChart";
 import type { Report } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { useI18n } from "@/client/i18n";
 import type {
   DetailSelection,
   FilterInput,
@@ -28,6 +29,7 @@ export function SearchPerformanceOverview({
   isPlaceholderData: boolean;
   onSelect: (selection: DetailSelection) => void;
 }) {
+  const { t } = useI18n();
   return (
     <>
       <Card
@@ -50,7 +52,10 @@ export function SearchPerformanceOverview({
         projectId={projectId}
         filterInput={filterInput}
         isWeb={isWeb}
-        comparedWith={`Compared with ${report.range.prevStartDate} to ${report.range.prevEndDate}`}
+        comparedWith={t("searchPerformance.changes.comparedWith", {
+          start: report.range.prevStartDate,
+          end: report.range.prevEndDate,
+        })}
         onSelect={onSelect}
       />
     </>

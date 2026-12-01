@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chunk, unique } from "remeda";
 import { toast } from "sonner";
+import { tSync } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getAhrefsDomainRatings } from "@/serverFunctions/ahrefs";
 
@@ -47,7 +48,10 @@ export function useAhrefsDomainRatings(projectId: string) {
       } catch (error) {
         // Opt-in convenience feature — surface partial results, don't crash.
         toast.error(
-          getStandardErrorMessage(error, "Could not load Ahrefs DR."),
+          getStandardErrorMessage(
+            error,
+            tSync("backlinks.errors.ahrefsDrFailed"),
+          ),
         );
       } finally {
         if (Object.keys(fetched).length > 0) {

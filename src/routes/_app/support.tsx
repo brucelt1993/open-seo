@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/client/components/ui/card";
+import { useI18n } from "@/client/i18n";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { pageHead } from "@/client/lib/pageHead";
 
@@ -15,21 +16,22 @@ const DISCORD_URL = "https://discord.gg/c9uGs3cFXr";
 const GITHUB_URL = "https://github.com/every-app/open-seo";
 
 export const Route = createFileRoute("/_app/support")({
-  head: () => pageHead("Help & Community"),
+  head: () => pageHead("nav.helpCommunity"),
   component: SupportPage,
 });
 
 function SupportPage() {
+  const { t } = useI18n();
   return (
     <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
       <div className="mx-auto max-w-7xl space-y-8">
         <div className="space-y-1">
           <p className="text-sm font-medium text-muted-foreground">
-            Help & Community
+            {t("nav.helpCommunity")}
           </p>
           <PageHeader
-            title="We want to hear from you"
-            description="We want to talk to you! We're super open to feedback and want to learn how you work so we can make OpenSEO better."
+            title={t("help.support.title")}
+            description={t("help.support.description")}
           />
         </div>
 
@@ -37,17 +39,17 @@ function SupportPage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                <h2>Email</h2>
+                <h2>{t("help.support.email.title")}</h2>
               </CardTitle>
               <CardDescription>
-                Send ideas, problems, questions, or feedback directly.
+                {t("help.support.email.description")}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <CopyButton
                 value={SUPPORT_EMAIL}
                 label={SUPPORT_EMAIL}
-                successMessage="Email copied to clipboard"
+                successMessage={t("help.support.email.copied")}
                 size="sm"
               />
             </CardContent>
@@ -55,16 +57,16 @@ function SupportPage() {
 
           <SupportLinkCard
             href={DISCORD_URL}
-            title="Discord"
-            description="Ask for help, share ideas and learn from the community."
-            cta="Join the Discord"
+            title={t("help.support.discord.title")}
+            description={t("help.support.discord.description")}
+            cta={t("help.support.discord.cta")}
           />
 
           <SupportLinkCard
             href={`${GITHUB_URL}/issues`}
-            title="GitHub Issues"
-            description="Report bugs or request features on GitHub."
-            cta="Open an issue"
+            title={t("help.support.github.title")}
+            description={t("help.support.github.description")}
+            cta={t("help.support.github.cta")}
           />
         </div>
       </div>

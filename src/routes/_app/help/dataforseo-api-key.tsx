@@ -4,55 +4,64 @@ import {
   helpLinkClassName,
   SecretHelpPage,
 } from "@/client/features/help/SecretHelpPage";
+import { RichText, useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 const DATAFORSEO_API_ACCESS_URL = "https://app.dataforseo.com/api-access";
 const TREG_URL = "https://treg.to";
 
 export const Route = createFileRoute("/_app/help/dataforseo-api-key")({
-  head: () => pageHead("DataForSEO API key"),
+  head: () => pageHead("help.dataforseo.pageTitle"),
   component: DataforseoApiKeyHelpPage,
 });
 
 function DataforseoApiKeyHelpPage() {
+  const { t } = useI18n();
   const requestStep = (
     <li>
-      Go to{" "}
-      <a
-        className={helpLinkClassName}
-        href={DATAFORSEO_API_ACCESS_URL}
-        target="_blank"
-        rel="noreferrer"
-      >
-        DataForSEO API Access
-      </a>{" "}
-      and request API credentials by email.
+      <RichText
+        id="help.dataforseo.steps.request"
+        components={{
+          link: (children) => (
+            <a
+              className={helpLinkClassName}
+              href={DATAFORSEO_API_ACCESS_URL}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {children}
+            </a>
+          ),
+        }}
+      />
     </li>
   );
   const encodeStep = (
     <li>
-      Base64 encode your DataForSEO login and API password in this format:
+      {t("help.dataforseo.steps.encode")}
       <CommandBlock command="printf '%s' 'YOUR_LOGIN:YOUR_PASSWORD' | base64" />
     </li>
   );
   return (
     <SecretHelpPage
-      title="Set up your DataForSEO API key"
+      title={t("help.dataforseo.title")}
       intro={
-        <>
-          OpenSEO needs the <code>DATAFORSEO_API_KEY</code> secret before
-          keyword, domain, and SEO data workflows can run.
-        </>
+        <RichText
+          id="help.dataforseo.intro"
+          components={{ code: (children) => <code>{children}</code> }}
+        />
       }
-      everyAppIntro="OpenSEO's keyword, domain, backlink and rank data comes from DataForSEO. On Every App the gateway holds the key once, for every app."
+      everyAppIntro={t("help.dataforseo.everyAppIntro")}
       secretName="DATAFORSEO_API_KEY"
       steps={
         <>
           {requestStep}
           {encodeStep}
           <li>
-            Save the output as the <code>DATAFORSEO_API_KEY</code> secret in
-            your environment.
+            <RichText
+              id="help.dataforseo.steps.save"
+              components={{ code: (children) => <code>{children}</code> }}
+            />
           </li>
         </>
       }
@@ -61,32 +70,36 @@ function DataforseoApiKeyHelpPage() {
           {requestStep}
           {encodeStep}
           <li>
-            An owner or admin runs this from the Every App checkout and pastes
-            the value:
+            {t("help.dataforseo.everyAppSteps.runCommand")}
             <CommandBlock command="pnpm everyapp secret set DATAFORSEO_API_KEY" />
           </li>
-          <li>Reload OpenSEO: it uses the key on its next request.</li>
+          <li>{t("help.dataforseo.everyAppSteps.reload")}</li>
           <li>
-            No DataForSEO account? Create a team at{" "}
-            <a
-              className={helpLinkClassName}
-              href={TREG_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              treg
-            </a>
-            , which sells DataForSEO calls from a prepaid balance, and set its
-            API token instead:
+            <RichText
+              id="help.dataforseo.everyAppSteps.treg"
+              components={{
+                link: (children) => (
+                  <a
+                    className={helpLinkClassName}
+                    href={TREG_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {children}
+                  </a>
+                ),
+              }}
+            />
             <CommandBlock command="pnpm everyapp secret set TREG_API_TOKEN" />
           </li>
         </>
       }
-      dashboardPasteStep="Paste the base64 value from the terminal command above and save."
+      dashboardPasteStep={t("help.dataforseo.dashboardPasteStep")}
       terminalPromptHint={
-        <>
-          Use the base64 value of <code>login:password</code> when prompted.
-        </>
+        <RichText
+          id="help.dataforseo.terminalPromptHint"
+          components={{ code: (children) => <code>{children}</code> }}
+        />
       }
     />
   );

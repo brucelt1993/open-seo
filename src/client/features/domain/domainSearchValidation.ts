@@ -1,3 +1,5 @@
+import { localizeResearchTargetError } from "@/client/features/domain/researchScopeMessages";
+import { tSync } from "@/client/i18n";
 import { parseResearchTarget } from "@/shared/researchScope";
 import { createFormValidationErrors } from "@/client/lib/forms";
 import type { DomainControlsValues } from "@/client/features/domain/types";
@@ -6,7 +8,7 @@ export function getDomainSearchValidationErrors(value: DomainControlsValues) {
   if (!value.domain.trim()) {
     return createFormValidationErrors({
       fields: {
-        domain: "Please enter a domain",
+        domain: tSync("domain.validation.domainRequired"),
       },
     });
   }
@@ -15,7 +17,7 @@ export function getDomainSearchValidationErrors(value: DomainControlsValues) {
   if (!parsed.ok) {
     return createFormValidationErrors({
       fields: {
-        domain: parsed.message,
+        domain: localizeResearchTargetError(parsed.message),
       },
     });
   }
@@ -35,7 +37,7 @@ export function getDomainSearchChangeValidationErrors(
 
     return createFormValidationErrors({
       fields: {
-        domain: "Please enter a domain",
+        domain: tSync("domain.validation.domainRequired"),
       },
     });
   }

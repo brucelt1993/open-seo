@@ -16,6 +16,7 @@ import {
 import { KeywordAreaField } from "./KeywordAreaField";
 import { KeywordSearchOptions } from "./KeywordSearchOptions";
 import type { KeywordResearchControllerState } from "./types";
+import { useI18n } from "@/client/i18n";
 
 type Props = {
   controller: KeywordResearchControllerState;
@@ -30,6 +31,7 @@ function getTextareaRows(value: string): number {
 }
 
 export function KeywordResearchSearchBar({ controller, children }: Props) {
+  const { t } = useI18n();
   const { controlsForm, handleSearchSubmit, hasSearched } = controller;
   // Results need the room, so everything shares one row from xl.
   const compact = hasSearched;
@@ -64,8 +66,8 @@ export function KeywordResearchSearchBar({ controller, children }: Props) {
                       compact ? "py-[7px]" : "py-[11px] md:text-base",
                     )}
                     rows={rows}
-                    placeholder="Enter a keyword, or a pattern like best * for dogs"
-                    aria-label="Keywords"
+                    placeholder={t("keywords.searchBar.placeholder")}
+                    aria-label={t("keywords.searchBar.ariaLabel")}
                     aria-invalid={keywordError ? true : undefined}
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
@@ -91,7 +93,7 @@ export function KeywordResearchSearchBar({ controller, children }: Props) {
             // layouts, so the button swells and briefly drops to its own row.
             className={cn("transition", compact && "xl:order-last")}
           >
-            Search
+            {t("common.actions.search")}
           </Button>
 
           <div
@@ -149,9 +151,7 @@ export function KeywordResearchSearchBar({ controller, children }: Props) {
               <Alert variant="info" role="status">
                 <Info />
                 <AlertDescription>
-                  Keyword data for this country comes from Google Ads — search
-                  volume, CPC, and trends are available, but difficulty and
-                  intent are not.
+                  {t("keywords.searchBar.googleAdsNotice")}
                 </AlertDescription>
               </Alert>
             )

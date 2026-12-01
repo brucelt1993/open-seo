@@ -2,9 +2,11 @@ import { Link, rootRouteId, useMatch, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import * as React from "react";
 import { shouldCaptureAppErrorCode } from "@/shared/error-codes";
+import { useI18n } from "@/client/i18n";
 import {
   getErrorCode,
   getStandardErrorMessage,
+  getUnexpectedErrorMessage,
 } from "@/client/lib/error-messages";
 import { AuthErrorCard } from "@/client/components/AuthErrorCard";
 import { captureClientError } from "@/client/lib/posthog";
@@ -12,6 +14,7 @@ import { Button } from "@/client/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/client/components/ui/card";
 
 export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const isRoot = useMatch({
     strict: false,
@@ -19,10 +22,7 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
   });
   const pathname = router.state.location.pathname;
 
-  const message = getStandardErrorMessage(
-    error,
-    "Something went wrong. Please try again.",
-  );
+  const message = getStandardErrorMessage(error, getUnexpectedErrorMessage());
   const errorCode = getErrorCode(error);
 
   React.useEffect(() => {
@@ -49,7 +49,7 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
             }}
             size="sm"
           >
-            Try Again
+            {t("common.actions.retry")}
           </Button>
           {isRoot ? (
             <Button
@@ -58,7 +58,7 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
               size="sm"
               variant="outline"
             >
-              Home
+              {t("common.actions.home")}
             </Button>
           ) : (
             <Button
@@ -75,7 +75,7 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
               size="sm"
               variant="outline"
             >
-              Go Back
+              {t("common.actions.goBack")}
             </Button>
           )}
         </CardFooter>

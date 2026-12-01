@@ -11,7 +11,6 @@ import {
   AccordionTrigger,
 } from "@/client/components/ui/accordion";
 import { Badge } from "@/client/components/ui/badge";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { Button } from "@/client/components/ui/button";
 import {
   Tabs,
@@ -19,18 +18,17 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/client/components/ui/tabs";
+import { useI18n } from "@/client/i18n";
 import { getAiVisibilityAnswer } from "@/serverFunctions/ai-visibility";
-import {
-  aiObservationStatusLabel,
-  aiBrandLabel,
-  type AiAnswer,
-} from "@/shared/ai-visibility";
+import { aiBrandLabel, type AiAnswer } from "@/shared/ai-visibility";
 import { DomainFavicon } from "./DomainFavicon";
 import {
   AiLoading,
   AiMatchBadge,
   AiQueryError,
   aiVisibilityKey,
+  localizeAiFailureMessage,
+  localizeObservationStatus,
 } from "./shared";
 
 /** The selected engine's answer lives in the prompt page, beside its sources. */
@@ -61,17 +59,27 @@ export function AnswerContent({
 }
 
 function AnswerEvidence({ answer }: { answer: AiAnswer }) {
+  const { t, formatNumber } = useI18n();
   const [view, setView] = useState("answer");
   const citations = answer.sources;
   const answered = answer.observation.answerStatus === "answered";
+  const answerComponents = {
+    ...MARKDOWN_COMPONENTS,
+    img: ({ alt }: { alt?: string }) => (
+      <span className="text-muted-foreground">
+        {alt
+          ? t("aiVisibility.answerContent.imageWithAlt", { alt })
+          : t("aiVisibility.answerContent.image")}
+      </span>
+    ),
+  };
   return (
     <div>
       {answer.observation.answerStatus === "no_answer" && (
         <p className="border-b px-5 py-3 text-sm text-warning border-border">
           {answer.observation.engine === "google_ai_overview"
-            ? "Google showed no AI Overview for this search."
-            : "No substantive answer was returned."}{" "}
-          This collection is excluded from visibility rates.
+            ? t("aiVisibility.answerContent.noAiOverview")
+            : t("aiVisibility.answerContent.noSubstantiveAnswer")}
         </p>
       )}
       {answer.observation.error && (
@@ -79,18 +87,18 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
           role="alert"
           className="border-b bg-destructive/5 px-5 py-3 text-sm text-destructive border-border"
         >
-          {getStandardErrorMessage(new Error(answer.observation.error))}
+          {localizeAiFailureMessage(answer.observation.error, t)}
         </p>
       )}
       {answer.truncated && (
         <p className="border-b px-5 py-3 text-xs text-warning border-border">
-          This response was truncated. The retained evidence may be incomplete.
+          {t("aiVisibility.answerContent.truncated")}
         </p>
       )}
       <div
         className="flex gap-2 border-b px-5 py-3 lg:hidden border-border"
         role="group"
-        aria-label="Answer view"
+        aria-label={t("aiVisibility.answerContent.viewGroupAriaLabel")}
       >
         <Button
           size="sm"
@@ -98,7 +106,7 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
           aria-pressed={view === "answer"}
           onClick={() => setView("answer")}
         >
-          Answer
+          {t("aiVisibility.answerContent.answerTab")}
         </Button>
         <Button
           size="sm"
@@ -106,7 +114,9 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
           aria-pressed={view === "citations"}
           onClick={() => setView("citations")}
         >
-          Citations ({citations.length})
+          {t("aiVisibility.answerContent.citationsTab", {
+            count: formatNumber(citations.length),
+          })}
         </Button>
         <Button
           size="sm"
@@ -114,19 +124,19 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
           aria-pressed={view === "brands"}
           onClick={() => setView("brands")}
         >
-          Brands
+          {t("aiVisibility.answerContent.brandsTab")}
         </Button>
       </div>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
         <article
           className={`min-w-0 space-y-5 p-5 text-sm sm:p-6 lg:block ${view !== "answer" ? "hidden" : ""}`}
-          aria-label="AI answer"
+          aria-label={t("aiVisibility.answerContent.answerAriaLabel")}
           data-ph-mask
         >
           {answer.answerMarkdown ? (
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
-              components={ANSWER_COMPONENTS}
+              components={answerComponents}
             >
               {answer.answerMarkdown}
             </ReactMarkdown>
@@ -134,15 +144,15 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
             <div className="whitespace-pre-wrap">{answer.answerText}</div>
           ) : (
             <p className="text-muted-foreground">
-              No answer was captured. Status:{" "}
-              {aiObservationStatusLabel(answer.observation.status)}. This is not
-              a negative brand result.
+              {t("aiVisibility.answerContent.noAnswerCaptured", {
+                status: localizeObservationStatus(answer.observation.status, t),
+              })}
             </p>
           )}
         </article>
         <aside
           className={`min-w-0 bg-muted/20 p-4 lg:block lg:border-l border-border ${view === "answer" ? "hidden" : ""}`}
-          aria-label="Answer evidence"
+          aria-label={t("aiVisibility.answerContent.evidenceAriaLabel")}
         >
           <Tabs
             value={view === "brands" ? "brands" : "citations"}
@@ -153,14 +163,18 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
           >
             <TabsList className="hidden w-full lg:flex">
               <TabsTrigger value="citations">
-                Citations ({citations.length})
+                {t("aiVisibility.answerContent.citationsTab", {
+                  count: formatNumber(citations.length),
+                })}
               </TabsTrigger>
-              <TabsTrigger value="brands">Brands</TabsTrigger>
+              <TabsTrigger value="brands">
+                {t("aiVisibility.answerContent.brandsTab")}
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="citations" className="space-y-3">
               {!citations.length && (
                 <p className="text-sm text-muted-foreground">
-                  This answer has no citations.
+                  {t("aiVisibility.answerContent.noCitations")}
                 </p>
               )}
               {citations.map((source) => (
@@ -182,12 +196,11 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
             </TabsContent>
             <TabsContent value="brands" className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                Mentions appear in the answer text. Citations link to the
-                brand’s domain.
+                {t("aiVisibility.answerContent.brandsLegend")}
               </p>
               {!answer.observation.brands.length && (
                 <p className="text-sm text-muted-foreground">
-                  No brand evidence was captured.
+                  {t("aiVisibility.answerContent.noBrands")}
                 </p>
               )}
               {answer.observation.brands.map((brand) => {
@@ -205,7 +218,7 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
                       {aiBrandLabel(brand)}
                       {brand.own && (
                         <Badge variant="secondary" size="sm">
-                          You
+                          {t("aiVisibility.youBadge")}
                         </Badge>
                       )}
                     </div>
@@ -219,7 +232,9 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
                       <Accordion>
                         <AccordionItem value="mentions">
                           <AccordionTrigger className="py-1 text-xs">
-                            Mention excerpts ({spans.length})
+                            {t("aiVisibility.answerContent.mentionExcerpts", {
+                              count: formatNumber(spans.length),
+                            })}
                           </AccordionTrigger>
                           <AccordionContent
                             className="space-y-2 pt-2 text-xs text-muted-foreground"
@@ -259,12 +274,3 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
     </div>
   );
 }
-
-const ANSWER_COMPONENTS = {
-  ...MARKDOWN_COMPONENTS,
-  img: ({ alt }: { alt?: string }) => (
-    <span className="text-muted-foreground">
-      {alt ? `[Image: ${alt}]` : "[Image]"}
-    </span>
-  ),
-};

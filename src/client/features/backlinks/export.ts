@@ -1,3 +1,4 @@
+import { tSync } from "@/client/i18n";
 import type { CsvValue } from "@/client/lib/csv";
 import type {
   BacklinksSearchState,
@@ -14,8 +15,9 @@ export function buildBacklinksTabExport(args: {
   tab: BacklinksSearchState["tab"];
   rows: BacklinksTabRows;
   domainRatings?: DomainRatings | null;
+  t?: typeof tSync;
 }): { headers: string[]; rows: CsvValue[][] } {
-  const { tab, rows, domainRatings } = args;
+  const { tab, rows, domainRatings, t = tSync } = args;
   const ratingFor = (domain: string | null | undefined): CsvValue => {
     if (!domainRatings || !domain) return null;
     return domainRatings[domain.replace(/^www\./, "")] ?? null;
@@ -24,23 +26,23 @@ export function buildBacklinksTabExport(args: {
   if (tab === "backlinks") {
     return {
       headers: [
-        "Domain",
-        "Source URL",
-        "Target URL",
-        "Anchor",
-        "Type",
-        "Dofollow",
-        "Rel Attributes",
-        "Domain Rank",
-        ...(domainRatings ? ["Ahrefs DR"] : []),
-        "Source Page Rank",
-        "Target Rank",
-        "Spam Score",
-        "First Seen",
-        "Last Seen",
-        "Lost",
-        "Broken",
-        "Links Count",
+        t("backlinks.export.domain"),
+        t("backlinks.export.sourceUrl"),
+        t("backlinks.export.targetUrl"),
+        t("backlinks.export.anchor"),
+        t("backlinks.export.type"),
+        t("backlinks.export.dofollow"),
+        t("backlinks.export.relAttributes"),
+        t("backlinks.export.domainRank"),
+        ...(domainRatings ? [t("backlinks.actions.ahrefsDr")] : []),
+        t("backlinks.export.sourcePageRank"),
+        t("backlinks.export.targetRank"),
+        t("backlinks.export.spamScore"),
+        t("backlinks.export.firstSeen"),
+        t("backlinks.export.lastSeen"),
+        t("backlinks.export.lost"),
+        t("backlinks.export.broken"),
+        t("backlinks.export.linksCount"),
       ],
       rows: rows.backlinks.map((row) => [
         row.domainFrom,
@@ -67,15 +69,15 @@ export function buildBacklinksTabExport(args: {
   if (tab === "domains") {
     return {
       headers: [
-        "Domain",
-        "Backlinks",
-        "Referring Pages",
-        "Rank",
-        ...(domainRatings ? ["Ahrefs DR"] : []),
-        "Spam Score",
-        "First Seen",
-        "Broken Backlinks",
-        "Broken Pages",
+        t("backlinks.export.domain"),
+        t("backlinks.export.backlinks"),
+        t("backlinks.export.referringPages"),
+        t("backlinks.export.rank"),
+        ...(domainRatings ? [t("backlinks.actions.ahrefsDr")] : []),
+        t("backlinks.export.spamScore"),
+        t("backlinks.export.firstSeen"),
+        t("backlinks.export.brokenBacklinks"),
+        t("backlinks.export.brokenPages"),
       ],
       rows: rows.referringDomains.map((row) => [
         row.domain,
@@ -93,11 +95,11 @@ export function buildBacklinksTabExport(args: {
 
   return {
     headers: [
-      "Page",
-      "Backlinks",
-      "Referring Domains",
-      "Rank",
-      "Broken Backlinks",
+      t("backlinks.export.page"),
+      t("backlinks.export.backlinks"),
+      t("backlinks.export.referringDomains"),
+      t("backlinks.export.rank"),
+      t("backlinks.export.brokenBacklinks"),
     ],
     rows: rows.topPages.map((row) => [
       row.page,

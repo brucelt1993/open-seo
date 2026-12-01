@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { tSync } from "@/client/i18n";
 import { LOCATIONS } from "@/client/features/keywords/utils";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { parseKeywordInput } from "@/client/features/keywords/state/keywordControllerActions";
@@ -180,7 +181,8 @@ export function useKeywordResearchData(
       displayedLocationCode,
       request.locationName
         ? formatLocationLabel(request.locationName)
-        : LOCATIONS[displayedLocationCode] || "Unknown",
+        : LOCATIONS[displayedLocationCode] ||
+            tSync("common.status.unavailable"),
       request.locationName,
     );
   }, [
@@ -196,7 +198,10 @@ export function useKeywordResearchData(
   const rows = hasSearched ? (researchQuery.data?.rows ?? []) : [];
   const researchError =
     hasSearched && researchQuery.isError
-      ? getStandardErrorMessage(researchQuery.error, "Research failed.")
+      ? getStandardErrorMessage(
+          researchQuery.error,
+          tSync("keywords.errors.researchFailed"),
+        )
       : null;
 
   return {

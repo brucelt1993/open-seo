@@ -31,6 +31,7 @@ import {
   applyShiftRangeSelection,
   type SelectionAnchor,
 } from "@/client/components/table/tableSelection";
+import { pluralKey, useI18n, type tSync } from "@/client/i18n";
 
 type SuggestedKeyword = {
   keyword: string;
@@ -41,99 +42,104 @@ type SuggestedKeyword = {
 
 const PRE_SELECT_COUNT = 20;
 
-const baseColumns: ColumnDef<SuggestedKeyword>[] = [
-  {
-    id: "keyword",
-    accessorKey: "keyword",
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Keyword"
-        title="The search term this domain ranks for"
-        className={RANK_TRACKING_HEADER_CLASS}
-      />
-    ),
-    cell: ({ getValue }) => (
-      <span className="font-medium">{getValue<string>()}</span>
-    ),
-    sortingFn: "alphanumeric",
-  },
-  {
-    id: "position",
-    accessorKey: "position",
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Position"
-        title="Current Google ranking position"
-        className={RANK_TRACKING_HEADER_CLASS}
-      />
-    ),
-    cell: ({ getValue }) => {
-      const pos = getValue<number | null>();
-      return pos != null ? (
-        pos
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      );
+function makeSuggestionColumns(
+  t: typeof tSync,
+  formatNumber: (value: number) => string,
+): ColumnDef<SuggestedKeyword>[] {
+  return [
+    {
+      id: "keyword",
+      accessorKey: "keyword",
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("rankTracking.suggestions.columns.keyword")}
+          title={t("rankTracking.suggestions.columns.keywordTooltip")}
+          className={RANK_TRACKING_HEADER_CLASS}
+        />
+      ),
+      cell: ({ getValue }) => (
+        <span className="font-medium">{getValue<string>()}</span>
+      ),
+      sortingFn: "alphanumeric",
     },
-    sortingFn: (rowA, rowB) => {
-      const a = rowA.original.position ?? 999;
-      const b = rowB.original.position ?? 999;
-      return a - b;
+    {
+      id: "position",
+      accessorKey: "position",
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("rankTracking.suggestions.columns.position")}
+          title={t("rankTracking.suggestions.columns.positionTooltip")}
+          className={RANK_TRACKING_HEADER_CLASS}
+        />
+      ),
+      cell: ({ getValue }) => {
+        const pos = getValue<number | null>();
+        return pos != null ? (
+          pos
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        );
+      },
+      sortingFn: (rowA, rowB) => {
+        const a = rowA.original.position ?? 999;
+        const b = rowB.original.position ?? 999;
+        return a - b;
+      },
     },
-  },
-  {
-    id: "searchVolume",
-    accessorKey: "searchVolume",
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Volume"
-        title="Monthly search volume"
-        className={RANK_TRACKING_HEADER_CLASS}
-      />
-    ),
-    cell: ({ getValue }) => {
-      const vol = getValue<number | null>();
-      return vol != null ? (
-        vol.toLocaleString()
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      );
+    {
+      id: "searchVolume",
+      accessorKey: "searchVolume",
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("rankTracking.suggestions.columns.volume")}
+          title={t("rankTracking.suggestions.columns.volumeTooltip")}
+          className={RANK_TRACKING_HEADER_CLASS}
+        />
+      ),
+      cell: ({ getValue }) => {
+        const vol = getValue<number | null>();
+        return vol != null ? (
+          formatNumber(vol)
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        );
+      },
+      sortingFn: (rowA, rowB) => {
+        const a = rowA.original.searchVolume ?? 0;
+        const b = rowB.original.searchVolume ?? 0;
+        return a - b;
+      },
     },
-    sortingFn: (rowA, rowB) => {
-      const a = rowA.original.searchVolume ?? 0;
-      const b = rowB.original.searchVolume ?? 0;
-      return a - b;
+    {
+      id: "traffic",
+      accessorKey: "traffic",
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          label={t("rankTracking.suggestions.columns.traffic")}
+          title={t("rankTracking.suggestions.columns.trafficTooltip")}
+          className={RANK_TRACKING_HEADER_CLASS}
+        />
+      ),
+      cell: ({ getValue }) => {
+        const traffic = getValue<number | null>();
+        return traffic != null ? (
+          formatNumber(Math.round(traffic))
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        );
+      },
+      sortingFn: (rowA, rowB) => {
+        const a = rowA.original.traffic ?? 0;
+        const b = rowB.original.traffic ?? 0;
+        return a - b;
+      },
     },
-  },
-  {
-    id: "traffic",
-    accessorKey: "traffic",
-    header: ({ column }) => (
-      <SortableHeader
-        column={column}
-        label="Traffic"
-        title="Estimated monthly organic traffic"
-        className={RANK_TRACKING_HEADER_CLASS}
-      />
-    ),
-    cell: ({ getValue }) => {
-      const traffic = getValue<number | null>();
-      return traffic != null ? (
-        Math.round(traffic).toLocaleString()
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      );
-    },
-    sortingFn: (rowA, rowB) => {
-      const a = rowA.original.traffic ?? 0;
-      const b = rowB.original.traffic ?? 0;
-      return a - b;
-    },
-  },
-];
+  ];
+}
 
 type Props = {
   configId: string;
@@ -152,6 +158,7 @@ export function KeywordSuggestionStep({
   onDone,
   onClose,
 }: Props) {
+  const { t, formatNumber } = useI18n();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [hasInitialized, setHasInitialized] = useState(false);
   const [sorting, setSorting] = useState<SortingState>([
@@ -162,9 +169,9 @@ export function KeywordSuggestionStep({
   const columns = useMemo<ColumnDef<SuggestedKeyword>[]>(
     () => [
       makeSelectionColumn<SuggestedKeyword>(selectAnchorRef),
-      ...baseColumns,
+      ...makeSuggestionColumns(t, formatNumber),
     ],
-    [],
+    [t, formatNumber],
   );
 
   // Ranked-keyword suggestions are Labs-backed; countries served from Google
@@ -229,7 +236,16 @@ export function KeywordSuggestionStep({
       captureClientEvent("rank_tracking:keyword_suggestions_save", {
         outcome: "success",
       });
-      toast.success(`Added ${result.added} keywords for tracking`);
+      toast.success(
+        t(
+          pluralKey(
+            result.added,
+            "rankTracking.suggestions.savedToastOne",
+            "rankTracking.suggestions.savedToastOther",
+          ),
+          { count: formatNumber(result.added) },
+        ),
+      );
       onDone(configId);
     },
   });
@@ -247,11 +263,13 @@ export function KeywordSuggestionStep({
     return (
       <>
         <StepHeader
-          title="Add keywords manually"
-          description="Ranked-keyword suggestions aren't available for this country. Continue and add the keywords you want to track manually."
+          title={t("rankTracking.suggestions.manualTitle")}
+          description={t("rankTracking.suggestions.manualDescription")}
         />
         <DialogFooter>
-          <Button onClick={onClose}>Continue</Button>
+          <Button onClick={onClose}>
+            {t("rankTracking.suggestions.continue")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -260,9 +278,9 @@ export function KeywordSuggestionStep({
   if (suggestionsQuery.isLoading) {
     return (
       <>
-        <StepHeader title="Finding your top keywords..." />
+        <StepHeader title={t("rankTracking.suggestions.loadingTitle")} />
         <div className="flex flex-col items-center justify-center py-16">
-          <Spinner label="This usually takes a few seconds" />
+          <Spinner label={t("rankTracking.suggestions.loadingHint")} />
         </div>
       </>
     );
@@ -272,11 +290,13 @@ export function KeywordSuggestionStep({
     return (
       <>
         <StepHeader
-          title="Couldn't fetch keywords"
-          description="You can skip this step and add keywords manually later."
+          title={t("rankTracking.suggestions.errorTitle")}
+          description={t("rankTracking.suggestions.errorDescription")}
         />
         <DialogFooter>
-          <Button onClick={onClose}>Skip</Button>
+          <Button onClick={onClose}>
+            {t("rankTracking.suggestions.skip")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -286,11 +306,15 @@ export function KeywordSuggestionStep({
     return (
       <>
         <StepHeader
-          title="No rankings found"
-          description={`We couldn't find any keywords ${domain} currently ranks for. You can add keywords manually.`}
+          title={t("rankTracking.suggestions.emptyTitle")}
+          description={t("rankTracking.suggestions.emptyDescription", {
+            domain,
+          })}
         />
         <DialogFooter>
-          <Button onClick={onClose}>Skip</Button>
+          <Button onClick={onClose}>
+            {t("rankTracking.suggestions.skip")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -299,13 +323,16 @@ export function KeywordSuggestionStep({
   return (
     <>
       <StepHeader
-        title="Choose keywords to track"
-        description={`We found ${data.length} keywords ${domain} ranks for.`}
+        title={t("rankTracking.suggestions.chooseTitle")}
+        description={t("rankTracking.suggestions.chooseDescription", {
+          count: formatNumber(data.length),
+          domain,
+        })}
       />
 
       <DataTable
         table={table}
-        empty={{ title: "No keywords" }}
+        empty={{ title: t("rankTracking.suggestions.emptyTable") }}
         scrollClassName="max-h-[400px]"
         onRowClick={(row, event) => {
           if (applyShiftRangeSelection(event, row, table, selectAnchorRef)) {
@@ -319,25 +346,34 @@ export function KeywordSuggestionStep({
         <QueryError
           variant="inline"
           error={addMutation.error}
-          fallback="Couldn't save these keywords."
+          fallback={t("rankTracking.suggestions.saveError")}
           onRetry={handleAdd}
         />
       ) : null}
 
       <DialogFooter className="items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
-          {selectedCount} of {data.length} selected
+          {t("rankTracking.suggestions.selectedOfTotal", {
+            selected: formatNumber(selectedCount),
+            total: formatNumber(data.length),
+          })}
         </p>
         <div className="flex items-center gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Skip
+            {t("rankTracking.suggestions.skip")}
           </Button>
           <Button
             onClick={handleAdd}
             pending={addMutation.isPending}
             disabled={selectedCount === 0}
           >
-            Save Keyword{selectedCount !== 1 ? "s" : ""}
+            {t(
+              pluralKey(
+                selectedCount,
+                "rankTracking.suggestions.saveOne",
+                "rankTracking.suggestions.saveOther",
+              ),
+            )}
           </Button>
         </div>
       </DialogFooter>

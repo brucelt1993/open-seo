@@ -20,6 +20,7 @@ import {
 } from "@/client/components/ui/table";
 import { EditResearchKeywordsButton } from "./EditResearchKeywords";
 import { PromptResearchKeyword } from "./PromptResearchKeyword";
+import { useI18n } from "@/client/i18n";
 import {
   AiQueryError,
   aiResearchKeywordsQueryOptions,
@@ -33,6 +34,7 @@ export function PromptResearchPage({
   projectId: string;
   keyword: string | undefined;
 }) {
+  const { t } = useI18n();
   const trackerQuery = useAiVisibilityTracker(projectId);
   const state = trackerQuery.data;
   if (trackerQuery.isPending) return <SkeletonPageContent />;
@@ -48,15 +50,15 @@ export function PromptResearchPage({
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Prompt Research"
-        description="Find the questions people ask AI about your market, and the sites the answers cite."
+        title={t("nav.promptResearch")}
+        description={t("aiVisibilitySetup.research.pageDescription")}
         backLink={
           keyword && state?.configured ? (
             <BackLink
               to="/p/$projectId/ai-visibility/research"
               params={{ projectId }}
             >
-              Relevant keywords
+              {t("aiVisibilitySetup.research.backLink")}
             </BackLink>
           ) : undefined
         }
@@ -64,8 +66,8 @@ export function PromptResearchPage({
       {!state?.configured ? (
         <EmptyState
           icon={Telescope}
-          title="Prompt research starts with a tracker"
-          description="Set up prompt tracking to research prompts for your topics."
+          title={t("aiVisibilitySetup.research.unconfiguredTitle")}
+          description={t("aiVisibilitySetup.research.unconfiguredDescription")}
           action={
             <Button
               size="sm"
@@ -74,7 +76,7 @@ export function PromptResearchPage({
                 <Link to="/p/$projectId/ai-visibility" params={{ projectId }} />
               }
             >
-              Set up prompt tracking
+              {t("aiVisibilitySetup.research.setupButton")}
             </Button>
           }
         />
@@ -104,15 +106,18 @@ export function PromptResearchPage({
 }
 
 function KeywordList({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const query = useQuery(aiResearchKeywordsQueryOptions(projectId));
   return (
     <div className="overflow-hidden rounded-lg border bg-card border-border">
       <div className="flex items-center justify-between gap-3 border-b p-4 border-border">
         <div>
-          <h2 className="font-medium">Relevant keywords</h2>
+          <h2 className="font-medium">
+            {t("aiVisibilitySetup.research.relevantKeywordsTitle")}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Select a keyword to see the prompts people ask AI about it.
+            {t("aiVisibilitySetup.research.relevantKeywordsDescription")}
           </p>
         </div>
         {query.data ? (
@@ -135,15 +140,19 @@ function KeywordList({ projectId }: { projectId: string }) {
         />
       ) : !query.data.keywords.length ? (
         <p className="p-10 text-center text-sm text-muted-foreground">
-          Add topics to your tracker, or search a keyword above.
+          {t("aiVisibilitySetup.research.emptyKeywords")}
         </p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Keyword</TableHead>
+              <TableHead>
+                {t("aiVisibilitySetup.research.columns.keyword")}
+              </TableHead>
               <TableHead className="w-10">
-                <span className="sr-only">Open</span>
+                <span className="sr-only">
+                  {t("aiVisibilitySetup.research.columns.openAriaLabel")}
+                </span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -192,6 +201,7 @@ function KeywordSearch({
   projectId: string;
   keyword: string | undefined;
 }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(keyword ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -200,7 +210,7 @@ function KeywordSearch({
       onSubmit={(event) => {
         event.preventDefault();
         if (!draft.trim()) {
-          setError("Enter a keyword.");
+          setError(t("aiVisibilitySetup.research.keywordRequired"));
           return;
         }
         void navigate({
@@ -216,7 +226,7 @@ function KeywordSearch({
           id="ai-keyword-research-cost"
           className="text-xs text-muted-foreground"
         >
-          About $0.25 in credits per keyword.
+          {t("aiVisibilitySetup.research.costNote")}
         </p>
       }
     >
@@ -226,8 +236,8 @@ function KeywordSearch({
           setDraft(event.target.value);
           setError(null);
         }}
-        placeholder="Enter a keyword"
-        aria-label="Keyword"
+        placeholder={t("aiVisibilitySetup.research.keywordPlaceholder")}
+        aria-label={t("aiVisibilitySetup.research.keywordAriaLabel")}
         aria-invalid={error ? true : undefined}
         aria-describedby={
           error

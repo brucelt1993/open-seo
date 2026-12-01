@@ -22,6 +22,7 @@ import {
   type GoogleProvider,
 } from "@/client/features/integrations/googleProviders";
 import { useGooglePickerResume } from "@/client/features/integrations/useGooglePickerResume";
+import { useI18n } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 
 /**
@@ -43,6 +44,7 @@ export function GoogleConnectionCard({
   onDismiss?: () => void;
   dismissing?: boolean;
 }) {
+  const { t } = useI18n();
   const config = googleProviders[provider];
   const { Logo } = config;
   const queryClient = useQueryClient();
@@ -108,7 +110,9 @@ export function GoogleConnectionCard({
         (current: GoogleConnection | undefined) =>
           current ? { ...current, ...saved } : current,
       );
-      toast.success(`${config.name} connected`);
+      toast.success(
+        t("integrations.google.connectedToast", { name: config.name }),
+      );
       afterChange();
     },
   });
@@ -116,7 +120,9 @@ export function GoogleConnectionCard({
     meta: { errorToast: false },
     mutationFn: () => config.disconnect(projectId),
     onSuccess: () => {
-      toast.success(`${config.name} disconnected from this project`);
+      toast.success(
+        t("integrations.google.disconnectedToast", { name: config.name }),
+      );
       queryClient.setQueryData(
         connectionKey,
         (current: GoogleConnection | undefined) =>
@@ -136,7 +142,7 @@ export function GoogleConnectionCard({
       onClick={onDismiss}
       disabled={dismissing || changingConnection}
     >
-      Dismiss
+      {t("common.actions.dismiss")}
     </Button>
   ) : null;
   const handleConnect = () => void linkAccount(window.location.href);
@@ -164,7 +170,7 @@ export function GoogleConnectionCard({
       {connectionQuery.isPending ? (
         <div
           role="status"
-          aria-label="Loading connection"
+          aria-label={t("integrations.google.loadingConnectionAriaLabel")}
           className="space-y-3"
         >
           <Skeleton className="h-4 w-2/3" />
@@ -173,7 +179,7 @@ export function GoogleConnectionCard({
       ) : connectionUnavailable ? (
         <QueryError
           error={connectionQuery.error}
-          fallback="Couldn't check this project's connection."
+          fallback={t("integrations.google.checkConnectionError")}
           onRetry={() => void connectionQuery.refetch()}
           isRetrying={connectionQuery.isFetching}
         />
@@ -214,7 +220,7 @@ export function GoogleConnectionCard({
             onSave={() => selection && setPropertyMutation.mutate(selection)}
             saving={setPropertyMutation.isPending}
             secondaryAction={{
-              label: "Cancel",
+              label: t("common.actions.cancel"),
               disabled: setPropertyMutation.isPending,
               onClick: () => {
                 setPicking(false);
@@ -230,7 +236,11 @@ export function GoogleConnectionCard({
       ) : (
         <GoogleProjectEmptyState
           name={config.name}
-          pitch={prominent ? config.pitch : undefined}
+          pitch={
+            prominent
+              ? { icon: config.pitch.icon, title: t(config.pitch.titleKey) }
+              : undefined
+          }
           hasGrant={hasGrant}
           canManage={canManage}
           disabled={linking}
@@ -245,7 +255,7 @@ export function GoogleConnectionCard({
       />
       {connectionQuery.isSuccess && !needsGoogleOAuthSetup && !canManage ? (
         <PermissionHint
-          action="change this project's connection"
+          action={t("integrations.google.permissionAction")}
           className={prominent && !connected ? "mt-3 text-center" : "mt-3"}
         />
       ) : null}
@@ -273,6 +283,7 @@ function ConnectionStatusPill({
   connected: boolean;
   setupRequired: boolean;
 }) {
+  const { t } = useI18n();
   // The pitch already says it isn't connected.
   if (hidden || (prominent && !linked && !setupRequired)) return null;
   const connected = linked && !setupRequired;
@@ -282,10 +293,10 @@ function ConnectionStatusPill({
     >
       <span className="size-1.5 rounded-full bg-current" />
       {connected
-        ? "Connected"
+        ? t("integrations.google.status.connected")
         : setupRequired
-          ? "Setup required"
-          : "Not connected"}
+          ? t("integrations.google.status.setupRequired")
+          : t("integrations.google.status.notConnected")}
     </Badge>
   );
 }

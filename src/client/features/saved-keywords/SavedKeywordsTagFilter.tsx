@@ -26,6 +26,7 @@ import {
   type TagColorKey,
 } from "@/shared/tag-colors";
 import type { SavedKeywordTagSummary } from "@/types/keywords";
+import { useI18n } from "@/client/i18n";
 import { ManageTagRow } from "./ManageTagRow";
 import { TagDot } from "./TagChip";
 
@@ -50,6 +51,7 @@ export function SavedKeywordsTagFilter({
   onUpdateTag: (input: UpdateTagInput) => void;
   onDeleteTag: (tagId: string) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const anchor = useComboboxAnchor();
   const [managing, setManaging] = useState(false);
   const selectedTags = availableTags.filter((tag) =>
@@ -62,7 +64,9 @@ export function SavedKeywordsTagFilter({
         multiple
         items={availableTags}
         value={selectedTags}
-        onValueChange={(tags) => onSelectedTagIdsChange(tags.map((t) => t.id))}
+        onValueChange={(tags) =>
+          onSelectedTagIdsChange(tags.map((tag) => tag.id))
+        }
         itemToStringLabel={(tag) => tag.name}
         isItemEqualToValue={(a, b) => a.id === b.id}
       >
@@ -82,15 +86,19 @@ export function SavedKeywordsTagFilter({
             }
           </ComboboxValue>
           <ComboboxChipsInput
-            aria-label="Filter by tag"
-            placeholder={selectedTags.length > 0 ? "" : "Filter by tag…"}
+            aria-label={t("savedKeywords.tagFilter.ariaLabel")}
+            placeholder={
+              selectedTags.length > 0
+                ? ""
+                : t("savedKeywords.tagFilter.placeholder")
+            }
           />
         </ComboboxChips>
         <ComboboxContent anchor={anchor}>
           <ComboboxEmpty className="px-3">
             {availableTags.length === 0
-              ? "No tags yet. Add tags from a selection of keywords."
-              : "No tags match that search."}
+              ? t("savedKeywords.tags.empty")
+              : t("savedKeywords.tags.noMatches")}
           </ComboboxEmpty>
           <ComboboxList>
             {(tag: SavedKeywordTagSummary) => (
@@ -98,7 +106,7 @@ export function SavedKeywordsTagFilter({
                 <TagDot tag={tag} />
                 <span className="min-w-0 flex-1 truncate">{tag.name}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {tag.keywordCount}
+                  {formatNumber(tag.keywordCount)}
                 </span>
               </ComboboxItem>
             )}
@@ -109,8 +117,8 @@ export function SavedKeywordsTagFilter({
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Manage tags"
-        title="Manage tags"
+        aria-label={t("savedKeywords.tags.manageTitle")}
+        title={t("savedKeywords.tags.manageTitle")}
         disabled={availableTags.length === 0}
         onClick={() => setManaging(true)}
       >
@@ -143,6 +151,7 @@ function TagManagerDialog({
   onDeleteTag: (tagId: string) => void;
   onClose: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
 
   return (
@@ -154,16 +163,16 @@ function TagManagerDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Manage tags</DialogTitle>
+          <DialogTitle>{t("savedKeywords.tags.manageTitle")}</DialogTitle>
           <DialogDescription>
-            Rename, recolor, or delete the tags in this project.
+            {t("savedKeywords.tags.manageDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="-mx-4 -mb-4 max-h-96 overflow-y-auto border-t border-border py-1">
           {tags.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-              No tags yet. Add tags from a selection of keywords.
+              {t("savedKeywords.tags.empty")}
             </p>
           ) : null}
           {tags.map((tag) => {
@@ -174,12 +183,14 @@ function TagManagerDialog({
                   <TagDot tag={tag} />
                   <span className="min-w-0 flex-1 truncate">{tag.name}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {tag.keywordCount}
+                    {formatNumber(tag.keywordCount)}
                   </span>
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={`Edit ${tag.name}`}
+                    aria-label={t("savedKeywords.tags.editAriaLabel", {
+                      name: tag.name,
+                    })}
                     aria-pressed={editing}
                     className="aria-pressed:bg-muted"
                     onClick={() => setEditingTagId(editing ? null : tag.id)}

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { SCORE_TEXT_CLASS, scoreTone } from "@/client/features/audit/shared";
+import { useI18n } from "@/client/i18n";
 import type { LighthouseMetrics, LighthouseScores } from "./types";
 
 export function LighthouseIssuesSummary({
@@ -9,6 +10,7 @@ export function LighthouseIssuesSummary({
   scores?: LighthouseScores | null;
   metrics?: LighthouseMetrics | null;
 }) {
+  const { t } = useI18n();
   const metricItems = getMetricItems(metrics);
 
   if (!scores && metricItems.length === 0) {
@@ -19,10 +21,22 @@ export function LighthouseIssuesSummary({
     <>
       {scores ? (
         <div className="grid grid-cols-4 gap-3">
-          <ScoreGauge label="Performance" score={scores.performance} />
-          <ScoreGauge label="Accessibility" score={scores.accessibility} />
-          <ScoreGauge label="Best Practices" score={scores["best-practices"]} />
-          <ScoreGauge label="SEO" score={scores.seo} />
+          <ScoreGauge
+            label={t("audit.lighthouse.categories.performance")}
+            score={scores.performance}
+          />
+          <ScoreGauge
+            label={t("audit.lighthouse.categories.accessibility")}
+            score={scores.accessibility}
+          />
+          <ScoreGauge
+            label={t("audit.lighthouse.categories.bestPracticesTitle")}
+            score={scores["best-practices"]}
+          />
+          <ScoreGauge
+            label={t("audit.lighthouse.categories.seo")}
+            score={scores.seo}
+          />
         </div>
       ) : null}
       {metricItems.length > 0 ? (
@@ -53,6 +67,7 @@ const SCORE_STROKE_CLASS = {
 };
 
 function ScoreGauge({ label, score }: { label: string; score: number | null }) {
+  const { formatNumber } = useI18n();
   const displayScore = score ?? 0;
   const tone = scoreTone(score);
   const radius = 28;
@@ -90,7 +105,7 @@ function ScoreGauge({ label, score }: { label: string; score: number | null }) {
             tone ? SCORE_TEXT_CLASS[tone] : "text-muted-foreground",
           )}
         >
-          {score ?? "-"}
+          {score != null ? formatNumber(score) : "-"}
         </span>
       </div>
       <span className="text-[11px] text-muted-foreground text-center leading-tight">

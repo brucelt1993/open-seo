@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Button } from "@/client/components/ui/button";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import { googleAuthErrorCopy } from "@/client/features/integrations/googleAuthErrorCopy";
+import { useI18n } from "@/client/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 const authErrorSearchSchema = z.object({
@@ -10,7 +11,7 @@ const authErrorSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/auth-error")({
-  head: () => pageHead("Connection error"),
+  head: () => pageHead("auth.authError.pageTitle"),
   validateSearch: authErrorSearchSchema,
   component: AuthErrorPage,
 });
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/auth-error")({
  * attributed to a specific flow return to the connect surface instead.
  */
 function AuthErrorPage() {
+  const { t } = useI18n();
   const { error } = Route.useSearch();
   const copy = googleAuthErrorCopy(error ?? "unknown");
 
@@ -34,7 +36,7 @@ function AuthErrorPage() {
         footer={
           error ? (
             <p className="font-mono text-xs text-muted-foreground">
-              Code: {error}
+              {t("auth.authError.codeLabel", { code: error })}
             </p>
           ) : undefined
         }
@@ -45,7 +47,7 @@ function AuthErrorPage() {
           variant="secondary"
           className="w-full"
         >
-          Back to OpenSEO
+          {t("auth.links.backToOpenSeo")}
         </Button>
       </AuthPageCard>
     </AuthPageShell>

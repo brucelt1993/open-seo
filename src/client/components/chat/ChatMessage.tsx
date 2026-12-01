@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { CopyButton } from "@/client/components/CopyButton";
 import { Markdown } from "@/client/components/Markdown";
+import { useI18n } from "@/client/i18n";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -79,6 +80,7 @@ function MessageActions({
   onUndo?: () => void;
   onStartEdit?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div
       className={`flex gap-0.5 text-muted-foreground reveal-on-hover ${
@@ -87,8 +89,8 @@ function MessageActions({
     >
       <CopyButton
         value={messageText(message)}
-        successMessage="Message copied"
-        label="Copy message"
+        successMessage={t("common.chat.messageCopied")}
+        label={t("common.chat.copyMessage")}
         variant="ghost"
         size="icon-xs"
       />
@@ -96,8 +98,8 @@ function MessageActions({
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label="Edit message"
-          title="Edit and resend"
+          aria-label={t("common.chat.editMessage")}
+          title={t("common.chat.editAndResend")}
           onClick={onStartEdit}
         >
           <Pencil />
@@ -107,8 +109,8 @@ function MessageActions({
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label="Undo from this message"
-          title="Undo — remove this message and everything after it"
+          aria-label={t("common.chat.undoFromMessage")}
+          title={t("common.chat.undoTooltip")}
           onClick={onUndo}
         >
           <Undo2 />
@@ -128,6 +130,7 @@ function ReasoningBlock({
   part: Extract<UIMessage["parts"][number], { type: "reasoning" }>;
   live: boolean;
 }) {
+  const { t } = useI18n();
   // Persisted parts can keep a stale state:"streaming" (interrupted or
   // multi-segment turns), so only trust it while the message is actually
   // being generated — otherwise finished replies show hanging spinners.
@@ -140,7 +143,11 @@ function ReasoningBlock({
         ) : (
           <ChevronRight className="size-3 transition-transform group-data-panel-open:rotate-90" />
         )}
-        <span>{isStreaming ? "Thinking…" : "Thought process"}</span>
+        <span>
+          {isStreaming
+            ? t("common.chat.thinking")
+            : t("common.chat.thoughtProcess")}
+        </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-3 text-xs">
         {part.text}
@@ -158,10 +165,15 @@ function ToolBadge({
   part: UIMessage["parts"][number];
   live: boolean;
 }) {
+  const { t } = useI18n();
   const label = humanizeToolLabel(part.type);
   const skillName = skillNameFromPart(part);
-  const runningText = skillName ? `Activating ${skillName}` : label;
-  const doneText = skillName ? `Skill: ${skillName}` : label;
+  const runningText = skillName
+    ? t("common.chat.activatingSkill", { name: skillName })
+    : label;
+  const doneText = skillName
+    ? t("common.chat.skillLabel", { name: skillName })
+    : label;
   const state = "state" in part ? part.state : undefined;
   const isDone = state === "output-available";
   // A "running" part in a message that is no longer being generated never
@@ -202,6 +214,7 @@ export function ChatMessage({
   onUndo?: () => void;
   onEdit?: (newText: string) => void;
 }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
 
@@ -231,10 +244,10 @@ export function ChatMessage({
           />
           <div className="flex gap-1.5">
             <Button variant="ghost" size="xs" onClick={() => setEditing(false)}>
-              Cancel
+              {t("common.actions.cancel")}
             </Button>
             <Button size="xs" onClick={submit}>
-              Save & resend
+              {t("common.chat.saveAndResend")}
             </Button>
           </div>
         </div>

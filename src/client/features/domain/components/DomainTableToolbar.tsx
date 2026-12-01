@@ -6,6 +6,7 @@ import {
   DataTableToolbar,
 } from "@/client/components/table/DataTableToolbar";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { useI18n } from "@/client/i18n";
 import type { ExportFormat } from "@/client/lib/exportRows";
 
 type Props = {
@@ -14,9 +15,7 @@ type Props = {
   showFilters: boolean;
   onToggleFilters: () => void;
   activeFilterCount: number;
-  countLabel: string;
-  totalCount: number | null;
-  fallbackCount: number;
+  countSummary: string;
   onExport: (format: ExportFormat) => void;
   filterPanel: ReactNode;
   children?: ReactNode;
@@ -28,13 +27,12 @@ export function DomainTableToolbar({
   showFilters,
   onToggleFilters,
   activeFilterCount,
-  countLabel,
-  totalCount,
-  fallbackCount,
+  countSummary,
   onExport,
   filterPanel,
   children,
 }: Props) {
+  const { t, formatNumber } = useI18n();
   return (
     <>
       <DataTableToolbar
@@ -50,9 +48,7 @@ export function DomainTableToolbar({
           activeCount={activeFilterCount}
           onToggle={onToggleFilters}
         />
-        <span className="text-sm text-muted-foreground">
-          {(totalCount ?? fallbackCount).toLocaleString()} {countLabel}
-        </span>
+        <span className="text-sm text-muted-foreground">{countSummary}</span>
         {children}
       </DataTableToolbar>
 
@@ -61,8 +57,9 @@ export function DomainTableToolbar({
           <Alert variant="warning">
             <AlertTriangle />
             <AlertDescription className="text-foreground">
-              Saved filters exceed this scope&apos;s {overBudgetLimit}-condition
-              limit and were not applied. Open Filters to trim them.
+              {t("domain.filters.overBudgetNotice", {
+                limit: formatNumber(overBudgetLimit),
+              })}
             </AlertDescription>
           </Alert>
         </div>

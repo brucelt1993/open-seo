@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
+import { useI18n } from "@/client/i18n";
 import type { DomainListFilters, Filters } from "./RankTrackingFilters.logic";
 
 export * from "./RankTrackingFilters.logic";
@@ -35,6 +36,7 @@ export function FilterPanel({
   activeFilterCount: number;
   onReset: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const id = useId();
   const update = (key: keyof Filters, value: string) =>
     setDraft({ ...draft, [key]: value });
@@ -43,9 +45,15 @@ export function FilterPanel({
     <div className="shrink-0 space-y-3 border-b border-border bg-muted/40 px-4 py-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold">Refine results</p>
+          <p className="text-sm font-semibold">
+            {t("common.table.refineResults")}
+          </p>
           {activeFilterCount > 0 && (
-            <Badge size="sm">{activeFilterCount} active</Badge>
+            <Badge size="sm">
+              {t("common.table.activeFilters", {
+                count: formatNumber(activeFilterCount),
+              })}
+            </Badge>
           )}
         </div>
         <Button
@@ -55,28 +63,28 @@ export function FilterPanel({
           disabled={activeFilterCount === 0}
         >
           <RotateCcw data-icon="inline-start" />
-          Clear all
+          {t("common.table.clearAll")}
         </Button>
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-include`} className={FILTER_LABEL_CLASS}>
-            Include
+            {t("rankTracking.filters.include")}
           </Label>
           <Input
             id={`${id}-include`}
-            placeholder="e.g. seo, tool"
+            placeholder={t("rankTracking.filters.includePlaceholder")}
             value={draft.include}
             onChange={(e) => update("include", e.target.value)}
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-exclude`} className={FILTER_LABEL_CLASS}>
-            Exclude
+            {t("rankTracking.filters.exclude")}
           </Label>
           <Input
             id={`${id}-exclude`}
-            placeholder="e.g. free, cheap"
+            placeholder={t("rankTracking.filters.excludePlaceholder")}
             value={draft.exclude}
             onChange={(e) => update("exclude", e.target.value)}
           />
@@ -84,14 +92,14 @@ export function FilterPanel({
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <RangeFilter
-          title="Desktop position"
+          title={t("rankTracking.filters.desktopPosition")}
           minValue={draft.minDesktopPos}
           maxValue={draft.maxDesktopPos}
           onMinChange={(v) => update("minDesktopPos", v)}
           onMaxChange={(v) => update("maxDesktopPos", v)}
         />
         <RangeFilter
-          title="Mobile position"
+          title={t("rankTracking.filters.mobilePosition")}
           minValue={draft.minMobilePos}
           maxValue={draft.maxMobilePos}
           onMinChange={(v) => update("minMobilePos", v)}
@@ -100,21 +108,21 @@ export function FilterPanel({
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <RangeFilter
-          title="Volume"
+          title={t("rankTracking.filters.volume")}
           minValue={draft.minVolume}
           maxValue={draft.maxVolume}
           onMinChange={(v) => update("minVolume", v)}
           onMaxChange={(v) => update("maxVolume", v)}
         />
         <RangeFilter
-          title="Keyword difficulty"
+          title={t("rankTracking.filters.kd")}
           minValue={draft.minKd}
           maxValue={draft.maxKd}
           onMinChange={(v) => update("minKd", v)}
           onMaxChange={(v) => update("maxKd", v)}
         />
         <RangeFilter
-          title="CPC"
+          title={t("rankTracking.filters.cpc")}
           minValue={draft.minCpc}
           maxValue={draft.maxCpc}
           onMinChange={(v) => update("minCpc", v)}
@@ -141,13 +149,14 @@ export function DomainListFilterBar({
   onChange: (filters: DomainListFilters) => void;
   onReset: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const id = useId();
   const deviceItems = [
-    { value: "all", label: "All devices" },
+    { value: "all", label: t("rankTracking.domainFilters.allDevices") },
     ...options.devices,
   ];
   const locationItems = [
-    { value: "all", label: "All countries" },
+    { value: "all", label: t("common.country.all") },
     ...options.locations,
   ];
 
@@ -156,11 +165,11 @@ export function DomainListFilterBar({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
         <div className="flex flex-1 flex-col gap-1.5">
           <Label htmlFor={`${id}-search`} className={FILTER_LABEL_CLASS}>
-            Search
+            {t("common.actions.search")}
           </Label>
           <Input
             id={`${id}-search`}
-            placeholder="Domain or website"
+            placeholder={t("rankTracking.domainFilters.searchPlaceholder")}
             value={filters.query}
             onChange={(event) =>
               onChange({ ...filters, query: event.target.value })
@@ -169,7 +178,7 @@ export function DomainListFilterBar({
         </div>
         <div className="flex flex-col gap-1.5 lg:w-44">
           <Label htmlFor={`${id}-device`} className={FILTER_LABEL_CLASS}>
-            Device
+            {t("rankTracking.domainFilters.device")}
           </Label>
           <Select
             items={deviceItems}
@@ -199,7 +208,7 @@ export function DomainListFilterBar({
         </div>
         <div className="flex flex-col gap-1.5 lg:w-52">
           <Label htmlFor={`${id}-country`} className={FILTER_LABEL_CLASS}>
-            Country
+            {t("rankTracking.domainFilters.country")}
           </Label>
           <Select
             items={locationItems}
@@ -227,8 +236,8 @@ export function DomainListFilterBar({
             onClick={onReset}
           >
             <RotateCcw data-icon="inline-start" />
-            Clear
-            <Badge size="sm">{activeFilterCount}</Badge>
+            {t("common.actions.clear")}
+            <Badge size="sm">{formatNumber(activeFilterCount)}</Badge>
           </Button>
         )}
       </div>
@@ -249,22 +258,23 @@ function RangeFilter({
   onMinChange: (v: string) => void;
   onMaxChange: (v: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-2 rounded-lg border border-border bg-card p-2.5">
       <p className={FILTER_LABEL_CLASS}>{title}</p>
       <div className="grid grid-cols-2 gap-2">
         <Input
           className="h-7"
-          placeholder="Min"
-          aria-label={`${title} min`}
+          placeholder={t("common.table.min")}
+          aria-label={t("common.table.rangeMinAriaLabel", { label: title })}
           type="number"
           value={minValue}
           onChange={(e) => onMinChange(e.target.value)}
         />
         <Input
           className="h-7"
-          placeholder="Max"
-          aria-label={`${title} max`}
+          placeholder={t("common.table.max")}
+          aria-label={t("common.table.rangeMaxAriaLabel", { label: title })}
           type="number"
           value={maxValue}
           onChange={(e) => onMaxChange(e.target.value)}

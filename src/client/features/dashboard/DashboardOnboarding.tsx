@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, RotateCcw } from "lucide-react";
+import { useI18n } from "@/client/i18n";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { setDashboardStepDismissed } from "@/serverFunctions/dashboard";
@@ -28,6 +29,7 @@ export function DashboardOnboarding({
   projectId: string;
   activation: DashboardActivation;
 }) {
+  const { t, formatNumber } = useI18n();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<DashboardSetupStep | null>(null);
   const dismiss = useMutation({
@@ -61,14 +63,15 @@ export function DashboardOnboarding({
 
   return (
     <section
-      aria-label="Onboarding checklist"
+      aria-label={t("dashboard.onboarding.ariaLabel")}
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <header className="border-b border-border px-5 py-5 sm:px-6">
-        <h2 className="text-lg font-semibold">Get started</h2>
+        <h2 className="text-lg font-semibold">
+          {t("dashboard.onboarding.title")}
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Research competitors and keywords, audit your site, and connect your
-          tools.
+          {t("dashboard.onboarding.description")}
         </p>
       </header>
       <Accordion
@@ -89,9 +92,9 @@ export function DashboardOnboarding({
                   <Icon className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block">{item.label}</span>
+                  <span className="block">{t(item.labelKey)}</span>
                   <span className="mt-1 hidden text-xs font-normal text-muted-foreground sm:block">
-                    {item.detail}
+                    {t(item.detailKey)}
                   </span>
                 </span>
               </AccordionTrigger>
@@ -111,7 +114,7 @@ export function DashboardOnboarding({
                       dismiss.mutate({ step: item.id, dismissed: true })
                     }
                   >
-                    {item.skipLabel}
+                    {t(item.skipLabelKey)}
                   </Button>
                 </div>
               </AccordionContent>
@@ -123,28 +126,36 @@ export function DashboardOnboarding({
         <Collapsible className="border-t border-border">
           <CollapsibleTrigger className="group flex w-full items-center gap-2 px-5 py-4 text-left text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6">
             <ChevronRight className="size-4 transition-transform group-data-panel-open:rotate-90" />
-            {deferred.length} saved for later
+            {t("dashboard.onboarding.savedForLater", {
+              count: formatNumber(deferred.length),
+            })}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <ul className="space-y-1 px-5 pb-4 sm:px-6">
-              {deferred.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-foreground/5 px-3 py-2"
-                >
-                  <span className="text-sm">{item.label}</span>
-                  <Button
-                    variant="ghost"
-                    aria-label={`Restore ${item.label}`}
-                    disabled={dismiss.isPending}
-                    onClick={() =>
-                      dismiss.mutate({ step: item.id, dismissed: false })
-                    }
+              {deferred.map((item) => {
+                const label = t(item.labelKey);
+                return (
+                  <li
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 rounded-lg bg-foreground/5 px-3 py-2"
                   >
-                    <RotateCcw data-icon="inline-start" /> Restore
-                  </Button>
-                </li>
-              ))}
+                    <span className="text-sm">{label}</span>
+                    <Button
+                      variant="ghost"
+                      aria-label={t("dashboard.onboarding.restoreAriaLabel", {
+                        label,
+                      })}
+                      disabled={dismiss.isPending}
+                      onClick={() =>
+                        dismiss.mutate({ step: item.id, dismissed: false })
+                      }
+                    >
+                      <RotateCcw data-icon="inline-start" />{" "}
+                      {t("dashboard.onboarding.restore")}
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           </CollapsibleContent>
         </Collapsible>
@@ -153,7 +164,9 @@ export function DashboardOnboarding({
         <Collapsible className="border-t border-border">
           <CollapsibleTrigger className="group flex w-full items-center gap-2 px-5 py-4 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6">
             <Check className="size-4 text-success" />
-            {completed.length} completed
+            {t("dashboard.onboarding.completedCount", {
+              count: formatNumber(completed.length),
+            })}
             <ChevronRight className="ml-auto size-4 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -164,7 +177,7 @@ export function DashboardOnboarding({
                   className="flex items-center gap-3 text-sm text-muted-foreground"
                 >
                   <Check className="size-4 shrink-0 text-success" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </li>
               ))}
             </ul>

@@ -4,6 +4,7 @@ import type {
   BacklinksPageProps,
   BacklinksSearchState,
 } from "./backlinksPageTypes";
+import { useI18n, type tSync } from "@/client/i18n";
 import {
   getErrorCode,
   getStandardErrorMessage,
@@ -43,10 +44,11 @@ const BACKLINKS_QUERY_STALE_TIME_MS = 5 * 60 * 1000;
 function getBacklinksErrorMessage(
   error: unknown,
   fallback: string,
+  t: typeof tSync,
 ): string | null {
   if (!error) return null;
   if (getErrorCode(error) === "VALIDATION_ERROR") {
-    return "Enter a valid domain or page URL.";
+    return t("backlinks.validation.invalidTarget");
   }
 
   return getStandardErrorMessage(error, fallback);
@@ -75,6 +77,7 @@ export function useBacklinksPageData({
   searchState,
   filters,
 }: UseBacklinksPageDataArgs) {
+  const { t, locale } = useI18n();
   const searchCardInitialValues = useMemo(
     () => ({
       target: searchState.target,
@@ -122,6 +125,8 @@ export function useBacklinksPageData({
     filters.backlinks.values,
     scope,
     !searchState.includeSpam,
+    t,
+    locale,
   );
   const rowsQuery = useQuery({
     queryKey: [
@@ -223,7 +228,8 @@ export function useBacklinksPageData({
 
   const overviewErrorMessage = getBacklinksErrorMessage(
     overviewQuery.error,
-    "Could not load backlinks data.",
+    t("backlinks.errors.overviewFailed"),
+    t,
   );
   const activeTabQuery =
     tab === "backlinks"
@@ -234,7 +240,11 @@ export function useBacklinksPageData({
   const activeTabFilterError = tab === "backlinks" ? rowsFilterError : null;
   const activeTabErrorMessage =
     activeTabFilterError ??
-    getBacklinksErrorMessage(activeTabQuery.error, "Could not load this tab.");
+    getBacklinksErrorMessage(
+      activeTabQuery.error,
+      t("backlinks.errors.tabFailed"),
+      t,
+    );
 
   return {
     activeTabErrorMessage,

@@ -1,10 +1,11 @@
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { Link, Link2, Unlink } from "lucide-react";
 import { SegmentedToggle } from "@/client/components/SegmentedToggle";
 import { DataTableFilterGroup } from "@/client/components/table/DataTableToolbar";
 import { Checkbox } from "@/client/components/ui/checkbox";
 import { Label } from "@/client/components/ui/label";
 import { DomainFilterPanel } from "@/client/features/domain/components/DomainFilterPanel";
+import { useI18n } from "@/client/i18n";
 import type { BacklinksTab } from "@/types/schemas/backlinks";
 import {
   BACKLINKS_FILTER_FIELDS,
@@ -33,6 +34,7 @@ export function BacklinksFilterPanel({
   /** Scope filters can consume part of the DataForSEO condition budget. */
   maxConditions?: number;
 }) {
+  const { t } = useI18n();
   if (activeTab === "backlinks") {
     const state = filters.backlinks;
     return (
@@ -46,28 +48,28 @@ export function BacklinksFilterPanel({
         textFields={[
           {
             key: "include",
-            label: "Source URL Contains",
-            placeholder: "example.com, blog",
+            label: t("backlinks.filters.sourceUrlContains"),
+            placeholder: t("backlinks.filters.domainPlaceholder"),
           },
           {
             key: "exclude",
-            label: "Source URL Excludes",
-            placeholder: "spam, forum",
+            label: t("backlinks.filters.sourceUrlExcludes"),
+            placeholder: t("backlinks.filters.excludeDomainPlaceholder"),
           },
         ]}
         rangeFields={[
           {
-            title: "Domain Authority",
+            title: t("backlinks.filters.domainAuthority"),
             minKey: "minDomainRank",
             maxKey: "maxDomainRank",
           },
           {
-            title: "Link Authority",
+            title: t("backlinks.filters.linkAuthority"),
             minKey: "minLinkAuthority",
             maxKey: "maxLinkAuthority",
           },
           {
-            title: "Spam Score",
+            title: t("backlinks.filters.spamScore"),
             minKey: "minSpamScore",
             maxKey: "maxSpamScore",
             step: "0.1",
@@ -101,24 +103,28 @@ export function BacklinksFilterPanel({
         textFields={[
           {
             key: "include",
-            label: "Domain Contains",
-            placeholder: "example.com, blog",
+            label: t("backlinks.filters.domainContains"),
+            placeholder: t("backlinks.filters.domainPlaceholder"),
           },
           {
             key: "exclude",
-            label: "Domain Excludes",
-            placeholder: "spam, forum",
+            label: t("backlinks.filters.domainExcludes"),
+            placeholder: t("backlinks.filters.excludeDomainPlaceholder"),
           },
         ]}
         rangeFields={[
           {
-            title: "Backlinks",
+            title: t("backlinks.columns.backlinks"),
             minKey: "minBacklinks",
             maxKey: "maxBacklinks",
           },
-          { title: "Rank", minKey: "minRank", maxKey: "maxRank" },
           {
-            title: "Spam Score",
+            title: t("backlinks.columns.rank"),
+            minKey: "minRank",
+            maxKey: "maxRank",
+          },
+          {
+            title: t("backlinks.filters.spamScore"),
             minKey: "minSpamScore",
             maxKey: "maxSpamScore",
             step: "0.1",
@@ -148,23 +154,31 @@ export function BacklinksFilterPanel({
       textFields={[
         {
           key: "include",
-          label: "Page URL Contains",
-          placeholder: "/blog, /products",
+          label: t("backlinks.filters.pageUrlContains"),
+          placeholder: t("backlinks.filters.pagePlaceholder"),
         },
         {
           key: "exclude",
-          label: "Page URL Excludes",
-          placeholder: "/tag, /author",
+          label: t("backlinks.filters.pageUrlExcludes"),
+          placeholder: t("backlinks.filters.excludePagePlaceholder"),
         },
       ]}
       rangeFields={[
-        { title: "Backlinks", minKey: "minBacklinks", maxKey: "maxBacklinks" },
         {
-          title: "Referring Domains",
+          title: t("backlinks.columns.backlinks"),
+          minKey: "minBacklinks",
+          maxKey: "maxBacklinks",
+        },
+        {
+          title: t("backlinks.columns.referringDomains"),
           minKey: "minReferringDomains",
           maxKey: "maxReferringDomains",
         },
-        { title: "Rank", minKey: "minRank", maxKey: "maxRank" },
+        {
+          title: t("backlinks.columns.rank"),
+          minKey: "minRank",
+          maxKey: "maxRank",
+        },
       ]}
       onApply={(values) => {
         state.apply(values);
@@ -178,12 +192,6 @@ export function BacklinksFilterPanel({
   );
 }
 
-const LINK_TYPE_ITEMS = [
-  { value: "all", icon: <Link2 />, label: "All" },
-  { value: "dofollow", icon: <Link />, label: "Dofollow" },
-  { value: "nofollow", icon: <Unlink />, label: "Nofollow" },
-];
-
 function BacklinksToggleControls({
   draft,
   setValue,
@@ -191,12 +199,33 @@ function BacklinksToggleControls({
   draft: BacklinksTabFilterValues;
   setValue: (key: keyof BacklinksTabFilterValues, value: string) => void;
 }) {
+  const { t } = useI18n();
+  const linkTypeItems = useMemo(
+    () => [
+      {
+        value: "all",
+        icon: <Link2 />,
+        label: t("backlinks.filters.linkType.all"),
+      },
+      {
+        value: "dofollow",
+        icon: <Link />,
+        label: t("backlinks.filters.linkType.dofollow"),
+      },
+      {
+        value: "nofollow",
+        icon: <Unlink />,
+        label: t("backlinks.filters.linkType.nofollow"),
+      },
+    ],
+    [t],
+  );
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      <DataTableFilterGroup label="Link Type">
+      <DataTableFilterGroup label={t("backlinks.filters.linkType.label")}>
         <SegmentedToggle
           showLabels
-          items={LINK_TYPE_ITEMS}
+          items={linkTypeItems}
           value={draft.linkType || "all"}
           onChange={(value) =>
             setValue("linkType", value === "all" ? "" : value)
@@ -204,17 +233,17 @@ function BacklinksToggleControls({
         />
       </DataTableFilterGroup>
 
-      <DataTableFilterGroup label="Visibility">
+      <DataTableFilterGroup label={t("backlinks.filters.visibility.label")}>
         <div className="flex h-7 items-center gap-4">
           <VisibilityCheckbox
-            label="Hide lost"
+            label={t("backlinks.filters.visibility.hideLost")}
             checked={draft.hideLost === "true"}
             onCheckedChange={(checked) =>
               setValue("hideLost", checked ? "true" : "")
             }
           />
           <VisibilityCheckbox
-            label="Hide broken"
+            label={t("backlinks.filters.visibility.hideBroken")}
             checked={draft.hideBroken === "true"}
             onCheckedChange={(checked) =>
               setValue("hideBroken", checked ? "true" : "")

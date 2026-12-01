@@ -8,13 +8,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import {
-  aiObservationStatusLabel,
-  type AiPrompt,
-} from "@/shared/ai-visibility";
+import type { AiPrompt } from "@/shared/ai-visibility";
 import { summarizeAiBrands } from "@/shared/ai-visibility-results";
 import type { getAiVisibilityResults } from "@/serverFunctions/ai-visibility";
 import { aiEngineSchema } from "@/types/schemas/ai-visibility";
+import { useI18n } from "@/client/i18n";
 import { EngineLabel } from "./EngineLabel";
 import { PromptAnswers } from "./PromptAnswers";
 import {
@@ -25,7 +23,7 @@ import {
 } from "./PromptDateRange";
 import { PromptExecutions, type PromptExecution } from "./PromptExecutions";
 import { PromptSummary } from "./PromptSummary";
-import { aiDate } from "./shared";
+import { aiDate, localizeObservationStatus } from "./shared";
 
 const answered = ({ observation }: PromptExecution) =>
   observation.status === "completed" && observation.answerStatus === "answered";
@@ -39,6 +37,7 @@ export function PromptAnalysis({
   prompt: AiPrompt | undefined;
   history: Awaited<ReturnType<typeof getAiVisibilityResults>>;
 }) {
+  const { t } = useI18n();
   const [period, setPeriod] = useState(() => promptPeriod());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const executions = sort(
@@ -92,13 +91,13 @@ export function PromptAnalysis({
         <div className="space-y-3 rounded-lg border border-border bg-card p-8 text-center">
           <h2 className="text-sm font-medium">
             {history.rows.length
-              ? "No executions in this period"
-              : "No answers yet"}
+              ? t("aiVisibility.analysis.emptyPeriodTitle")
+              : t("aiVisibility.analysis.noAnswersTitle")}
           </h2>
           <p className="text-sm text-muted-foreground">
             {history.rows.length
-              ? "Choose another date range to see this prompt’s answers."
-              : "Choose Run now to collect answers, brand mentions, and citations."}
+              ? t("aiVisibility.analysis.emptyPeriodDescription")
+              : t("aiVisibility.analysis.noAnswersDescription")}
           </p>
           {history.rows.length > 0 && (
             <Button
@@ -106,15 +105,14 @@ export function PromptAnalysis({
               variant="outline"
               onClick={() => setPeriod(promptPeriod(PromptRange.All))}
             >
-              Show all available history
+              {t("aiVisibility.analysis.showAllHistory")}
             </Button>
           )}
         </div>
       )}
       {history.truncated && (
         <p className="text-xs text-muted-foreground">
-          History covers the latest 50 project runs. Older executions are not
-          included in this period’s metrics.
+          {t("aiVisibility.analysis.truncatedNotice")}
         </p>
       )}
     </div>
@@ -131,6 +129,7 @@ function ExecutionSelects({
   selected: PromptExecution;
   onSelect: (id: string) => void;
 }) {
+  const { t, locale } = useI18n();
   const engine = selected.observation.engine;
   const engineItems = aiEngineSchema.options
     .filter((value) =>
@@ -141,10 +140,10 @@ function ExecutionSelects({
     .filter(({ observation }) => observation.engine === engine)
     .map(({ observation, run }) => ({
       value: observation.id,
-      label: `${aiDate(observation.collectedAt ?? run.createdAt)}${
+      label: `${aiDate(observation.collectedAt ?? run.createdAt, locale)}${
         observation.status === "completed"
           ? ""
-          : ` · ${aiObservationStatusLabel(observation.status)}`
+          : ` · ${localizeObservationStatus(observation.status, t)}`
       }`,
     }));
   return (
@@ -164,7 +163,10 @@ function ExecutionSelects({
           if (match) onSelect(match.observation.id);
         }}
       >
-        <SelectTrigger size="sm" aria-label="AI provider">
+        <SelectTrigger
+          size="sm"
+          aria-label={t("aiVisibility.analysis.providerAriaLabel")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -182,7 +184,10 @@ function ExecutionSelects({
           if (id) onSelect(id);
         }}
       >
-        <SelectTrigger size="sm" aria-label="Answer date">
+        <SelectTrigger
+          size="sm"
+          aria-label={t("aiVisibility.analysis.dateAriaLabel")}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

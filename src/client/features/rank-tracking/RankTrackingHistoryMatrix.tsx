@@ -19,6 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
+import { useI18n } from "@/client/i18n";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 
 /**
@@ -35,6 +36,7 @@ export function RankTrackingHistoryMatrix({
   keywords: { trackingKeywordId: string; keyword: string }[];
   onClearFilters: () => void;
 }) {
+  const { t, formatDate } = useI18n();
   const { runs, cellByKeyword } = useMemo(() => buildMatrix(cells), [cells]);
   const [page, setPage] = useState(1);
 
@@ -44,11 +46,11 @@ export function RankTrackingHistoryMatrix({
     return (
       <EmptyState
         kind="filtered"
-        title="No keywords match these filters"
-        description="Change or clear the filters to see more keywords."
+        title={t("rankTracking.historyMatrix.emptyTitle")}
+        description={t("rankTracking.historyMatrix.emptyDescription")}
         action={
           <Button variant="outline" size="sm" onClick={onClearFilters}>
-            Clear filters
+            {t("widgets.table.clearFilters")}
           </Button>
         }
       />
@@ -63,11 +65,14 @@ export function RankTrackingHistoryMatrix({
             {/* Unconstrained keyword column absorbs the slack when only a few
                 check columns exist, so sparse history doesn't stretch oddly. */}
             <TableHead className="sticky left-0 z-10 w-full bg-card">
-              Keyword
+              {t("rankTracking.historyMatrix.keywordColumn")}
             </TableHead>
             {runs.map((r) => (
               <TableHead key={r.runId} className="w-24 text-right">
-                {formatDate(r.checkedAt)}
+                {formatDate(parseDbTimestamp(r.checkedAt), {
+                  month: "short",
+                  day: "numeric",
+                })}
               </TableHead>
             ))}
           </TableRow>
@@ -122,20 +127,23 @@ export function RankTrackingHistoryMatrix({
 const PAGE_SIZE = 100;
 
 function NotCheckedCell() {
+  const { t } = useI18n();
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           // An icon fits the numeric column.
           <span
-            aria-label="Not checked"
+            aria-label={t("rankTracking.historyMatrix.notCheckedAriaLabel")}
             className="inline-flex cursor-help align-middle text-muted-foreground"
           />
         }
       >
         <CircleSlash className="size-3.5" aria-hidden />
       </TooltipTrigger>
-      <TooltipContent>No result from Google on this check.</TooltipContent>
+      <TooltipContent>
+        {t("rankTracking.historyMatrix.notCheckedTooltip")}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -197,11 +205,4 @@ function buildMatrix(cells: RankPositionMatrixCell[]): {
     (a, b) => a.checkedAt.localeCompare(b.checkedAt),
   );
   return { runs, cellByKeyword };
-}
-
-function formatDate(value: string): string {
-  return parseDbTimestamp(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
 }

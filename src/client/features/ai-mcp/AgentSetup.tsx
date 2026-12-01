@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check } from "lucide-react";
 import { AgentList } from "./AgentList";
 import { ONE_CLICK_INSTALLS } from "./agentInstalls";
-import { AgentSetupPanel, AGENT_SETUP_DESCRIPTION } from "./AgentSetupPanel";
+import { AgentSetupPanel } from "./AgentSetupPanel";
 import { getAgentSetupPrompt } from "./agentSetupPrompt";
+import { RichText, useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
 import { Button } from "@/client/components/ui/button";
@@ -19,6 +20,7 @@ export function AgentSetup({
   onFinish: () => void;
   onBack: () => void;
 }) {
+  const { t } = useI18n();
   const prompt = getAgentSetupPrompt(window.location.origin);
   const [copied, setCopied] = useState(false);
   // Once the user copies the prompt or opens an agent listing, Go to dashboard
@@ -47,10 +49,10 @@ export function AgentSetup({
     <div>
       <div className="mb-8">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Set up your agent
+          {t("help.agentSetup.title")}
         </h1>
         <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground">
-          {AGENT_SETUP_DESCRIPTION}
+          {t("help.agentSetup.panelDescription")}
         </p>
         <AgentList />
       </div>
@@ -78,8 +80,15 @@ export function AgentSetup({
             <Icon data-icon="inline-start" />
             {/* "Add to" drops on narrow screens so both buttons fit one row. */}
             <span>
-              <span className="max-sm:sr-only">Add to </span>
-              {name}
+              <RichText
+                id="help.agentSetup.addToAgent"
+                values={{ name }}
+                components={{
+                  prefix: (children) => (
+                    <span className="max-sm:sr-only">{children}</span>
+                  ),
+                }}
+              />
             </span>
           </Button>
         ))}
@@ -90,11 +99,11 @@ export function AgentSetup({
             className="mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-success"
           >
             <Check className="size-4" aria-hidden />
-            Connected
+            {t("help.agentSetup.connected")}
           </p>
         ) : copied ? (
           <p className="mt-3 text-center text-xs text-muted-foreground">
-            Paste it into your agent and approve the connection.
+            {t("help.agentSetup.copiedHint")}
           </p>
         ) : null}
       </AgentSetupPanel>
@@ -113,7 +122,8 @@ export function AgentSetup({
               }
               onClick={onFinish}
             >
-              Go to dashboard <ArrowRight className="size-4" />
+              {t("help.agentSetup.goToDashboard")}{" "}
+              <ArrowRight className="size-4" />
             </Button>
           }
         />

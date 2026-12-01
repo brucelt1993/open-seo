@@ -12,17 +12,11 @@ import {
 } from "@/client/features/dashboard/DashboardMetrics";
 import { percentChange } from "@/client/components/MetricsTable";
 import { Ga4ConnectCard } from "@/client/features/dashboard/Ga4ConnectCard";
-import {
-  formatCount,
-  formatCtr,
-} from "@/client/features/search-performance/SearchPerformanceColumns";
+import { formatCtr } from "@/client/features/search-performance/SearchPerformanceColumns";
 import { GoogleAnalyticsLogo } from "@/client/features/integrations/GoogleProductLogos";
+import { useI18n } from "@/client/i18n";
 import { getGa4DashboardReport } from "@/serverFunctions/ga4";
 import type { ChartConfig } from "@/client/components/ui/chart";
-
-const sessionsChartConfig = {
-  sessions: { label: "Sessions", color: "var(--chart-1)" },
-} satisfies ChartConfig;
 
 function statValue(
   value: number | null,
@@ -38,12 +32,20 @@ export function Ga4Card({
   projectId: string;
   connected: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   const reportQuery = useQuery({
     queryKey: ["dashboardGa4Report", projectId],
     queryFn: () => getGa4DashboardReport({ data: { projectId } }),
     enabled: connected,
   });
   const report = reportQuery.data;
+  const sessionsChartConfig: ChartConfig = {
+    sessions: {
+      label: t("dashboard.ga4.metrics.sessions"),
+      color: "var(--chart-1)",
+    },
+  };
+  const formatCount = (value: number) => formatNumber(Math.round(value));
 
   // Not connected (or a dead grant discovered by the report call): the
   // connection card sells and runs the whole flow itself.
@@ -55,10 +57,10 @@ export function Ga4Card({
   // period would otherwise render an all-zero flatline chart in an empty box.
   return (
     <CardShell
-      title="Google Analytics"
+      title={t("dashboard.ga4.title")}
       icon={<GoogleAnalyticsLogo className="size-5" />}
       titleInfo={
-        <span className={cardMetaClass}>Organic search · Last 28 days</span>
+        <span className={cardMetaClass}>{t("dashboard.ga4.subtitle")}</span>
       }
       action={
         <Link
@@ -67,26 +69,26 @@ export function Ga4Card({
           hash="google-analytics"
           className={moreDetailsClass}
         >
-          Manage
+          {t("dashboard.ga4.manage")}
         </Link>
       }
     >
       {reportQuery.isError ? (
         <p className="text-sm text-muted-foreground">
-          Couldn&rsquo;t load Google Analytics data. Try again shortly.
+          {t("dashboard.ga4.loadError")}
         </p>
       ) : !report ? (
         <MetricsSkeleton />
       ) : !report.totals.sessions ? (
         <p className="text-sm text-muted-foreground">
-          No organic search traffic recorded in the last 28 days yet.
+          {t("dashboard.ga4.emptyPeriod")}
         </p>
       ) : (
         <div className="flex flex-1 flex-col gap-4">
           <MetricRow
             metrics={[
               {
-                label: "Sessions",
+                label: t("dashboard.ga4.metrics.sessions"),
                 value: statValue(report.totals.sessions, formatCount),
                 change: percentChange(
                   report.totals.sessions,
@@ -95,7 +97,7 @@ export function Ga4Card({
                 dotClass: "bg-chart-1",
               },
               {
-                label: "Active users",
+                label: t("dashboard.ga4.metrics.activeUsers"),
                 value: statValue(report.totals.activeUsers, formatCount),
                 change: percentChange(
                   report.totals.activeUsers,
@@ -103,12 +105,12 @@ export function Ga4Card({
                 ),
               },
               {
-                label: "Engagement rate",
+                label: t("dashboard.ga4.metrics.engagementRate"),
                 value: statValue(report.totals.engagementRate, formatCtr),
                 change: null,
               },
               {
-                label: "Key events",
+                label: t("dashboard.ga4.metrics.keyEvents"),
                 value: statValue(report.totals.keyEvents, formatCount),
                 change: percentChange(
                   report.totals.keyEvents,

@@ -12,6 +12,7 @@ import { Button } from "@/client/components/ui/button";
 import { keywordSuggestionsQueryOptions } from "@/client/features/keywords/page/KeywordSuggestions";
 import { updateAiResearchKeywords } from "@/serverFunctions/ai-visibility";
 import { MAX_AI_RESEARCH_KEYWORDS } from "@/types/schemas/aiPromptResearch";
+import { useI18n } from "@/client/i18n";
 import { aiResearchKeywordsQueryOptions } from "./shared";
 
 /** "Edit" button and dialog for the Relevant keywords list. */
@@ -23,12 +24,13 @@ export function EditResearchKeywordsButton({
   /** The keywords the list holds besides the tracker's topics. */
   saved: string[];
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Pencil data-icon="inline-start" />
-        Edit
+        {t("common.actions.edit")}
       </Button>
       {open ? (
         <EditResearchKeywordsDialog
@@ -50,6 +52,7 @@ function EditResearchKeywordsDialog({
   saved: string[];
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const save = useMutation({
     // Replacing every saved keyword keeps the order of the fields.
@@ -77,19 +80,19 @@ function EditResearchKeywordsDialog({
   });
   return (
     <FormDialog
-      title="Edit keywords"
+      title={t("aiVisibilitySetup.research.editKeywordsTitle")}
       onClose={onClose}
       actions={
         <>
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             type="submit"
             form="research-keywords"
             pending={save.isPending}
           >
-            Save keywords
+            {t("aiVisibilitySetup.research.saveKeywordsButton")}
           </Button>
         </>
       }
@@ -101,9 +104,13 @@ function EditResearchKeywordsDialog({
               <KeywordFields
                 value={field.state.value}
                 onChange={field.handleChange}
-                label="Keywords"
-                description="Topics from your tracker are always listed and aren't edited here."
-                placeholder="e.g. running shoes"
+                label={t("aiVisibilitySetup.research.keywordsLabel")}
+                description={t(
+                  "aiVisibilitySetup.research.keywordsDescription",
+                )}
+                placeholder={t(
+                  "aiVisibilitySetup.research.keywordsPlaceholder",
+                )}
                 max={MAX_AI_RESEARCH_KEYWORDS}
                 maxLength={100}
               />
@@ -114,7 +121,7 @@ function EditResearchKeywordsDialog({
       {save.isError && (
         <QueryError
           error={save.error}
-          fallback="Could not save these keywords."
+          fallback={t("aiVisibilitySetup.research.saveKeywordsError")}
         />
       )}
     </FormDialog>

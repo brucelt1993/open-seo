@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Line, LineChart } from "recharts";
 import { Check } from "lucide-react";
 import { cn } from "cn";
@@ -14,6 +14,12 @@ import {
   type ChartConfig,
 } from "@/client/components/ui/chart";
 import {
+  formatDate,
+  formatNumber,
+  useI18n,
+  type AppLocale,
+} from "@/client/i18n";
+import {
   changeClass,
   formatCount,
   formatCtr,
@@ -26,82 +32,47 @@ type SearchMetric = "clicks" | "impressions" | "ctr" | "position";
 type Totals = Report["totals"];
 type TrendDay = Report["trend"][number];
 
-const METRICS: {
-  key: SearchMetric;
-  label: string;
-  bgClass: string;
-  borderClass: string;
-  format: (value: number) => string;
-}[] = [
-  {
-    key: "clicks",
-    label: "Clicks",
-    bgClass: "bg-chart-1",
-    borderClass: "border-chart-1",
-    format: formatCount,
-  },
-  {
-    key: "impressions",
-    label: "Impressions",
-    bgClass: "bg-chart-2",
-    borderClass: "border-chart-2",
-    format: formatCount,
-  },
-  {
-    key: "ctr",
-    label: "Click-through rate",
-    bgClass: "bg-chart-3",
-    borderClass: "border-chart-3",
-    format: formatCtr,
-  },
-  {
-    key: "position",
-    label: "Average position",
-    bgClass: "bg-chart-4",
-    borderClass: "border-chart-4",
-    format: formatPosition,
-  },
-];
-
-const chartConfig = {
-  clicks: { label: "Clicks", color: "var(--chart-1)" },
-  impressions: { label: "Impressions", color: "var(--chart-2)" },
-  ctr: { label: "Click-through rate", color: "var(--chart-3)" },
-  position: { label: "Average position", color: "var(--chart-4)" },
-  previous: { label: "Previous period" },
-} satisfies ChartConfig;
-
 /** Change against the previous period. Position falls as rankings improve, so
  *  its change is inverted. Null when there is nothing to compare with. */
 function metricChange(
   metric: SearchMetric,
   current: number,
   previous: number,
+  locale: AppLocale,
 ): { text: string; improved: boolean } | null {
   if (previous <= 0) return null;
   if (metric === "position") {
     if (current <= 0) return null;
     const change = previous - current;
     return {
-      text: `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(1)}`,
+      text: `${change >= 0 ? "+" : "−"}${formatNumber(
+        Math.abs(change),
+        { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+        locale,
+      )}`,
       improved: change >= 0,
     };
   }
   const change = ((current - previous) / previous) * 100;
   return {
-    text: `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(1)}%`,
+    text: `${change >= 0 ? "+" : "−"}${formatNumber(
+      Math.abs(change),
+      { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+      locale,
+    )}%`,
     improved: change >= 0,
   };
 }
 
-function formatDay(date: string): string {
+function formatDay(date: string, locale: AppLocale): string {
   // Construct in local time: Date.parse("2026-08-01") is UTC midnight, which
   // toLocaleDateString would render as the previous day west of Greenwich.
   const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return formatDate(
+    new Date(year, month - 1, day),
+    { month: "short", day: "numeric" },
+    locale,
+  );
 }
 
 /** Position has no value on a day without impressions. The line skips those
@@ -113,10 +84,16 @@ function hasOnePoint(
   return data.filter((day) => day[key] != null).length === 1;
 }
 
-function formatAxisTick(metric: SearchMetric, value: number): string {
-  if (metric === "ctr") return `${(value * 100).toFixed(1)}%`;
-  if (metric === "position") return String(Math.round(value));
-  return formatCount(value);
+function formatAxisTick(
+  metric: SearchMetric,
+  value: number,
+  locale: AppLocale,
+): string {
+  if (metric === "ctr") return formatCtr(value, locale);
+  if (metric === "position") {
+    return formatNumber(Math.round(value), undefined, locale);
+  }
+  return formatCount(value, locale);
 }
 
 /**
@@ -142,8 +119,69 @@ export function SearchPerformanceChart({
   initialMetrics?: SearchMetric[];
   chartClassName?: string;
 }) {
+  const { t, locale } = useI18n();
   const [active, setActive] = useState(initialMetrics);
-  const metrics = METRICS.filter(
+  const allMetrics = useMemo<
+    {
+      key: SearchMetric;
+      label: string;
+      bgClass: string;
+      borderClass: string;
+      format: (value: number) => string;
+    }[]
+  >(
+    () => [
+      {
+        key: "clicks",
+        label: t("searchPerformance.chart.clicks"),
+        bgClass: "bg-chart-1",
+        borderClass: "border-chart-1",
+        format: (value: number) => formatCount(value, locale),
+      },
+      {
+        key: "impressions",
+        label: t("searchPerformance.chart.impressions"),
+        bgClass: "bg-chart-2",
+        borderClass: "border-chart-2",
+        format: (value: number) => formatCount(value, locale),
+      },
+      {
+        key: "ctr",
+        label: t("searchPerformance.chart.ctr"),
+        bgClass: "bg-chart-3",
+        borderClass: "border-chart-3",
+        format: (value: number) => formatCtr(value, locale),
+      },
+      {
+        key: "position",
+        label: t("searchPerformance.chart.position"),
+        bgClass: "bg-chart-4",
+        borderClass: "border-chart-4",
+        format: (value: number) => formatPosition(value, locale),
+      },
+    ],
+    [t, locale],
+  );
+  const chartConfig = useMemo<ChartConfig>(
+    () => ({
+      clicks: {
+        label: t("searchPerformance.chart.clicks"),
+        color: "var(--chart-1)",
+      },
+      impressions: {
+        label: t("searchPerformance.chart.impressions"),
+        color: "var(--chart-2)",
+      },
+      ctr: { label: t("searchPerformance.chart.ctr"), color: "var(--chart-3)" },
+      position: {
+        label: t("searchPerformance.chart.position"),
+        color: "var(--chart-4)",
+      },
+      previous: { label: t("searchPerformance.chart.previousPeriod") },
+    }),
+    [t],
+  );
+  const metrics = allMetrics.filter(
     (metric) => showPosition || metric.key !== "position",
   );
   const shown = metrics.filter((metric) => active.includes(metric.key));
@@ -173,6 +211,7 @@ export function SearchPerformanceChart({
             metric.key,
             totals[metric.key],
             prevTotals[metric.key],
+            locale,
           );
           return (
             <button
@@ -231,7 +270,10 @@ export function SearchPerformanceChart({
           margin={{ top: 8, right: 8, bottom: 0, left: single ? 0 : 8 }}
         >
           <ChartGrid />
-          <ChartXAxis dataKey="date" tickFormatter={formatDay} />
+          <ChartXAxis
+            dataKey="date"
+            tickFormatter={(value: string) => formatDay(value, locale)}
+          />
           {shown.map((metric) => (
             <ChartYAxis
               key={metric.key}
@@ -250,7 +292,7 @@ export function SearchPerformanceChart({
                   : [0, "auto"]
               }
               tickFormatter={(value: number) =>
-                formatAxisTick(metric.key, value)
+                formatAxisTick(metric.key, value, locale)
               }
             />
           ))}
@@ -258,14 +300,16 @@ export function SearchPerformanceChart({
             content={
               <ChartTooltipContent
                 labelFormatter={(label: unknown) =>
-                  typeof label === "string" ? formatDay(label) : ""
+                  typeof label === "string" ? formatDay(label, locale) : ""
                 }
                 valueFormatter={(value, item) => {
                   const metric =
                     item.dataKey === "previous"
                       ? single
-                      : METRICS.find((entry) => entry.key === item.dataKey);
-                  return (metric?.format ?? formatCount)(Number(value));
+                      : allMetrics.find((entry) => entry.key === item.dataKey);
+                  return metric
+                    ? metric.format(Number(value))
+                    : formatCount(Number(value), locale);
                 }}
               />
             }
@@ -307,7 +351,7 @@ export function SearchPerformanceChart({
               aria-hidden
               className={cn("h-0.5 w-4 rounded-full", single.bgClass)}
             />
-            This period
+            {t("searchPerformance.chart.thisPeriod")}
           </span>
           <span className="flex items-center gap-1.5">
             <span
@@ -317,7 +361,7 @@ export function SearchPerformanceChart({
                 single.borderClass,
               )}
             />
-            Previous period
+            {t("searchPerformance.chart.previousPeriod")}
           </span>
         </p>
       ) : null}

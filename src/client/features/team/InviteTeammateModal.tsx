@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
+import { useMemo } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
@@ -12,24 +13,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import { tSync, useI18n } from "@/client/i18n";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
 import { sendTeamInvitation } from "@/serverFunctions/organization";
 
-const inviteSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-});
-
 export function inviteErrorMessage(error: Error) {
   const code = getErrorCode(error);
   if (code === "RATE_LIMITED") {
-    return "Invitation limit reached for today. Try again tomorrow.";
+    return tSync("settings.team.invite.errors.rateLimited");
   }
   if (code === "UPSTREAM_UNAVAILABLE") {
-    return "The invitation was saved but the email couldn't be sent. Use Resend in a moment to retry.";
+    return tSync("settings.team.invite.errors.emailFailed");
   }
-  return "We couldn't send that invitation.";
+  return tSync("settings.team.invite.errors.generic");
 }
 
 // Without an email transport (the standalone Docker edition) the server hands
@@ -46,9 +44,9 @@ export function announceInvitation(
   void (
     navigator.clipboard?.writeText(inviteUrl) ?? Promise.reject(new Error())
   ).then(
-    () => toast.success("Invitation link copied"),
+    () => toast.success(tSync("settings.team.invite.linkCopied")),
     () =>
-      toast.success("Invitation link", {
+      toast.success(tSync("settings.team.invite.linkTitle"), {
         description: inviteUrl,
         duration: 20000,
       }),
@@ -62,6 +60,14 @@ export function InviteTeammateModal({
   onClose: () => void;
   onInvited: () => void;
 }) {
+  const { t } = useI18n();
+  const inviteSchema = useMemo(
+    () =>
+      z.object({
+        email: z.string().trim().email(t("settings.team.invite.invalidEmail")),
+      }),
+    [t],
+  );
   // Server function (not authClient.inviteMember): it enforces the daily send
   // limits and fails visibly when the invite email doesn't send.
   const inviteMutation = useMutation({
@@ -69,14 +75,16 @@ export function InviteTeammateModal({
       sendTeamInvitation({ data: { email: inviteeEmail } }),
     onSuccess: (result) => {
       captureClientEvent("team:invitation_send");
-      announceInvitation(result, "Invitation sent");
+      announceInvitation(result, t("settings.team.invite.sent"));
       onInvited();
       onClose();
     },
     onError: (error: Error) => {
       if (getErrorCode(error) === "CONFLICT") {
         form.setErrorMap({
-          onSubmit: { fields: { email: "This person is already a member." } },
+          onSubmit: {
+            fields: { email: t("settings.team.invite.alreadyMember") },
+          },
         });
       } else {
         toast.error(inviteErrorMessage(error));
@@ -106,17 +114,17 @@ export function InviteTeammateModal({
         <form.AppForm>
           <form.Form className="flex flex-col gap-4">
             <DialogHeader>
-              <DialogTitle>Invite a teammate</DialogTitle>
+              <DialogTitle>{t("settings.team.invite.title")}</DialogTitle>
               <DialogDescription>
                 {sharesLink
-                  ? "They'll join as an Admin with full access to each project. Share the invitation link with them; they create their account from it. It expires in 7 days."
-                  : "They'll join as an Admin with full access to each project except for billing. The invitation link expires in 7 days."}
+                  ? t("settings.team.invite.descriptionWithLink")
+                  : t("settings.team.invite.descriptionWithEmail")}
               </DialogDescription>
             </DialogHeader>
             <form.AppField name="email">
               {(field) => (
                 <field.TextField
-                  label="Email"
+                  label={t("settings.team.invite.emailLabel")}
                   type="email"
                   placeholder="teammate@company.com"
                   required
@@ -130,9 +138,11 @@ export function InviteTeammateModal({
                 onClick={onClose}
                 disabled={inviteMutation.isPending}
               >
-                Cancel
+                {t("common.actions.cancel")}
               </Button>
-              <form.SubmitButton>Send invite</form.SubmitButton>
+              <form.SubmitButton>
+                {t("settings.team.invite.send")}
+              </form.SubmitButton>
             </DialogFooter>
           </form.Form>
         </form.AppForm>

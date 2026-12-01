@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { EmptyState } from "@/client/components/EmptyState";
+import { useI18n } from "@/client/i18n";
 import {
   Alert,
   AlertDescription,
@@ -32,6 +33,7 @@ export function ErrorState({
   action?: ReactNode;
   variant?: "inline" | "card" | "page";
 }) {
+  const { t } = useI18n();
   const button =
     action ??
     (onRetry ? (
@@ -41,7 +43,7 @@ export function ErrorState({
         pending={isRetrying}
         onClick={onRetry}
       >
-        Try again
+        {t("common.actions.retry")}
       </Button>
     ) : null);
 
@@ -51,7 +53,7 @@ export function ErrorState({
         kind="error"
         variant="plain"
         size="lg"
-        title={title ?? "Something went wrong"}
+        title={title ?? t("common.errors.somethingWentWrong")}
         description={message}
         action={button}
       />

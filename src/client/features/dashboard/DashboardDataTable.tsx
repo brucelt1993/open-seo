@@ -26,6 +26,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/client/components/ui/select";
+import { useI18n } from "@/client/i18n";
 
 type Filter = { id: string; label: string; kind: "text" | "number" | "follow" };
 export function DashboardDataTable<T>({
@@ -37,7 +38,7 @@ export function DashboardDataTable<T>({
   resetKey,
   isLoading,
   error,
-  empty = { title: "No results yet" },
+  empty,
 }: {
   rows: T[];
   columns: ColumnDef<T>[];
@@ -51,6 +52,7 @@ export function DashboardDataTable<T>({
   error?: ReactNode;
   empty?: ComponentProps<typeof DataTable>["empty"];
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const table = useDataTable({
     data: rows,
@@ -80,7 +82,7 @@ export function DashboardDataTable<T>({
       onClearFilters={clear}
       isLoading={isLoading}
       error={error}
-      empty={empty}
+      empty={empty ?? { title: t("dashboard.table.noResults") }}
       toolbar={
         <>
           {tabs}
@@ -130,9 +132,22 @@ export function DashboardDataTable<T>({
                       {filter.kind === "follow" ? (
                         <Select
                           items={[
-                            { value: "all", label: "All links" },
-                            { value: "Follow", label: "Follow" },
-                            { value: "Nofollow", label: "Nofollow" },
+                            {
+                              value: "all",
+                              label: t("dashboard.table.allLinks"),
+                            },
+                            {
+                              value: "Follow",
+                              label: t(
+                                "dashboard.backlinksTab.linkType.follow",
+                              ),
+                            },
+                            {
+                              value: "Nofollow",
+                              label: t(
+                                "dashboard.backlinksTab.linkType.nofollow",
+                              ),
+                            },
                           ]}
                           value={typeof value === "string" ? value : "all"}
                           onValueChange={(v) =>
@@ -143,15 +158,21 @@ export function DashboardDataTable<T>({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="all">All links</SelectItem>
-                            <SelectItem value="Follow">Follow</SelectItem>
-                            <SelectItem value="Nofollow">Nofollow</SelectItem>
+                            <SelectItem value="all">
+                              {t("dashboard.table.allLinks")}
+                            </SelectItem>
+                            <SelectItem value="Follow">
+                              {t("dashboard.backlinksTab.linkType.follow")}
+                            </SelectItem>
+                            <SelectItem value="Nofollow">
+                              {t("dashboard.backlinksTab.linkType.nofollow")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       ) : (
                         <Input
                           aria-label={filter.label}
-                          placeholder="Contains…"
+                          placeholder={t("dashboard.table.containsPlaceholder")}
                           value={typeof value === "string" ? value : ""}
                           onChange={(e) =>
                             column.setFilterValue(e.target.value)

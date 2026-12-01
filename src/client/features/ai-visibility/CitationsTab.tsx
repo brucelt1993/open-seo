@@ -32,6 +32,7 @@ import {
 } from "@/shared/ai-visibility";
 import { EngineLabel } from "./EngineLabel";
 import { EngineFilter } from "./EngineFilter";
+import { RichText, useI18n } from "@/client/i18n";
 import { AiQueryError, aiVisibilityKey } from "./shared";
 
 export function CitationsTab({
@@ -45,6 +46,7 @@ export function CitationsTab({
   runId: string | undefined;
   collecting: boolean;
 }) {
+  const { t } = useI18n();
   const [groupBy, setGroupBy] = useState<"url" | "domain">("url");
   const [ownership, setOwnership] = useState<
     "all" | "own" | "competitor" | "other"
@@ -54,6 +56,15 @@ export function CitationsTab({
   );
   const [cursor, setCursor] = useState<string | undefined>();
   const engines = selectedEngines ?? state.engines;
+  const ownershipItems = [
+    { value: "all", label: t("aiVisibility.citations.ownership.all") },
+    { value: "own", label: t("aiVisibility.citations.ownership.own") },
+    {
+      value: "competitor",
+      label: t("aiVisibility.citations.ownership.competitor"),
+    },
+    { value: "other", label: t("aiVisibility.citations.ownership.other") },
+  ] as const;
   const query = useQuery({
     queryKey: [
       ...aiVisibilityKey(projectId),
@@ -86,8 +97,16 @@ export function CitationsTab({
           <SegmentedToggle
             showLabels
             items={[
-              { value: "url", label: "Pages", icon: null },
-              { value: "domain", label: "Domains", icon: null },
+              {
+                value: "url",
+                label: t("aiVisibility.citations.groupBy.pages"),
+                icon: null,
+              },
+              {
+                value: "domain",
+                label: t("aiVisibility.citations.groupBy.domains"),
+                icon: null,
+              },
             ]}
             value={groupBy}
             onChange={(value) => {
@@ -96,21 +115,24 @@ export function CitationsTab({
             }}
           />
           <Select
-            items={OWNERSHIP_ITEMS}
+            items={ownershipItems}
             value={ownership}
             onValueChange={(value) => {
-              const item = OWNERSHIP_ITEMS.find(
+              const item = ownershipItems.find(
                 (option) => option.value === value,
               );
               if (item) setOwnership(item.value);
               reset();
             }}
           >
-            <SelectTrigger size="sm" aria-label="Filter source ownership">
+            <SelectTrigger
+              size="sm"
+              aria-label={t("aiVisibility.citations.filterOwnershipAriaLabel")}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {OWNERSHIP_ITEMS.map((item) => (
+              {ownershipItems.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}
                 </SelectItem>
@@ -119,7 +141,7 @@ export function CitationsTab({
           </Select>
           {state.engines.length > 1 && (
             <EngineFilter
-              label="Filter sources by engine"
+              label={t("aiVisibility.citations.filterEngineAriaLabel")}
               engines={state.engines}
               value={engines}
               onChange={(next) => {
@@ -132,15 +154,20 @@ export function CitationsTab({
       )}
       {!runId ? (
         <p className="p-10 text-center text-sm text-muted-foreground">
-          Run{" "}
-          <Link
-            to="/p/$projectId/ai-visibility"
-            params={{ projectId }}
-            className="text-foreground underline underline-offset-4"
-          >
-            prompt tracking
-          </Link>{" "}
-          to see which pages AI answers cite.
+          <RichText
+            id="aiVisibility.citations.noRunHint"
+            components={{
+              link: (children) => (
+                <Link
+                  to="/p/$projectId/ai-visibility"
+                  params={{ projectId }}
+                  className="text-foreground underline underline-offset-4"
+                >
+                  {children}
+                </Link>
+              ),
+            }}
+          />
         </p>
       ) : query.isPending ? (
         <SkeletonTableRows rows={6} columns={5} className="p-4" />
@@ -154,8 +181,8 @@ export function CitationsTab({
       ) : !query.data.rows.length ? (
         <p className="p-10 text-center text-sm text-muted-foreground">
           {collecting
-            ? "Collecting answers. Cited pages appear here as answers arrive."
-            : "No citations match these filters."}
+            ? t("aiVisibility.citations.collectingEmpty")
+            : t("aiVisibility.citations.filteredEmpty")}
         </p>
       ) : (
         <SourcesTable
@@ -174,7 +201,7 @@ export function CitationsTab({
             disabled={!cursor}
             onClick={() => setCursor(undefined)}
           >
-            First page
+            {t("aiVisibility.citations.firstPage")}
           </Button>
           <Button
             variant="ghost"
@@ -182,20 +209,13 @@ export function CitationsTab({
             disabled={!query.data?.nextCursor}
             onClick={() => setCursor(query.data?.nextCursor ?? undefined)}
           >
-            Next page <ArrowRight />
+            {t("aiVisibility.citations.nextPage")} <ArrowRight />
           </Button>
         </div>
       )}
     </>
   );
 }
-
-const OWNERSHIP_ITEMS = [
-  { value: "all", label: "All ownership" },
-  { value: "own", label: "Your domains" },
-  { value: "competitor", label: "Competitor domains" },
-  { value: "other", label: "Third-party domains" },
-] as const;
 
 function SourcesTable({
   projectId,
@@ -210,18 +230,21 @@ function SourcesTable({
   groupBy: "url" | "domain";
   engines: AiEngine[];
 }) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState<string | null>(null);
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>
-            {groupBy === "domain" ? "Domain" : "Cited page"}
+            {groupBy === "domain"
+              ? t("aiVisibility.citations.columns.domain")
+              : t("aiVisibility.citations.columns.citedPage")}
           </TableHead>
-          <TableHead>Ownership</TableHead>
-          <TableHead>Answers</TableHead>
-          <TableHead>Prompts</TableHead>
-          <TableHead>Engines</TableHead>
+          <TableHead>{t("aiVisibility.citations.columns.ownership")}</TableHead>
+          <TableHead>{t("aiVisibility.citations.columns.answers")}</TableHead>
+          <TableHead>{t("aiVisibility.citations.columns.prompts")}</TableHead>
+          <TableHead>{t("aiVisibility.citations.columns.engines")}</TableHead>
           <TableHead />
         </TableRow>
       </TableHeader>
@@ -259,6 +282,7 @@ function SourceRow({
   expanded: boolean;
   onExpand: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <>
       <TableRow
@@ -279,13 +303,13 @@ function SourceRow({
         </TableCell>
         <TableCell className="whitespace-nowrap text-xs">
           {row.ownership === "own"
-            ? "Your domain"
+            ? t("aiVisibility.citations.rowOwnership.own")
             : row.ownership === "competitor"
-              ? "Competitor"
-              : "Third party"}
+              ? t("aiVisibility.citations.rowOwnership.competitor")
+              : t("aiVisibility.citations.rowOwnership.other")}
         </TableCell>
-        <TableCell>{row.answerCount}</TableCell>
-        <TableCell>{row.promptCount}</TableCell>
+        <TableCell>{formatNumber(row.answerCount)}</TableCell>
+        <TableCell>{formatNumber(row.promptCount)}</TableCell>
         <TableCell>
           <div className="flex flex-wrap items-center gap-3">
             {engines.map((tracked) => {
@@ -299,7 +323,7 @@ function SourceRow({
                   className={`flex items-center gap-1 text-xs tabular-nums ${count ? "" : "text-muted-foreground/60"}`}
                 >
                   <EngineLabel engine={tracked} />
-                  {count ?? "–"}
+                  {count != null ? formatNumber(count) : "–"}
                 </span>
               );
             })}
@@ -311,7 +335,9 @@ function SourceRow({
             variant="ghost"
             size="icon-sm"
             aria-expanded={expanded}
-            aria-label={`Show prompts that cited ${row.title || row.url || row.domain}`}
+            aria-label={t("aiVisibility.citations.expandAriaLabel", {
+              source: row.title || row.url || row.domain,
+            })}
           >
             {expanded ? <ChevronDown /> : <ChevronRight />}
           </Button>

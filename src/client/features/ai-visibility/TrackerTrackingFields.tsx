@@ -8,13 +8,14 @@ import {
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
+import { useI18n } from "@/client/i18n";
 import {
   AI_UNSUPPORTED_LOCATIONS,
-  aiCountryLabel,
   type AiCapability,
   type AiEngine,
   type AiTrackerState,
 } from "@/shared/ai-visibility";
+import { localizeAiCountry } from "./shared";
 
 export type TrackerDraft = {
   locationCode: number;
@@ -37,9 +38,16 @@ export function TrackerTrackingFields({
   // Base UI checkboxes aren't native inputs, so a disabled <fieldset> misses them.
   disabled: boolean;
 }) {
-  const country = aiCountryLabel(value.locationCode);
+  const { t, locale, formatCountryName } = useI18n();
+  const country = localizeAiCountry(
+    value.locationCode,
+    locale,
+    formatCountryName,
+    t,
+  );
   const engineGroup = (
     title: string,
+    infoAriaLabel: string,
     help: string,
     capabilities: AiCapability[],
   ) => (
@@ -51,7 +59,7 @@ export function TrackerTrackingFields({
             render={
               <button
                 type="button"
-                aria-label={`About ${title.toLowerCase()}`}
+                aria-label={infoAriaLabel}
                 className="text-muted-foreground"
               />
             }
@@ -105,7 +113,10 @@ export function TrackerTrackingFields({
                 )}
               </TooltipTrigger>
               <TooltipContent>
-                {capability.label} can't collect answers in {country}.
+                {t("aiVisibilitySetup.trackingFields.unsupportedCountry", {
+                  engine: capability.label,
+                  country,
+                })}
               </TooltipContent>
             </Tooltip>
           );
@@ -116,13 +127,15 @@ export function TrackerTrackingFields({
   return (
     <section className="space-y-5">
       {engineGroup(
-        "Scraped responses",
-        "Answers as users see them in each AI app.",
+        t("aiVisibilitySetup.trackingFields.scrapedTitle"),
+        t("aiVisibilitySetup.trackingFields.scrapedInfoAriaLabel"),
+        t("aiVisibilitySetup.trackingFields.scrapedHelp"),
         state.capabilities.filter((capability) => !capability.modelApi),
       )}
       {engineGroup(
-        "API responses",
-        "Answers from each model's API, with web search.",
+        t("aiVisibilitySetup.trackingFields.apiTitle"),
+        t("aiVisibilitySetup.trackingFields.apiInfoAriaLabel"),
+        t("aiVisibilitySetup.trackingFields.apiHelp"),
         state.capabilities.filter((capability) => capability.modelApi),
       )}
       <ProjectMarketFields

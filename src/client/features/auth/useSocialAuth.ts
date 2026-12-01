@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useI18n } from "@/client/i18n";
+import { getAuthErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
 import { toAuthCallbackURL } from "@/lib/auth-redirect";
@@ -17,9 +19,17 @@ export function useSocialAuth(
     postSignupRedirect?: string;
   },
 ) {
+  const { t } = useI18n();
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isSignUp = postSignupRedirect !== undefined;
+
+  const fallbackMessage = t(
+    isSignUp
+      ? "auth.social.signUpUnavailable"
+      : "auth.social.signInUnavailable",
+    { provider: PROVIDER_LABELS[provider] },
+  );
 
   async function start() {
     setError(null);
@@ -48,14 +58,12 @@ export function useSocialAuth(
               ...destination,
             });
       if (!result.error) return;
-      setError(result.error.message || fallbackMessage);
+      setError(getAuthErrorMessage(result.error, fallbackMessage));
     } catch {
       setError(fallbackMessage);
     }
     setIsStarting(false);
   }
-
-  const fallbackMessage = `${PROVIDER_LABELS[provider]} ${isSignUp ? "sign up" : "sign in"} is not available right now.`;
 
   return { isStarting, error, start, clearError: () => setError(null) };
 }

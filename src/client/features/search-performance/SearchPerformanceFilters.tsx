@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { DataTableFilterToggle } from "@/client/components/table/DataTableToolbar";
 import { Badge } from "@/client/components/ui/badge";
@@ -13,6 +13,7 @@ import {
 import { Spinner } from "@/client/components/ui/spinner";
 import type { Report } from "@/client/features/search-performance/SearchPerformanceColumns";
 import { DateRangeSelect } from "@/client/features/search-performance/SearchPerformanceSelects";
+import { useI18n } from "@/client/i18n";
 import {
   GSC_BRANDED_CLASSIFICATIONS,
   type GscBrandedClassification,
@@ -28,35 +29,22 @@ import {
 // Sentinel for "no filter" in the selects; never written to the URL.
 const ALL = "ALL";
 
-const TYPE_LABELS: Record<SearchPerformanceType, string> = {
-  web: "Web search",
-  discover: "Discover",
-  googleNews: "Google News",
-};
-const BRAND_LABELS: Record<GscBrandedClassification, string> = {
-  BRANDED: "Branded",
-  NON_BRANDED: "Non-branded",
-};
-const DEVICE_LABELS: Record<SearchPerformanceDevice, string> = {
-  DESKTOP: "Desktop",
-  MOBILE: "Mobile",
-  TABLET: "Tablet",
-};
-const TYPE_ITEMS = SEARCH_PERFORMANCE_TYPES.map((value) => ({
-  value,
-  label: TYPE_LABELS[value],
-}));
-const BRAND_ITEMS = [
-  { value: ALL, label: "All queries" },
-  ...GSC_BRANDED_CLASSIFICATIONS.map((value) => ({
-    value,
-    label: BRAND_LABELS[value],
-  })),
-];
-const DEVICE_ITEMS = [
-  { value: ALL, label: "All devices" },
-  ...GSC_DEVICES.map((value) => ({ value, label: DEVICE_LABELS[value] })),
-];
+const TYPE_KEYS = {
+  web: "searchPerformance.filters.type.web",
+  discover: "searchPerformance.filters.type.discover",
+  googleNews: "searchPerformance.filters.type.googleNews",
+} as const satisfies Record<SearchPerformanceType, string>;
+
+const BRAND_KEYS = {
+  BRANDED: "searchPerformance.filters.brand.branded",
+  NON_BRANDED: "searchPerformance.filters.brand.nonBranded",
+} as const satisfies Record<GscBrandedClassification, string>;
+
+const DEVICE_KEYS = {
+  DESKTOP: "searchPerformance.filters.device.desktop",
+  MOBILE: "searchPerformance.filters.device.mobile",
+  TABLET: "searchPerformance.filters.device.tablet",
+} as const satisfies Record<SearchPerformanceDevice, string>;
 
 function FilterSelect({
   label,
@@ -116,7 +104,36 @@ export function SearchPerformanceFilterBar({
   defaultOpen: boolean;
   onSearchChange: (update: Partial<SearchPerformanceSearch>) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const [open, setOpen] = useState(defaultOpen);
+  const typeItems = useMemo(
+    () =>
+      SEARCH_PERFORMANCE_TYPES.map((value) => ({
+        value,
+        label: t(TYPE_KEYS[value]),
+      })),
+    [t],
+  );
+  const brandItems = useMemo(
+    () => [
+      { value: ALL, label: t("searchPerformance.filters.allQueries") },
+      ...GSC_BRANDED_CLASSIFICATIONS.map((value) => ({
+        value,
+        label: t(BRAND_KEYS[value]),
+      })),
+    ],
+    [t],
+  );
+  const deviceItems = useMemo(
+    () => [
+      { value: ALL, label: t("searchPerformance.filters.allDevices") },
+      ...GSC_DEVICES.map((value) => ({
+        value,
+        label: t(DEVICE_KEYS[value]),
+      })),
+    ],
+    [t],
+  );
   const type = search.type ?? "web";
   const isWeb = type === "web";
   const device = type === "discover" ? undefined : search.device;
@@ -131,7 +148,7 @@ export function SearchPerformanceFilterBar({
     Number(Boolean(search.country)) +
     Number(Boolean(brand));
   const countryItems = [
-    { value: ALL, label: "All countries" },
+    { value: ALL, label: t("searchPerformance.filters.allCountries") },
     ...(search.country && !countries.some((row) => row.key === search.country)
       ? [{ value: search.country, label: search.country.toUpperCase() }]
       : []),
@@ -174,9 +191,15 @@ export function SearchPerformanceFilterBar({
         <div className="space-y-3 rounded-xl border border-border bg-card px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold">Refine results</p>
+              <p className="text-sm font-semibold">
+                {t("common.table.refineResults")}
+              </p>
               {activeCount > 0 ? (
-                <Badge size="sm">{activeCount} active</Badge>
+                <Badge size="sm">
+                  {t("common.table.activeFilters", {
+                    count: formatNumber(activeCount),
+                  })}
+                </Badge>
               ) : null}
             </div>
             <Button
@@ -194,23 +217,25 @@ export function SearchPerformanceFilterBar({
               }
             >
               <RotateCcw data-icon="inline-start" />
-              Clear all
+              {t("common.table.clearAll")}
             </Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <FilterSelect
-              label="Search type"
-              items={TYPE_ITEMS}
+              label={t("searchPerformance.filters.searchType")}
+              items={typeItems}
               value={type}
               onChange={(value) => {
-                const next = SEARCH_PERFORMANCE_TYPES.find((t) => t === value);
+                const next = SEARCH_PERFORMANCE_TYPES.find(
+                  (item) => item === value,
+                );
                 if (next && next !== type) applyType(next);
               }}
             />
             {type === "discover" ? null : (
               <FilterSelect
-                label="Device"
-                items={DEVICE_ITEMS}
+                label={t("searchPerformance.filters.device")}
+                items={deviceItems}
                 value={device ?? ALL}
                 onChange={(value) =>
                   apply({ device: GSC_DEVICES.find((d) => d === value) })
@@ -218,7 +243,7 @@ export function SearchPerformanceFilterBar({
               />
             )}
             <FilterSelect
-              label="Country"
+              label={t("searchPerformance.filters.country")}
               items={countryItems}
               value={search.country ?? ALL}
               onChange={(value) =>
@@ -229,8 +254,8 @@ export function SearchPerformanceFilterBar({
                 unless a brand from the URL still needs clearing. */}
             {isWeb && (brand || !brandUnavailable) ? (
               <FilterSelect
-                label="Branded"
-                items={BRAND_ITEMS}
+                label={t("searchPerformance.filters.branded")}
+                items={brandItems}
                 value={brand ?? ALL}
                 onChange={(value) => {
                   const next = GSC_BRANDED_CLASSIFICATIONS.find(

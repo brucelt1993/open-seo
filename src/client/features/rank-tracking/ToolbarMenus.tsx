@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
+import { pluralKey, useI18n } from "@/client/i18n";
 
 function ItemText({
   label,
@@ -39,7 +40,9 @@ export function MoreMenu({
   trackedKeywordCount: number;
   hasData: boolean;
 }) {
+  const { t, formatNumber } = useI18n();
   const [confirmingRefresh, setConfirmingRefresh] = useState(false);
+  const moreActionsLabel = t("rankTracking.moreMenu.ariaLabel");
   return (
     <>
       <DropdownMenu>
@@ -48,8 +51,8 @@ export function MoreMenu({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="More actions"
-              title="More actions"
+              aria-label={moreActionsLabel}
+              title={moreActionsLabel}
             />
           }
         >
@@ -59,8 +62,12 @@ export function MoreMenu({
           <DropdownMenuItem onClick={onCheckNow} disabled={checkBusy}>
             <Play />
             <ItemText
-              label={checkBusy ? "Running..." : "Check rankings"}
-              description="Fetch current Google positions"
+              label={
+                checkBusy
+                  ? t("rankTracking.moreMenu.running")
+                  : t("rankTracking.moreMenu.checkRankings")
+              }
+              description={t("rankTracking.moreMenu.checkRankingsDesc")}
             />
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -70,27 +77,33 @@ export function MoreMenu({
             <RefreshCw className={metricsRefreshing ? "animate-spin" : ""} />
             <ItemText
               label={
-                metricsRefreshing ? "Refreshing..." : "Update keyword stats"
+                metricsRefreshing
+                  ? t("rankTracking.moreMenu.refreshing")
+                  : t("rankTracking.moreMenu.updateStats")
               }
-              description="Volume, difficulty & CPC — not rankings"
+              description={t("rankTracking.moreMenu.updateStatsDesc")}
             />
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {confirmingRefresh ? (
         <ConfirmDialog
-          title="Update keyword stats?"
-          confirmLabel="Update stats"
+          title={t("rankTracking.moreMenu.confirmTitle")}
+          confirmLabel={t("rankTracking.moreMenu.confirmAction")}
           onConfirm={() => {
             setConfirmingRefresh(false);
             onRefreshMetrics();
           }}
           onClose={() => setConfirmingRefresh(false)}
         >
-          This fetches new volume, difficulty, and CPC for all{" "}
-          {trackedKeywordCount} tracked keyword
-          {trackedKeywordCount !== 1 ? "s" : ""}. Each keyword uses credits.
-          Rankings do not change.
+          {t(
+            pluralKey(
+              trackedKeywordCount,
+              "rankTracking.moreMenu.confirmBodyOne",
+              "rankTracking.moreMenu.confirmBodyOther",
+            ),
+            { count: formatNumber(trackedKeywordCount) },
+          )}
         </ConfirmDialog>
       ) : null}
     </>

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { RichText, useI18n } from "@/client/i18n";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { pageHead } from "@/client/lib/pageHead";
 import { authClient } from "@/lib/auth-client";
@@ -18,7 +19,7 @@ const loginResultSchema = z.object({ path: z.string() });
  * the visitor in to that person's account.
  */
 export const Route = createFileRoute("/stripe-projects/login")({
-  head: () => pageHead("Sign in"),
+  head: () => pageHead("nav.signIn"),
   beforeLoad: () => {
     if (!isHostedClientAuthMode()) throw notFound();
   },
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/stripe-projects/login")({
 });
 
 function StripeProjectsLoginPage() {
+  const { t } = useI18n();
   const account = Route.useLoaderData();
   const { token } = Route.useSearch();
   const [pending, setPending] = useState(false);
@@ -59,12 +61,17 @@ function StripeProjectsLoginPage() {
     return (
       <AuthPageShell>
         <AuthPageCard
-          title="This link has expired"
-          helperText="Sign-in links work once and last ten minutes."
+          title={t("auth.stripeProjects.expiredTitle")}
+          helperText={t("auth.stripeProjects.expiredHelper")}
         >
           <Alert>
             <AlertDescription>
-              Run <code>stripe projects open openseo</code> again for a new one.
+              <RichText
+                id="auth.stripeProjects.expiredInstructions"
+                components={{
+                  code: (children) => <code>{children}</code>,
+                }}
+              />
             </AlertDescription>
           </Alert>
           <Button
@@ -73,7 +80,7 @@ function StripeProjectsLoginPage() {
             variant="secondary"
             className="w-full"
           >
-            Sign in another way
+            {t("auth.stripeProjects.signInAnotherWay")}
           </Button>
         </AuthPageCard>
       </AuthPageShell>
@@ -83,14 +90,16 @@ function StripeProjectsLoginPage() {
   return (
     <AuthPageShell>
       <AuthPageCard
-        title="Sign in to OpenSEO"
-        helperText={`You opened this from Stripe Projects. You'll be signed in as ${account.email}.`}
+        title={t("auth.stripeProjects.signInTitle")}
+        helperText={t("auth.stripeProjects.signInHelper", {
+          email: account.email,
+        })}
       >
         <Button className="w-full" disabled={pending} onClick={signIn}>
-          Continue as {account.email}
+          {t("auth.stripeProjects.continueAs", { email: account.email })}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
-          Not your account? Close this page.
+          {t("auth.stripeProjects.notYourAccount")}
         </p>
       </AuthPageCard>
     </AuthPageShell>

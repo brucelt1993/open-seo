@@ -9,14 +9,16 @@ import {
   parseIntentFilter,
   toggleIntentFilter,
 } from "@/client/features/keywords/keywordResearchTypes";
-import { INTENT_LABELS } from "@/client/features/keywords/components/IntentBadge";
+import { INTENT_LABEL_KEYS } from "@/client/features/keywords/components/IntentBadge";
+import { useI18n } from "@/client/i18n";
 import type { KeywordResearchControllerState } from "./types";
 
 type FiltersForm = KeywordResearchControllerState["filtersForm"];
 
 export function FilterIntentSelect({ form }: { form: FiltersForm }) {
+  const { t } = useI18n();
   return (
-    <DataTableFilterGroup label="Intent">
+    <DataTableFilterGroup label={t("keywords.filters.intent")}>
       <form.Field name="intents">
         {(field) => {
           const selected = parseIntentFilter(field.state.value);
@@ -35,7 +37,7 @@ export function FilterIntentSelect({ form }: { form: FiltersForm }) {
                     )
                   }
                 >
-                  {INTENT_LABELS[intent]}
+                  {t(INTENT_LABEL_KEYS[intent])}
                 </Toggle>
               ))}
             </div>

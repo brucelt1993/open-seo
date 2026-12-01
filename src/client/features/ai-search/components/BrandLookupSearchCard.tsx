@@ -5,6 +5,7 @@ import { ResearchScopeSelect } from "@/client/components/ResearchScopeSelect";
 import { SearchCard, SearchInput } from "@/client/components/SearchCard";
 import { Field, FieldDescription } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
+import { RichText, useI18n } from "@/client/i18n";
 import type { ResearchScope } from "@/shared/researchScope";
 import { BRAND_LOOKUP_MAX_INPUT_LENGTH } from "@/types/schemas/ai-search";
 
@@ -58,9 +59,12 @@ export function BrandLookupSearchCard({
   isLoading,
   validationError,
 }: Props) {
+  const { t } = useI18n();
   const hasCompetitors = competitors.trim().length > 0;
   const queryError = validationError?.field === "query";
   const competitorsError = validationError?.field === "competitors";
+  const cost = BRAND_LOOKUP_DISPLAYED_COST_USD.toFixed(2);
+  const competitorCost = BRAND_LOOKUP_COMPETITOR_DISPLAYED_COST_USD.toFixed(2);
 
   return (
     <SearchCard
@@ -72,42 +76,56 @@ export function BrandLookupSearchCard({
         <>
           <Field>
             <Input
-              placeholder="Add competitors (comma-separated)"
+              placeholder={t(
+                "aiSearch.brandLookup.search.competitorsPlaceholder",
+              )}
               value={competitors}
               onChange={(event) => onCompetitorsChange(event.target.value)}
               autoComplete="off"
               spellCheck={false}
-              aria-label="Competitors"
+              aria-label={t("aiSearch.brandLookup.search.competitorsAriaLabel")}
               aria-invalid={competitorsError || undefined}
               aria-describedby={
                 competitorsError ? "brand-lookup-input-error" : undefined
               }
             />
             <FieldDescription>
-              Add up to 5 competitor brands or domains to see your Share of
-              Voice.
+              {t("aiSearch.brandLookup.search.competitorsDescription")}
             </FieldDescription>
           </Field>
           <p className="text-xs text-muted-foreground tabular-nums">
-            Est.{" "}
-            <span className="font-medium text-foreground">
-              ${BRAND_LOOKUP_DISPLAYED_COST_USD.toFixed(2)}
-            </span>
             {hasCompetitors ? (
-              <span>
-                {" "}
-                plus ~$
-                {BRAND_LOOKUP_COMPETITOR_DISPLAYED_COST_USD.toFixed(2)} to
-                compare competitors
-              </span>
-            ) : null}
+              <RichText
+                id="aiSearch.brandLookup.search.estimatedCostWithCompetitors"
+                values={{ cost, competitorCost }}
+                components={{
+                  price: (children) => (
+                    <span className="font-medium text-foreground">
+                      {children}
+                    </span>
+                  ),
+                }}
+              />
+            ) : (
+              <RichText
+                id="aiSearch.brandLookup.search.estimatedCost"
+                values={{ cost }}
+                components={{
+                  price: (children) => (
+                    <span className="font-medium text-foreground">
+                      {children}
+                    </span>
+                  ),
+                }}
+              />
+            )}
           </p>
         </>
       }
     >
       <SearchInput
-        placeholder="Enter a brand name or domain"
-        aria-label="Brand name or domain"
+        placeholder={t("aiSearch.brandLookup.search.queryPlaceholder")}
+        aria-label={t("aiSearch.brandLookup.search.queryAriaLabel")}
         value={query}
         maxLength={BRAND_LOOKUP_MAX_INPUT_LENGTH}
         onChange={(event) => onQueryChange(event.target.value)}

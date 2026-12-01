@@ -8,6 +8,13 @@ import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Progress } from "@/client/components/ui/progress";
 import {
+  formatDateTime,
+  formatNumber,
+  tSync,
+  useI18n,
+  type AppLocale,
+} from "@/client/i18n";
+import {
   getAiResearchSetup,
   getAiVisibilityRun,
   getAiVisibilityTracker,
@@ -16,6 +23,16 @@ import {
   listAiResearchKeywords,
 } from "@/serverFunctions/ai-visibility";
 import type { AiRun, AiTrackerState } from "@/shared/ai-visibility";
+import { RUN_STATUS_KEYS } from "./aiVisibilityLabels";
+
+export {
+  localizeAiCountry,
+  localizeAiFailureMessage,
+  localizeAiLiveRunDuration,
+  localizeAiMarket,
+  localizeNoAnswerLabel,
+  localizeObservationStatus,
+} from "./aiVisibilityLabels";
 
 export const aiVisibilityKey = (projectId: string) => [
   "aiVisibility",
@@ -167,19 +184,21 @@ export function AiQueryError({
   error: unknown;
   retry?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <QueryError
       error={error}
-      fallback="Could not load AI visibility. Please try again."
+      fallback={t("aiVisibility.errors.loadFailed")}
       onRetry={retry}
     />
   );
 }
 
 export function AiLoading() {
+  const { t } = useI18n();
   return (
     <div className="flex justify-center py-12">
-      <Spinner size="sm" label="Loading AI visibility…" />
+      <Spinner size="sm" label={t("aiVisibility.loading")} />
     </div>
   );
 }
@@ -191,33 +210,44 @@ export function AiMatchBadge({
   value: boolean;
   positive?: "Mentioned" | "Cited";
 }) {
-  return (
-    <Badge variant={value ? "success" : "secondary"}>
-      {value ? positive : positive === "Cited" ? "Not cited" : "Not mentioned"}
-    </Badge>
+  const { t } = useI18n();
+  const label = value
+    ? positive === "Cited"
+      ? t("aiVisibility.matchBadge.cited")
+      : t("aiVisibility.matchBadge.mentioned")
+    : positive === "Cited"
+      ? t("aiVisibility.matchBadge.notCited")
+      : t("aiVisibility.matchBadge.notMentioned");
+  return <Badge variant={value ? "success" : "secondary"}>{label}</Badge>;
+}
+
+export function aiDate(value: string | null, locale?: AppLocale) {
+  if (!value) return "—";
+  const formatted = formatDateTime(value, undefined, locale);
+  return formatted || tSync("common.status.unavailable");
+}
+
+export function aiRate(count: number, eligible: number, locale?: AppLocale) {
+  return eligible
+    ? `${formatNumber(Math.round((count / eligible) * 100), undefined, locale)}%`
+    : "—";
+}
+
+export function aiMoney(value: number, locale?: AppLocale) {
+  return formatNumber(
+    value,
+    {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: value > 0 && value < 1 ? 4 : 2,
+    },
+    locale,
   );
 }
 
-export function aiDate(value: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unavailable" : date.toLocaleString();
-}
-
-export function aiRate(count: number, eligible: number) {
-  return eligible ? `${Math.round((count / eligible) * 100)}%` : "—";
-}
-
-export function aiMoney(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: value > 0 && value < 1 ? 4 : 2,
-  }).format(value);
-}
-
 export function AiRunStatus({ run }: { run: AiRun }) {
+  const { t, locale, formatNumber: fmt } = useI18n();
   const pending = run.status === "running" || run.status === "queued";
   return (
     <div
@@ -228,23 +258,36 @@ export function AiRunStatus({ run }: { run: AiRun }) {
         <span className="flex items-center gap-2 font-medium">
           {pending && <Loader2 className="size-4 animate-spin" />}
           {run.trigger === "manual"
-            ? "One-off run"
+            ? t("aiVisibility.runStatus.oneOffRun")
             : run.trigger === "baseline"
-              ? "First scheduled run"
-              : "Scheduled run"}
-          <Badge variant="secondary">{run.status}</Badge>
+              ? t("aiVisibility.runStatus.firstScheduledRun")
+              : t("aiVisibility.runStatus.scheduledRun")}
+          <Badge variant="secondary">{t(RUN_STATUS_KEYS[run.status])}</Badge>
         </span>
         <span className="text-xs text-muted-foreground">
-          {aiDate(run.createdAt)}
+          {aiDate(run.createdAt, locale)}
         </span>
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <span>
-          {run.completed} of {run.expected} answers collected
+          {t("aiVisibility.runStatus.collected", {
+            completed: fmt(run.completed),
+            expected: fmt(run.expected),
+          })}
         </span>
-        {run.pending > 0 && <span>{run.pending} pending</span>}
+        {run.pending > 0 && (
+          <span>
+            {t("aiVisibility.runStatus.pendingCount", {
+              count: fmt(run.pending),
+            })}
+          </span>
+        )}
         {run.failed > 0 && (
-          <span className="text-destructive">{run.failed} failed</span>
+          <span className="text-destructive">
+            {t("aiVisibility.runStatus.failedCount", {
+              count: fmt(run.failed),
+            })}
+          </span>
         )}
       </div>
       {pending && (
@@ -260,6 +303,7 @@ export function PromptTrackingWithoutUpgradeButton({
 }: {
   projectId: string;
 }) {
+  const { t } = useI18n();
   return (
     <Button
       size="lg"
@@ -267,7 +311,7 @@ export function PromptTrackingWithoutUpgradeButton({
       nativeButton={false}
       render={<Link to="/p/$projectId/ai-visibility" params={{ projectId }} />}
     >
-      Use Prompt Tracking without upgrading
+      {t("aiVisibility.useWithoutUpgrading")}
     </Button>
   );
 }

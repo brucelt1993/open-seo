@@ -1,0 +1,147 @@
+import type { keywordsEn } from "../en/keywords";
+
+export const keywordsZhCn = {
+  "keywords.page.description": "发掘关键词灵感、搜索需求与高潜力排名机会。",
+  "keywords.searchTabs.ariaLabel": "搜索标签页",
+  "keywords.searchTabs.closeAriaLabel": "关闭 {label} 标签页",
+  "keywords.searchBar.placeholder":
+    "输入关键词，或使用通配符模式，例如 best * for dogs",
+  "keywords.searchBar.ariaLabel": "关键词",
+  "keywords.searchBar.cityLabel": "城市",
+  "keywords.searchBar.cityTooltip":
+    "查询单个城市、区县或地区的搜索量；留空则查询整个国家/地区。",
+  "keywords.searchBar.googleAdsNotice":
+    "该国家/地区的关键词数据来自 Google Ads——提供搜索量、CPC 和趋势数据，暂不提供难度评分与搜索意图。",
+  "keywords.options.trigger": "选项",
+  "keywords.options.resultsLabel": "结果数量",
+  "keywords.options.resultsCount": "{count} 条结果",
+  "keywords.options.sourceLabel": "关键词来源",
+  "keywords.options.modes.auto": "自动",
+  "keywords.options.modes.suggestions": "词组匹配",
+  "keywords.options.modes.ideas": "分类拓展",
+  "keywords.options.modes.related": "相关搜索",
+  "keywords.options.googleAdsOnlyNote":
+    "仅使用 Google Ads 数据的国家/地区暂不支持此项。",
+  "keywords.options.clickstreamLabel": "Clickstream 精准搜索量",
+  "keywords.options.clickstreamLocalHelp":
+    "本地结果暂不支持此项。Clickstream 数据仅覆盖国家/地区整体。",
+  "keywords.options.clickstreamHelp":
+    "Google 会将近义词合并为一个总搜索量；开启后将估算每个关键词的独立搜索量。需消耗 2 倍额度。",
+  "keywords.options.groupKeywordsLabel": "聚合近义词",
+  "keywords.validation.emptyKeyword": "请至少输入一个关键词。",
+  "keywords.validation.tooManyKeywords":
+    "最多可同时输入 {max} 个关键词（每行一个）。",
+  "keywords.validation.wildcardNeedsWord":
+    "除 * 外请至少包含一个词，例如 best * for dogs。",
+  "keywords.validation.wildcardUnsupportedCountry":
+    "该国家/地区暂不支持通配符搜索。",
+  "keywords.errors.researchFailed": "调研请求失败。",
+  "keywords.errors.serpFailed": "加载 SERP 数据失败。",
+  "keywords.empty.noResultsTitle": "该查询暂无足够的关键词数据",
+  "keywords.empty.noResultsDescription":
+    "未能找到 <strong>“{keyword}”</strong> 在 <strong>{location}</strong> 的关键词拓展机会。",
+  "keywords.empty.thisLocation": "该地区",
+  "keywords.empty.startTitle": "输入关键词即可开始调研",
+  "keywords.empty.startDescription":
+    "搜索任意关键词，查看搜索量、难度评分、CPC 及相关关键词灵感。",
+  "keywords.suggestions.title": "推荐搜索",
+  "keywords.suggestions.loadError": "无法加载推荐关键词。",
+  "keywords.suggestions.reason.closeToTopThree": "接近前三名",
+  "keywords.suggestions.reason.closeToPageOne": "接近首页",
+  "keywords.suggestions.generateTitle": "根据你的网站生成推荐词",
+  "keywords.suggestions.generateDescriptionHosted":
+    "我们会分析你的站点并推荐值得调研的主题，将消耗少量额度。",
+  "keywords.suggestions.generateDescriptionSelfhost":
+    "我们会分析你的站点并推荐值得调研的主题。",
+  "keywords.suggestions.generateError":
+    "无法生成推荐词。请检查你的网站是否可正常访问后重试。",
+  "keywords.suggestions.generateAction": "生成推荐词",
+  "keywords.results.tabs.keywords": "关键词（{count}）",
+  "keywords.results.approximateMatch":
+    "未找到 <strong>“{keyword}”</strong> 的精确匹配结果，以下展示最相近的相关关键词。",
+  "keywords.results.showingFiltered": "显示 {shown} / {total} 个关键词",
+  "keywords.results.showingOne": "共显示 {count} 个关键词",
+  "keywords.results.showingOther": "共显示 {count} 个关键词",
+  "keywords.results.saveSelected": "保存<full>关键词</full>",
+  "keywords.filters.includeTerms": "包含词",
+  "keywords.filters.includePlaceholder": "审计, 检测, 模板",
+  "keywords.filters.excludeTerms": "排除词",
+  "keywords.filters.excludePlaceholder": "招聘, 薪资, 课程",
+  "keywords.filters.searchVolume": "搜索量",
+  "keywords.filters.cpcUsd": "CPC（美元）",
+  "keywords.filters.difficulty": "难度",
+  "keywords.filters.intent": "搜索意图",
+  "keywords.table.columns.keyword": "关键词",
+  "keywords.table.columns.volume": "搜索量",
+  "keywords.table.columns.cpc": "CPC",
+  "keywords.table.columns.comp": "竞争度",
+  "keywords.table.columns.score": "难度",
+  "keywords.table.columns.intent": "意图",
+  "keywords.table.tooltips.cpc": "每次点击费用（美元）。",
+  "keywords.table.tooltips.comp":
+    "Google Ads 付费搜索竞争度（0–1）：数值越高表示出价竞争的广告主越多。",
+  "keywords.table.tooltips.score":
+    "自然搜索排名难度（0–100）：数值越高表示进入 Google 前 10 名越难。",
+  "keywords.table.sharedVolumeTooltip":
+    "{keyword}：与“{parent}”共享相同的报告搜索量，两者统计口径可能存在重叠。",
+  "keywords.table.loadingSerpAriaLabel": "正在加载 SERP 结果",
+  "keywords.table.empty": "暂无关键词",
+  "keywords.overview.searchVolumeLabel": "搜索量",
+  "keywords.overview.trendChartAriaLabel": "{label}趋势图",
+  "keywords.overview.competition": "竞争度",
+  "keywords.overview.last12Months": "最近 12 个可用月份",
+  "keywords.overview.trendRange": "{start} – {end}",
+  "keywords.overview.searchTrends": "搜索趋势（{range}）",
+  "keywords.intent.short.informational": "信息",
+  "keywords.intent.short.commercial": "商业",
+  "keywords.intent.short.transactional": "交易",
+  "keywords.intent.short.navigational": "导航",
+  "keywords.intent.short.unknown": "?",
+  "keywords.intent.informational": "信息型",
+  "keywords.intent.commercial": "商业调研",
+  "keywords.intent.transactional": "交易型",
+  "keywords.intent.navigational": "导航型",
+  "keywords.intent.unknown": "未知",
+  "keywords.intent.description.informational":
+    "用户旨在获取信息或解答疑问。适合策划教程指南、科普内容和轻量对比文章。",
+  "keywords.intent.description.commercial":
+    "用户在购买前正在调研和对比不同方案。可视为消费调研意图，适合产品对比、替代方案及产品引导类页面。",
+  "keywords.intent.description.transactional":
+    "用户已准备采取行动（通常是购买）。应重点突出清晰报价、价格方案、免费试用或转化入口。",
+  "keywords.intent.description.navigational":
+    "用户正在寻找特定的网站、品牌或页面。此类搜索通常应确保用户直达预期目标页。",
+  "keywords.intent.description.unknown":
+    "暂无该关键词的意图数据，请勿仅凭此标签制定内容策略。",
+  "keywords.intent.ariaLabel": "{label}搜索意图",
+  "keywords.serp.title": "SERP 分析",
+  "keywords.serp.columns.rank": "#",
+  "keywords.serp.columns.page": "页面",
+  "keywords.serp.showTopResults": "显示前 10 条结果",
+  "keywords.serp.retry": "重试",
+  "keywords.serp.resultsCountOne": "{count} 条自然搜索结果",
+  "keywords.serp.resultsCountOther": "{count} 条自然搜索结果",
+  "keywords.serp.fetching": "正在实时获取搜索结果… 最多可能需要一分钟。",
+  "keywords.serp.emptyTitle": "该关键词暂无可用的 SERP 详情。",
+  "keywords.serp.emptyDescription": "尝试点击其他关键词以加载数据。",
+  "keywords.serp.loadTop100": "加载前 100 条",
+  "keywords.serp.export.rank": "排名",
+  "keywords.serp.export.title": "标题",
+  "keywords.serp.export.url": "URL",
+  "keywords.serp.export.domain": "域名",
+  "keywords.saveDialog.titleOne": "保存 {count} 个关键词",
+  "keywords.saveDialog.titleOther": "保存 {count} 个关键词",
+  "keywords.saveDialog.description": "这些关键词将被保存到当前项目中。",
+  "keywords.saveDialog.localWarning":
+    "已保存关键词展示国家级指标，{location}的本地搜索量不会被保存。",
+  "keywords.toast.savedOne": "已保存 {count} 个关键词",
+  "keywords.toast.savedOther": "已保存 {count} 个关键词",
+  "keywords.export.keyword": "关键词",
+  "keywords.export.volume": "搜索量",
+  "keywords.export.volumeScoped": "搜索量 ({scope})",
+  "keywords.export.cpc": "CPC",
+  "keywords.export.cpcScoped": "CPC ({scope})",
+  "keywords.export.competition": "竞争度",
+  "keywords.export.competitionScoped": "竞争度 ({scope})",
+  "keywords.export.score": "难度评分",
+  "keywords.export.intent": "搜索意图",
+} satisfies Record<keyof typeof keywordsEn, string>;

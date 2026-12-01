@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Star } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/client/components/ui/radio-group";
+import { pluralKey, useI18n } from "@/client/i18n";
 import type { lookupLocalBusiness } from "@/serverFunctions/local-seo";
 
 export type Listing = Awaited<ReturnType<typeof lookupLocalBusiness>>[number];
@@ -16,6 +17,7 @@ export function LocalListingChoices({
   selected: number;
   onSelectedChange: (index: number) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const list = useRef<HTMLDivElement>(null);
   // A pin picked on the map brings its listing into view.
   useEffect(() => {
@@ -26,11 +28,18 @@ export function LocalListingChoices({
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
-        {listings.length} listings match your search.
+        {t(
+          pluralKey(
+            listings.length,
+            "localSeo.listings.countOne",
+            "localSeo.listings.countOther",
+          ),
+          { count: formatNumber(listings.length) },
+        )}
       </p>
       <RadioGroup
         ref={list}
-        aria-label="Google Maps listings"
+        aria-label={t("localSeo.listings.ariaLabel")}
         value={selected}
         onValueChange={(value) => onSelectedChange(Number(value))}
         className="max-h-80 overflow-y-auto"
@@ -44,18 +53,22 @@ export function LocalListingChoices({
             <RadioGroupItem value={index} className="mt-0.5" />
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm font-medium">
-                <span className="text-muted-foreground">{index + 1}.</span>{" "}
+                <span className="text-muted-foreground">
+                  {formatNumber(index + 1)}.
+                </span>{" "}
                 {listing.business.title}
               </p>
               <p className="text-sm text-muted-foreground">
-                {listing.business.address ?? "No public address"}
+                {listing.business.address ?? t("localSeo.listings.noAddress")}
               </p>
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
                 {listing.rating != null && (
                   <>
                     <Star className="size-3 fill-current" />
-                    {listing.rating} · {(listing.reviews ?? 0).toLocaleString()}{" "}
-                    reviews
+                    {t("localSeo.listings.ratingReviews", {
+                      rating: formatNumber(listing.rating),
+                      reviews: formatNumber(listing.reviews ?? 0),
+                    })}
                     {listing.category && " · "}
                   </>
                 )}

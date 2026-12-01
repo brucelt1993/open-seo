@@ -1,13 +1,14 @@
 import { Button } from "@/client/components/ui/button";
 import { Badge } from "@/client/components/ui/badge";
-import {
-  aiNoAnswerLabel,
-  aiObservationStatusLabel,
-  type AiObservationRow,
-  type AiRun,
-} from "@/shared/ai-visibility";
+import { useI18n } from "@/client/i18n";
+import type { AiObservationRow, AiRun } from "@/shared/ai-visibility";
 import { EngineLabel } from "./EngineLabel";
-import { aiDate, AiMatchBadge } from "./shared";
+import {
+  aiDate,
+  AiMatchBadge,
+  localizeNoAnswerLabel,
+  localizeObservationStatus,
+} from "./shared";
 
 export interface PromptExecution {
   observation: AiObservationRow;
@@ -23,39 +24,44 @@ export function PromptExecutions({
   selectedId: string | undefined;
   onSelect: (id: string) => void;
 }) {
+  const { t, locale, formatNumber } = useI18n();
   return (
     <section
-      aria-label="Executions"
+      aria-label={t("aiVisibility.executions.ariaLabel")}
       className="overflow-hidden rounded-lg border border-border bg-card"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <h2 className="text-sm font-medium">Executions</h2>
+        <h2 className="text-sm font-medium">
+          {t("aiVisibility.executions.title")}
+        </h2>
         <span className="text-xs text-muted-foreground">
-          {executions.length} in this period
+          {t("aiVisibility.executions.periodCount", {
+            count: formatNumber(executions.length),
+          })}
         </span>
       </div>
       <div
         className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_140px] gap-3 border-b border-border px-4 py-2 text-xs text-muted-foreground sm:grid"
         aria-hidden="true"
       >
-        <span>Date</span>
-        <span>Engine</span>
-        <span>Brand mentioned</span>
-        <span>Owned citation</span>
+        <span>{t("aiVisibility.executions.columns.date")}</span>
+        <span>{t("aiVisibility.executions.columns.engine")}</span>
+        <span>{t("aiVisibility.executions.columns.brandMentioned")}</span>
+        <span>{t("aiVisibility.executions.columns.ownedCitation")}</span>
       </div>
       <ul
         className="max-h-64 overflow-y-auto sm:max-h-44"
-        aria-label="Select an execution"
+        aria-label={t("aiVisibility.executions.listAriaLabel")}
       >
         {executions.map(({ observation, run }) => {
           const own = observation.brands.find((brand) => brand.own);
           const answered = observation.answerStatus === "answered";
           const status =
             observation.status !== "completed"
-              ? aiObservationStatusLabel(observation.status)
+              ? localizeObservationStatus(observation.status, t)
               : observation.answerStatus === "no_answer"
-                ? aiNoAnswerLabel(observation.engine)
-                : "Answer unavailable";
+                ? localizeNoAnswerLabel(observation.engine, t)
+                : t("aiVisibility.cells.answerUnavailable");
           return (
             <li
               key={observation.id}
@@ -68,10 +74,12 @@ export function PromptExecutions({
                 className="grid h-auto w-full grid-cols-2 justify-items-start gap-x-3 gap-y-2 rounded-none px-4 py-2.5 text-left font-normal aria-pressed:bg-primary/10 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_140px_140px]"
               >
                 <span className="whitespace-normal text-xs text-muted-foreground">
-                  {aiDate(observation.collectedAt ?? run.createdAt)}
+                  {aiDate(observation.collectedAt ?? run.createdAt, locale)}
                   {run.trigger !== "manual" && (
                     <span className="ml-2 hidden text-[0.625rem] lg:inline">
-                      {run.trigger === "baseline" ? "Baseline" : "Scheduled"}
+                      {run.trigger === "baseline"
+                        ? t("aiVisibility.executions.trigger.baseline")
+                        : t("aiVisibility.executions.trigger.scheduled")}
                     </span>
                   )}
                 </span>

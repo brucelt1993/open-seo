@@ -7,67 +7,67 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import type { TranslationKey } from "@/client/i18n";
 import type { DashboardActivation } from "@/server/features/dashboard/services/DashboardService";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 
-export const setupSteps: {
-  id: DashboardSetupStep;
-  label: string;
-  detail: string;
-  icon: typeof Globe;
-  skipLabel: string;
-}[] = [
+export const setupSteps = [
   {
     id: "competitor",
-    label: "Explore a competitor",
-    detail: "Find topics and links worth learning from.",
+    labelKey: "dashboard.steps.competitor.label",
+    detailKey: "dashboard.steps.competitor.detail",
     icon: Globe,
-    skipLabel: "Skip for now",
+    skipLabelKey: "dashboard.steps.competitor.skip",
   },
   {
     id: "keywords",
-    label: "Get keyword ideas",
-    detail: "Start from one keyword and see what people search for.",
+    labelKey: "dashboard.steps.keywords.label",
+    detailKey: "dashboard.steps.keywords.detail",
     icon: Lightbulb,
-    skipLabel: "Skip for now",
+    skipLabelKey: "dashboard.steps.keywords.skip",
   },
   {
     id: "audit",
-    label: "Audit your site",
-    detail: "Crawl for broken links, missing tags, and indexability problems.",
+    labelKey: "dashboard.steps.audit.label",
+    detailKey: "dashboard.steps.audit.detail",
     icon: ClipboardCheck,
-    skipLabel: "Skip for now",
+    skipLabelKey: "dashboard.steps.audit.skip",
   },
   {
     id: "mcp",
-    label: "Connect your AI agent",
-    detail: "Use OpenSEO inside Claude or your favorite agent.",
+    labelKey: "dashboard.steps.mcp.label",
+    detailKey: "dashboard.steps.mcp.detail",
     icon: Bot,
-    skipLabel: "Skip for now",
+    skipLabelKey: "dashboard.steps.mcp.skip",
   },
   {
     id: "skills",
-    label: "Try OpenSEO skills",
-    detail: "Give your agent repeatable SEO workflows.",
+    labelKey: "dashboard.steps.skills.label",
+    detailKey: "dashboard.steps.skills.detail",
     icon: Sparkles,
-    skipLabel: "Dismiss",
+    skipLabelKey: "dashboard.steps.skills.skip",
   },
   {
     id: "team",
-    label: "Invite a teammate",
-    detail: "Share the work, or keep things solo for now.",
+    labelKey: "dashboard.steps.team.label",
+    detailKey: "dashboard.steps.team.detail",
     icon: Users,
-    skipLabel: "Skip",
+    skipLabelKey: "dashboard.steps.team.skip",
   },
   {
     id: "project",
-    label: "Working on multiple websites?",
-    detail:
-      "Create another project, or let your AI agent set up a list of sites.",
+    labelKey: "dashboard.steps.project.label",
+    detailKey: "dashboard.steps.project.detail",
     icon: FolderPlus,
-    skipLabel: "I only need one project",
+    skipLabelKey: "dashboard.steps.project.skip",
   },
-];
+] as const satisfies readonly {
+  id: DashboardSetupStep;
+  labelKey: TranslationKey;
+  detailKey: TranslationKey;
+  icon: typeof Globe;
+  skipLabelKey: TranslationKey;
+}[];
 
 export function isAgentConnected(activation: DashboardActivation) {
   return (

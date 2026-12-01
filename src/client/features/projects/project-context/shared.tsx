@@ -1,7 +1,7 @@
-import { formatRelativeTime } from "@/client/lib/relative-time";
 import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { tSync, useI18n } from "@/client/i18n";
 import { updateProjectContext } from "@/serverFunctions/projectContext";
 import type { getProjectContext } from "@/serverFunctions/projectContext";
 import type {
@@ -34,7 +34,7 @@ export function useContextUpdate(projectId: string) {
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSuccess: (context) => {
       queryClient.setQueryData(queryKey, context);
-      toast.success("Project context updated");
+      toast.success(tSync("projects.context.updatedToast"));
     },
     // The page instantiates this mutation per section, so two concurrent
     // patches can settle out of order and the slower (earlier-snapshotted)
@@ -44,18 +44,22 @@ export function useContextUpdate(projectId: string) {
   });
 }
 
-const AUTHOR_LABELS: Record<ContextAuthor, string> = {
-  user: "you",
-  sam: "SAM",
-  mcp: "your AI client",
-};
-
 export function Provenance({ by, at }: { by: ContextAuthor; at?: string }) {
+  const { t, formatRelativeTime } = useI18n();
+  const author =
+    by === "sam"
+      ? "SAM"
+      : by === "user"
+        ? t("projects.context.author.user")
+        : t("projects.context.author.mcp");
   return (
     <span className="text-xs text-muted-foreground">
       {at
-        ? `Updated by ${AUTHOR_LABELS[by]} · ${formatRelativeTime(at)}`
-        : `Added by ${AUTHOR_LABELS[by]}`}
+        ? t("projects.context.provenance.updated", {
+            author,
+            time: formatRelativeTime(at),
+          })
+        : t("projects.context.provenance.added", { author })}
     </span>
   );
 }

@@ -24,18 +24,17 @@ import {
   formatPlatformLabel,
   PLATFORM_DOT_CLASS,
 } from "@/client/features/ai-search/platformLabels";
+import { getResearchScopeLabel } from "@/client/features/domain/researchScopeMessages";
+import { pluralKey, RichText, useI18n } from "@/client/i18n";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
-import { RESEARCH_SCOPE_LABELS } from "@/shared/researchScope";
 
 type Props = {
   result: BrandLookupResult;
   projectId: string;
 };
 
-const DOMAIN_LEVEL_TIP =
-  "AI search providers report mentions per domain, not per page. This number covers the whole domain — the cited pages below are limited to your scope.";
-
 export function BrandLookupResults({ result, projectId }: Props) {
+  const { t } = useI18n();
   if (!result.hasData) {
     const erroredPlatforms = result.perPlatform.filter(
       (p) => p.status === "error",
@@ -49,8 +48,13 @@ export function BrandLookupResults({ result, projectId }: Props) {
         <Alert variant="warning">
           <TriangleAlert aria-hidden />
           <AlertTitle className="font-normal">
-            AI mention data is temporarily unavailable for{" "}
-            <strong>{result.resolvedTarget}</strong>. Please try again shortly.
+            <RichText
+              id="aiSearch.brandLookup.results.unavailableForTarget"
+              values={{ target: result.resolvedTarget }}
+              components={{
+                target: (children) => <strong>{children}</strong>,
+              }}
+            />
           </AlertTitle>
         </Alert>
       );
@@ -60,17 +64,29 @@ export function BrandLookupResults({ result, projectId }: Props) {
         <Alert variant="info">
           <Info aria-hidden />
           <AlertTitle className="font-normal">
-            No AI mentions found for <strong>{result.resolvedTarget}</strong>.
+            <RichText
+              id="aiSearch.brandLookup.results.noMentions"
+              values={{ target: result.resolvedTarget }}
+              components={{
+                target: (children) => <strong>{children}</strong>,
+              }}
+            />
           </AlertTitle>
         </Alert>
         {erroredPlatforms.length > 0 ? (
           <p className="text-xs text-muted-foreground">
-            Note:{" "}
-            {erroredPlatforms
-              .map((p) => formatPlatformLabel(p.platform))
-              .join(" and ")}{" "}
-            {erroredPlatforms.length === 1 ? "was" : "were"} unavailable — some
-            mentions may be missing.
+            {t(
+              pluralKey(
+                erroredPlatforms.length,
+                "aiSearch.brandLookup.results.partialPlatformErrorOne",
+                "aiSearch.brandLookup.results.partialPlatformErrorOther",
+              ),
+              {
+                platforms: erroredPlatforms
+                  .map((p) => formatPlatformLabel(p.platform))
+                  .join(t("aiSearch.brandLookup.platformJoiner")),
+              },
+            )}
           </p>
         ) : null}
       </div>
@@ -114,58 +130,74 @@ export function BrandLookupResults({ result, projectId }: Props) {
 }
 
 function BrandHeader({ result }: { result: BrandLookupResult }) {
+  const { t, formatRelativeTime } = useI18n();
   return (
     <section className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold break-all">
           {result.resolvedTarget}
         </h2>
-        <Badge variant="secondary">{result.detectedTargetType}</Badge>
+        <Badge variant="secondary">
+          {result.detectedTargetType === "domain"
+            ? t("aiSearch.brandLookup.targetType.domain")
+            : t("aiSearch.brandLookup.targetType.keyword")}
+        </Badge>
         {result.scope ? (
-          <Badge variant="outline">{RESEARCH_SCOPE_LABELS[result.scope]}</Badge>
+          <Badge variant="outline">
+            {getResearchScopeLabel(result.scope, t)}
+          </Badge>
         ) : null}
       </div>
       <p className="ml-auto text-xs text-muted-foreground">
-        Updated {formatRelative(result.fetchedAt)}
+        {t("common.time.updatedAt", {
+          time: formatRelativeTime(result.fetchedAt),
+        })}
       </p>
     </section>
   );
 }
 
 function StatsCard({ result }: { result: BrandLookupResult }) {
+  const { t, locale } = useI18n();
   return (
     <div className="w-full max-w-xl rounded-lg border border-border p-3">
       {result.aggregatesAreDomainLevel && (
         <div className="mb-2">
-          <DomainLevelBadge tooltip={DOMAIN_LEVEL_TIP} />
+          <DomainLevelBadge
+            tooltip={t("aiSearch.brandLookup.domainLevelTooltip")}
+          />
         </div>
       )}
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Platform</TableHead>
+            <TableHead>{t("aiSearch.brandLookup.stats.platform")}</TableHead>
             <TableHead className="text-right">
               <span className="inline-flex items-center gap-1">
-                Mentions
-                <InfoTooltip text="AI answers that mention your brand or cite your website." />
+                {t("aiSearch.brandLookup.stats.mentions")}
+                <InfoTooltip
+                  text={t("aiSearch.brandLookup.stats.mentionsTooltip")}
+                />
               </span>
             </TableHead>
             <TableHead className="text-right">
               <span className="inline-flex items-center gap-1">
-                AI search volume
-                <InfoTooltip text="Estimated monthly searches for prompts where your brand appears in AI answers." />
+                {t("aiSearch.brandLookup.stats.aiSearchVolume")}
+                <InfoTooltip
+                  text={t("aiSearch.brandLookup.stats.aiSearchVolumeTooltip")}
+                />
               </span>
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow className="font-medium">
-            <TableCell>Total</TableCell>
+            <TableCell>{t("aiSearch.brandLookup.stats.total")}</TableCell>
             <TableCell className="text-right tabular-nums">
-              {formatCount(result.totalMentions)}
+              {formatCount(result.totalMentions, locale)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
-              {formatCount(result.totalAiSearchVolume)}
+              {formatCount(result.totalAiSearchVolume, locale)}
             </TableCell>
           </TableRow>
           {result.perPlatform.map((row) => (
@@ -177,19 +209,29 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
                   />
                   {formatPlatformLabel(row.platform)}
                   {row.platform === "chat_gpt" && (
-                    <InfoTooltip text="ChatGPT data covers US English only." />
+                    <InfoTooltip
+                      text={t(
+                        "aiSearch.brandLookup.stats.chatGptUsEnglishOnly",
+                      )}
+                    />
                   )}
                   {row.status === "error" && (
-                    <span className="text-destructive">Unavailable</span>
+                    <span className="text-destructive">
+                      {t("common.status.unavailable")}
+                    </span>
                   )}
                 </span>
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {formatCount(row.status === "error" ? null : row.mentions)}
+                {formatCount(
+                  row.status === "error" ? null : row.mentions,
+                  locale,
+                )}
               </TableCell>
               <TableCell className="text-right tabular-nums">
                 {formatCount(
                   row.status === "error" ? null : row.aiSearchVolume,
+                  locale,
                 )}
               </TableCell>
             </TableRow>
@@ -201,12 +243,17 @@ function StatsCard({ result }: { result: BrandLookupResult }) {
 }
 
 function MentionTrendCard({ result }: { result: BrandLookupResult }) {
+  const { t } = useI18n();
   return (
     <div className="rounded-lg border border-border">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <h3 className="text-sm font-medium">Mention trend (last 12 months)</h3>
+        <h3 className="text-sm font-medium">
+          {t("aiSearch.brandLookup.trend.title")}
+        </h3>
         {result.aggregatesAreDomainLevel ? (
-          <DomainLevelBadge tooltip={DOMAIN_LEVEL_TIP} />
+          <DomainLevelBadge
+            tooltip={t("aiSearch.brandLookup.domainLevelTooltip")}
+          />
         ) : null}
       </div>
       <div className="p-4">
@@ -217,11 +264,12 @@ function MentionTrendCard({ result }: { result: BrandLookupResult }) {
 }
 
 function InfoTooltip({ text }: { text: string }) {
+  const { t } = useI18n();
   return (
     <Tooltip>
       <TooltipTrigger
         delay={150}
-        aria-label="More info"
+        aria-label={t("aiSearch.brandLookup.moreInfoAriaLabel")}
         className="inline-flex rounded-sm text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <Info className="size-3" />
@@ -231,19 +279,4 @@ function InfoTooltip({ text }: { text: string }) {
       </TooltipContent>
     </Tooltip>
   );
-}
-
-function formatRelative(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "just now";
-
-  const diffMs = Date.now() - date.getTime();
-  const diffMin = Math.floor(diffMs / 60_000);
-
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}d ago`;
 }

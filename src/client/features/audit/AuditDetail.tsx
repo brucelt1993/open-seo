@@ -35,6 +35,7 @@ import {
   HttpStatusBadge,
   StatusBadge,
 } from "@/client/features/audit/shared";
+import { pluralKey, RichText, useI18n } from "@/client/i18n";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 import { AuditStatus } from "@/shared/audit-status";
 
@@ -51,6 +52,7 @@ export function AuditDetail({
   onBack: () => void;
   onTabChange: (tab: "issues" | "pages" | "performance") => void;
 }) {
+  const { locale, t, formatNumber } = useI18n();
   const statusQuery = useQuery({
     queryKey: ["audit-status", projectId, auditId],
     queryFn: () => getAuditStatus({ data: { projectId, auditId } }),
@@ -83,9 +85,11 @@ export function AuditDetail({
     return (
       <div className="px-4 py-4 md:px-6 md:py-6">
         <div className="mx-auto max-w-7xl space-y-4">
-          <BackButton onClick={onBack}>All audits</BackButton>
+          <BackButton onClick={onBack}>
+            {t("audit.detail.allAudits")}
+          </BackButton>
           <QueryError
-            fallback="We could not load this audit. It may have been deleted."
+            fallback={t("audit.detail.loadError")}
             onRetry={() => void statusQuery.refetch()}
             isRetrying={statusQuery.isFetching}
           />
@@ -106,7 +110,9 @@ export function AuditDetail({
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
         <div className="space-y-3">
-          <BackButton onClick={onBack}>All audits</BackButton>
+          <BackButton onClick={onBack}>
+            {t("audit.detail.allAudits")}
+          </BackButton>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-2xl font-semibold tracking-tight">
@@ -115,7 +121,9 @@ export function AuditDetail({
               {!isRunning && <StatusBadge status={status.status} />}
             </div>
             <p className="text-sm text-muted-foreground">
-              Site audit &middot; Started {formatStartedAt(status.startedAt)}
+              {t("audit.detail.startedMeta", {
+                date: formatStartedAt(status.startedAt, locale),
+              })}
             </p>
           </div>
         </div>
@@ -131,17 +139,23 @@ export function AuditDetail({
         {failedWithoutResults && (
           <Alert variant="destructive">
             <AlertCircle />
-            <AlertTitle>
-              This audit stopped before it crawled any pages.
-            </AlertTitle>
+            <AlertTitle>{t("audit.detail.stoppedZeroPagesTitle")}</AlertTitle>
             <AlertDescription>
               <p>
-                Run a new audit to try again, or email{" "}
-                <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> if this
-                keeps happening.
+                <RichText
+                  id="audit.detail.stoppedDescription"
+                  values={{ email: SUPPORT_EMAIL }}
+                  components={{
+                    email: (children) => (
+                      <a href={`mailto:${SUPPORT_EMAIL}`}>{children}</a>
+                    ),
+                  }}
+                />
               </p>
               {status.errorCode ? (
-                <p className="font-mono text-xs">Code: {status.errorCode}</p>
+                <p className="font-mono text-xs">
+                  {t("audit.detail.errorCode", { code: status.errorCode })}
+                </p>
               ) : null}
             </AlertDescription>
           </Alert>
@@ -151,14 +165,25 @@ export function AuditDetail({
           <Alert variant="warning">
             <AlertCircle />
             <AlertTitle>
-              This audit stopped early after {partialPageCount} page
-              {partialPageCount === 1 ? "" : "s"}.
+              {t(
+                pluralKey(
+                  partialPageCount,
+                  "audit.detail.stoppedPartialTitleOne",
+                  "audit.detail.stoppedPartialTitleOther",
+                ),
+                { count: formatNumber(partialPageCount) },
+              )}
             </AlertTitle>
             <AlertDescription>
-              The results below cover everything crawled before it stopped. Run
-              a new audit to try again, or email{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> if this
-              keeps happening.
+              <RichText
+                id="audit.detail.stoppedPartialDescription"
+                values={{ email: SUPPORT_EMAIL }}
+                components={{
+                  email: (children) => (
+                    <a href={`mailto:${SUPPORT_EMAIL}`}>{children}</a>
+                  ),
+                }}
+              />
             </AlertDescription>
           </Alert>
         )}
@@ -166,7 +191,7 @@ export function AuditDetail({
         {isFinished && (
           <QueryState
             query={resultsQuery}
-            errorFallback="Failed to load the audit results"
+            errorFallback={t("audit.detail.resultsLoadError")}
           >
             {(data) =>
               (!isFailed || failedWithResults) && (
@@ -201,6 +226,7 @@ function ProgressCard({
     currentPhase: string | null;
   };
 }) {
+  const { t, formatNumber, formatDateTime } = useI18n();
   const crawlProgress =
     status.pagesTotal > 0
       ? Math.round((status.pagesCrawled / status.pagesTotal) * 100)
@@ -213,14 +239,14 @@ function ProgressCard({
   const isLighthousePhase = status.currentPhase === "lighthouse";
   const phaseLabel =
     status.currentPhase === "discovery"
-      ? "Discovery"
+      ? t("audit.progress.phase.discovery")
       : status.currentPhase === "crawling"
-        ? "Crawling"
+        ? t("audit.progress.phase.crawling")
         : status.currentPhase === "lighthouse"
-          ? "Lighthouse"
+          ? t("audit.progress.phase.lighthouse")
           : status.currentPhase === "finalizing"
-            ? "Finalizing"
-            : "Running";
+            ? t("audit.progress.phase.finalizing")
+            : t("audit.progress.phase.running");
   const progress = isLighthousePhase ? lighthouseProgress : crawlProgress;
 
   const crawlProgressQuery = useQuery({
@@ -237,7 +263,9 @@ function ProgressCard({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-medium">
             <Spinner className="text-primary" aria-hidden />
-            {isLighthousePhase ? "Running Lighthouse checks" : "Crawling pages"}
+            {isLighthousePhase
+              ? t("audit.progress.runningLighthouse")
+              : t("audit.progress.crawlingPages")}
           </CardTitle>
           <CardAction>
             <Badge variant="secondary">{phaseLabel}</Badge>
@@ -247,12 +275,20 @@ function ProgressCard({
           <Progress value={progress}>
             <ProgressLabel className="font-normal">
               {isLighthousePhase
-                ? `${lighthouseDone} / ${status.lighthouseTotal} checks${
-                    status.lighthouseFailed > 0
-                      ? ` (${status.lighthouseFailed} failed)`
-                      : ""
-                  }`
-                : `${status.pagesCrawled} / ${status.pagesTotal} pages`}
+                ? status.lighthouseFailed > 0
+                  ? t("audit.progress.lighthouseChecksWithFailed", {
+                      done: formatNumber(lighthouseDone),
+                      total: formatNumber(status.lighthouseTotal),
+                      failed: formatNumber(status.lighthouseFailed),
+                    })
+                  : t("audit.progress.lighthouseChecks", {
+                      done: formatNumber(lighthouseDone),
+                      total: formatNumber(status.lighthouseTotal),
+                    })
+                : t("audit.progress.crawledProgress", {
+                    crawled: formatNumber(status.pagesCrawled),
+                    total: formatNumber(status.pagesTotal),
+                  })}
             </ProgressLabel>
             <ProgressValue />
           </Progress>
@@ -263,10 +299,18 @@ function ProgressCard({
         <Card size="sm">
           <CardHeader>
             <CardTitle className="font-medium text-muted-foreground">
-              Crawled Pages ({crawledUrls.length})
+              {t("audit.progress.crawledPagesTitle", {
+                count: formatNumber(crawledUrls.length),
+              })}
             </CardTitle>
             <CardAction className="text-xs text-muted-foreground">
-              Updated {new Date(crawledUrls[0].crawledAt).toLocaleTimeString()}
+              {t("common.time.updatedAt", {
+                time: formatDateTime(crawledUrls[0].crawledAt, {
+                  hour: "numeric",
+                  minute: "2-digit",
+                  second: "2-digit",
+                }),
+              })}
             </CardAction>
           </CardHeader>
           <CardContent className="max-h-[400px] overflow-y-auto">

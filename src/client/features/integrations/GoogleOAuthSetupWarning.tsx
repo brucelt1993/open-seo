@@ -5,10 +5,15 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/client/components/ui/alert";
+import { RichText, useI18n } from "@/client/i18n";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 
 const EVERY_APP_GOOGLE_SETUP_URL =
   "https://everyapp.com/docs/providers/google#connect-accounts";
+const EVERY_APP_GOOGLE_REDIRECT_URI =
+  "https://<your gateway>/connect/google-workspace/callback";
+const EVERY_APP_GOOGLE_SECRET_COMMAND =
+  "pnpm everyapp secret set GOOGLE_WORKSPACE_CLIENT_ID GOOGLE_WORKSPACE_CLIENT_SECRET";
 
 export function GoogleOAuthSetupWarning({
   integrationName,
@@ -17,31 +22,34 @@ export function GoogleOAuthSetupWarning({
   integrationName: string;
   docsUrl: string;
 }) {
+  const { t } = useI18n();
   if (isEveryAppClientAuthMode()) {
     // Google connects through the gateway, which holds the Google client;
     // OpenSEO holds none here (server/features/google/googleAccess.ts).
     return (
       <Alert variant="info">
         <Info className="size-4" />
-        <AlertTitle>Add Google to Every App first</AlertTitle>
+        <AlertTitle>
+          {t("integrations.google.oauthWarning.everyAppTitle")}
+        </AlertTitle>
         <AlertDescription>
           <p>
-            An owner or admin does this once: create a Google OAuth client with
-            the redirect URI{" "}
-            <code>
-              https://&lt;your gateway&gt;/connect/google-workspace/callback
-            </code>
-            , then paste its client ID and secret in Every App under Manage
-            workspace → Providers, or run{" "}
-            <code>
-              pnpm everyapp secret set GOOGLE_WORKSPACE_CLIENT_ID
-              GOOGLE_WORKSPACE_CLIENT_SECRET
-            </code>
-            . Then connect {integrationName} here.
+            <RichText
+              id="integrations.google.oauthWarning.everyAppDescription"
+              values={{
+                integrationName,
+                redirectUri: EVERY_APP_GOOGLE_REDIRECT_URI,
+                command: EVERY_APP_GOOGLE_SECRET_COMMAND,
+              }}
+              components={{
+                uri: (children) => <code>{children}</code>,
+                cmd: (children) => <code>{children}</code>,
+              }}
+            />
           </p>
           <SafeExternalLink
             url={EVERY_APP_GOOGLE_SETUP_URL}
-            label="How to add a provider"
+            label={t("integrations.google.oauthWarning.everyAppLink")}
             className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
           />
         </AlertDescription>
@@ -51,15 +59,18 @@ export function GoogleOAuthSetupWarning({
   return (
     <Alert variant="warning">
       <AlertTriangle className="size-4" />
-      <AlertTitle>Google OAuth client not configured</AlertTitle>
+      <AlertTitle>
+        {t("integrations.google.oauthWarning.standardTitle")}
+      </AlertTitle>
       <AlertDescription>
         <p>
-          Add your Google client ID and secret to this OpenSEO deployment before
-          connecting {integrationName}.
+          {t("integrations.google.oauthWarning.standardDescription", {
+            integrationName,
+          })}
         </p>
         <SafeExternalLink
           url={docsUrl}
-          label="Open setup guide"
+          label={t("common.authError.openSetupGuide")}
           className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
         />
       </AlertDescription>

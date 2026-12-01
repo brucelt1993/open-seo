@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
+import { useI18n } from "@/client/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   listMcpConnections,
@@ -26,6 +27,7 @@ import {
 type McpConnection = Awaited<ReturnType<typeof listMcpConnections>>[number];
 
 export function McpConnectionsSettings() {
+  const { t, formatDate } = useI18n();
   const queryClient = useQueryClient();
   const [disconnecting, setDisconnecting] = useState<McpConnection | null>(
     null,
@@ -52,7 +54,7 @@ export function McpConnectionsSettings() {
       }),
     onSuccess: (_, connection) => {
       captureClientEvent("mcp:connection_revoked", { kind: connection.kind });
-      toast.success("Agent disconnected");
+      toast.success(t("settings.mcpConnections.disconnected"));
       setDisconnecting(null);
       void queryClient.invalidateQueries({ queryKey: ["mcpConnections"] });
     },
@@ -60,31 +62,32 @@ export function McpConnectionsSettings() {
 
   return (
     <section className="space-y-3">
-      <SectionHeader title="Connected agents" />
-      <p className="text-sm">
-        AI clients signed in to OpenSEO with OAuth or added through Stripe
-        Projects.
-      </p>
+      <SectionHeader title={t("settings.mcpConnections.title")} />
+      <p className="text-sm">{t("settings.mcpConnections.description")}</p>
 
       <QueryState
         query={connectionsQuery}
-        errorFallback="We couldn't load your connected agents."
+        errorFallback={t("settings.mcpConnections.loadError")}
       >
         {(connections) =>
           connections.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No agents connected yet.
+              {t("settings.mcpConnections.empty")}
             </p>
           ) : (
             <TableCard>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Client</TableHead>
+                    <TableHead>
+                      {t("settings.mcpConnections.columns.client")}
+                    </TableHead>
                     {showOrganization ? (
-                      <TableHead>Organization</TableHead>
+                      <TableHead>{t("nav.organization")}</TableHead>
                     ) : null}
-                    <TableHead>Connected</TableHead>
+                    <TableHead>
+                      {t("settings.mcpConnections.columns.connected")}
+                    </TableHead>
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
@@ -100,18 +103,20 @@ export function McpConnectionsSettings() {
                         </TableCell>
                       ) : null}
                       <TableCell className="text-xs text-muted-foreground">
-                        {new Date(connection.createdAt).toLocaleDateString()}
+                        {formatDate(connection.createdAt)}
                       </TableCell>
                       <TableCell>
                         <RowActionsMenu
-                          label={`Actions for ${connection.clientName}`}
+                          label={t("settings.common.actionsFor", {
+                            name: connection.clientName,
+                          })}
                         >
                           <DropdownMenuItem
                             variant="destructive"
                             onClick={() => setDisconnecting(connection)}
                           >
                             <Unplug />
-                            Disconnect
+                            {t("settings.mcpConnections.disconnect")}
                           </DropdownMenuItem>
                         </RowActionsMenu>
                       </TableCell>
@@ -126,16 +131,18 @@ export function McpConnectionsSettings() {
 
       {disconnecting ? (
         <ConfirmDialog
-          title={`Disconnect “${disconnecting.clientName}”?`}
-          confirmLabel="Disconnect"
+          title={t("settings.mcpConnections.confirmTitle", {
+            name: disconnecting.clientName,
+          })}
+          confirmLabel={t("settings.mcpConnections.disconnect")}
           destructive
           pending={disconnectMutation.isPending}
           onClose={() => setDisconnecting(null)}
           onConfirm={() => disconnectMutation.mutate(disconnecting)}
         >
           {disconnecting.kind === "oauth"
-            ? "It will have to sign in to OpenSEO again."
-            : "Stripe can't create new keys, and the keys it created stop working. Run stripe projects add openseo/api to connect again."}
+            ? t("settings.mcpConnections.confirmOAuth")
+            : t("settings.mcpConnections.confirmStripe")}
         </ConfirmDialog>
       ) : null}
     </section>

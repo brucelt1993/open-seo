@@ -19,6 +19,7 @@ import {
 } from "@/client/components/ui/select";
 import { Switch } from "@/client/components/ui/switch";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { useI18n } from "@/client/i18n";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { getEmbedLink, setEmbedLink } from "@/serverFunctions/embeds";
@@ -27,16 +28,23 @@ import { EmbedWidget, embedPath } from "@/shared/embeds";
 const OVERVIEW = "overview";
 
 // The overview has every widget; the others are one widget each.
-const VIEWS: { value: string; label: string; widget?: EmbedWidget }[] = [
-  { value: OVERVIEW, label: "Overview" },
+const VIEW_CONFIGS: readonly {
+  value: string;
+  labelKey:
+    | "integrations.embeds.views.overview"
+    | "nav.rankTracking"
+    | "integrations.embeds.views.searchConsole";
+  widget?: EmbedWidget;
+}[] = [
+  { value: OVERVIEW, labelKey: "integrations.embeds.views.overview" },
   {
     value: EmbedWidget.Rankings,
-    label: "Rank Tracking",
+    labelKey: "nav.rankTracking",
     widget: EmbedWidget.Rankings,
   },
   {
     value: EmbedWidget.SearchConsole,
-    label: "Search Console",
+    labelKey: "integrations.embeds.views.searchConsole",
     widget: EmbedWidget.SearchConsole,
   },
 ];
@@ -58,6 +66,7 @@ export function EmbedSettings({ projectId }: { projectId: string }) {
 }
 
 function EmbedSettingsCard({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const switchId = useId();
   const [view, setView] = useState(OVERVIEW);
@@ -72,18 +81,22 @@ function EmbedSettingsCard({ projectId }: { projectId: string }) {
     onSuccess: (link) => queryClient.setQueryData(queryKey, link),
   });
   const token = linkQuery.data?.token;
-  const widget = VIEWS.find((item) => item.value === view)?.widget;
+  const views = VIEW_CONFIGS.map((item) => ({
+    ...item,
+    label: t(item.labelKey),
+  }));
+  const widget = views.find((item) => item.value === view)?.widget;
   const url = token
     ? `${window.location.origin}${embedPath(token, widget)}`
     : null;
 
   return (
     <section id="embed-links" className="scroll-mt-6">
-      <CardShell title="Embed links">
+      <CardShell title={t("integrations.embeds.title")}>
         {linkQuery.isError ? (
           <QueryError
             error={linkQuery.error}
-            fallback="Couldn't load embed links."
+            fallback={t("integrations.embeds.loadError")}
             onRetry={() => void linkQuery.refetch()}
             isRetrying={linkQuery.isFetching}
           />
@@ -92,12 +105,12 @@ function EmbedSettingsCard({ projectId }: { projectId: string }) {
             <Field orientation="horizontal">
               <FieldContent>
                 <FieldLabel htmlFor={switchId}>
-                  Show this project in another dashboard
+                  {t("integrations.embeds.enableLabel")}
                 </FieldLabel>
                 <FieldDescription>
                   {token
-                    ? "Turning this off stops every embed link in this project."
-                    : "Live, read-only views for any site that can embed a page. Anyone with a link can view it."}
+                    ? t("integrations.embeds.enabledDescription")
+                    : t("integrations.embeds.disabledDescription")}
                 </FieldDescription>
               </FieldContent>
               <Switch
@@ -112,15 +125,18 @@ function EmbedSettingsCard({ projectId }: { projectId: string }) {
             {url ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Select
-                  items={VIEWS}
+                  items={views}
                   value={view}
                   onValueChange={(value) => value && setView(value)}
                 >
-                  <SelectTrigger aria-label="View" className="w-44">
+                  <SelectTrigger
+                    aria-label={t("integrations.embeds.viewAriaLabel")}
+                    className="w-44"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {VIEWS.map((item) => (
+                    {views.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
                         {item.label}
                       </SelectItem>
@@ -130,11 +146,14 @@ function EmbedSettingsCard({ projectId }: { projectId: string }) {
                 <Input
                   readOnly
                   value={url}
-                  aria-label="Embed link"
+                  aria-label={t("integrations.embeds.linkAriaLabel")}
                   className="min-w-0 flex-1 font-mono text-xs"
                   onFocus={(event) => event.currentTarget.select()}
                 />
-                <CopyButton value={url} successMessage="Link copied" />
+                <CopyButton
+                  value={url}
+                  successMessage={t("integrations.embeds.linkCopied")}
+                />
               </div>
             ) : null}
           </div>

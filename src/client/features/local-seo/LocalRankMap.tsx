@@ -6,6 +6,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
+import { useI18n } from "@/client/i18n";
 import { LocalPointStatus } from "@/shared/local-seo";
 import { GoogleMapsTiles } from "./GoogleMapsTiles";
 import type { LocalGridDisplayPoint } from "./LocalRankGrid";
@@ -37,6 +38,7 @@ export default function LocalRankMap({
   onSelect: (id: string) => void;
   preview: boolean;
 }) {
+  const { t } = useI18n();
   const bounds: LatLngBoundsExpression = points.map((point) => [
     point.latitude,
     point.longitude,
@@ -58,7 +60,7 @@ export default function LocalRankMap({
       keyboard={false}
       attributionControl={false}
       className="z-0 h-full w-full"
-      aria-label="Local search ranking grid on a Google Maps basemap"
+      aria-label={t("localSeo.grid.mapAriaLabel")}
     >
       <FitGridOnResize bounds={bounds} />
       <GoogleMapsTiles projectId={projectId} />

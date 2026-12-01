@@ -5,6 +5,7 @@ import { Archive, Plus, X } from "lucide-react";
 import { archiveSamSession } from "@/serverFunctions/sam";
 import {
   invalidateSamSessions,
+  localizeSamSessionTitle,
   samSessionsQueryOptions,
 } from "@/client/features/sam/samQueries";
 import { QueryState } from "@/client/components/QueryState";
@@ -14,6 +15,7 @@ import {
   SidebarMenu,
   SidebarMenuSkeleton,
 } from "@/client/components/ui/sidebar";
+import { useI18n } from "@/client/i18n";
 import { useSamBetaOptIn } from "./samBetaOptIn";
 import { useSamSessions } from "./useSamSessions";
 
@@ -24,6 +26,7 @@ const BETA_NOTICE_DISMISSED_KEY = "sam-beta-notice-dismissed";
 // browser; localStorage is read in an effect so SSR and the first client
 // render stay identical.
 function BetaNotice() {
+  const { t } = useI18n();
   const [dismissed, setDismissed] = useState(true);
   useEffect(() => {
     setDismissed(localStorage.getItem(BETA_NOTICE_DISMISSED_KEY) === "1");
@@ -33,11 +36,11 @@ function BetaNotice() {
   return (
     <div className="mx-2 mb-2 rounded-lg border border-border bg-card p-3">
       <div className="flex items-center justify-between">
-        <Badge>Beta</Badge>
+        <Badge>{t("sam.sidebar.betaBadge")}</Badge>
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label="Dismiss"
+          aria-label={t("common.actions.dismiss")}
           className="text-muted-foreground"
           onClick={() => {
             localStorage.setItem(BETA_NOTICE_DISMISSED_KEY, "1");
@@ -48,14 +51,13 @@ function BetaNotice() {
         </Button>
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
-        For more powerful AI workflows, use the OpenSEO MCP with your own agent
-        like Claude Code or Hermes.
+        {t("sam.sidebar.betaNoticeBody")}
       </p>
       <Link
         to="/ai"
         className="mt-1.5 inline-block text-xs text-primary underline-offset-4 hover:underline"
       >
-        Set up the MCP →
+        {t("sam.sidebar.setupMcpLink")}
       </Link>
     </div>
   );
@@ -64,15 +66,18 @@ function BetaNotice() {
 // Compact age label for the session list (PostHog-style "3h" / "12d").
 // Timestamps come back as UTC from both backends: D1 as "YYYY-MM-DD HH:MM:SS"
 // (no zone marker), Postgres as ISO-8601 with a trailing Z.
-function ageLabel(timestamp: string): string {
+function ageLabel(
+  timestamp: string,
+  t: ReturnType<typeof useI18n>["t"],
+): string {
   const iso = timestamp.includes("T") ? timestamp : `${timestamp}Z`;
   const then = new Date(iso.replace(" ", "T")).getTime();
   if (Number.isNaN(then)) return "";
   const minutes = Math.max(0, Math.floor((Date.now() - then) / 60_000));
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return t("sam.sidebar.ageMinutes", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
+  if (hours < 24) return t("sam.sidebar.ageHours", { count: hours });
+  return t("sam.sidebar.ageDays", { count: Math.floor(hours / 24) });
 }
 
 /** The chat list's rows while the chats load. */
@@ -98,6 +103,7 @@ export function SamSidebarPanel({
   projectId: string;
   onNavigate?: () => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const location = useLocation();
   const activeSessionId = (location.search as { s?: string }).s;
@@ -127,7 +133,7 @@ export function SamSidebarPanel({
   if (!optedIn) {
     return (
       <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-        Your chats will show here once you opt in to the beta.
+        {t("sam.sidebar.optInPrompt")}
       </p>
     );
   }
@@ -145,20 +151,20 @@ export function SamSidebarPanel({
           onClick={() => createSession.mutate()}
         >
           {createSession.isPending ? null : <Plus />}
-          New chat
+          {t("sam.sidebar.newChat")}
         </Button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
         <QueryState
           query={sessionsQuery}
-          errorFallback="Failed to load chats."
+          errorFallback={t("sam.sidebar.loadError")}
           loading={<SamChatListSkeleton />}
         >
           {(loadedSessions) =>
             loadedSessions.length === 0 ? (
               <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-                No chats yet. Start a new one.
+                {t("sam.sidebar.empty")}
               </p>
             ) : (
               loadedSessions.map((session) => {
@@ -177,18 +183,18 @@ export function SamSidebarPanel({
                       onClick={() => goToSession(session.id)}
                       className="min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm text-sidebar-foreground/80"
                     >
-                      {session.title}
+                      {localizeSamSessionTitle(session.title, t)}
                     </button>
                     {/* The age and the Archive button share one grid cell, so the
                     button takes the place of the age when it shows. */}
                     <div className="grid shrink-0 place-items-center *:col-start-1 *:row-start-1">
                       <span className="pointer-events-none text-xs text-muted-foreground/75 transition-opacity group-hover:opacity-0 group-focus-within:opacity-0 pointer-coarse:opacity-0">
-                        {ageLabel(session.updatedAt)}
+                        {ageLabel(session.updatedAt, t)}
                       </span>
                       <Button
                         variant="ghost"
                         size="icon-xs"
-                        aria-label="Archive chat"
+                        aria-label={t("sam.sidebar.archiveAriaLabel")}
                         className="text-muted-foreground reveal-on-hover"
                         disabled={archiveSession.isPending}
                         onClick={() => archiveSession.mutate(session.id)}

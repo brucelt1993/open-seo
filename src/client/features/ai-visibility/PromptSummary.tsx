@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { aiBrandLabel, type AiBrandSummary } from "@/shared/ai-visibility";
+import { useI18n } from "@/client/i18n";
 import { DomainFavicon } from "./DomainFavicon";
 import { aiRate } from "./shared";
 
@@ -18,6 +19,7 @@ import { aiRate } from "./shared";
 const VISIBLE_BRANDS = 4;
 
 export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
+  const { t, locale, formatNumber } = useI18n();
   const [expanded, setExpanded] = useState(false);
   // Most-mentioned competitors first, so the collapsed table shows the ones that matter.
   const ranked = sort(
@@ -32,14 +34,14 @@ export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
   return (
     <div className="overflow-hidden rounded-lg border bg-card border-border">
       <h2 className="border-b px-4 py-2 text-sm font-medium border-border">
-        Brand comparison
+        {t("aiVisibility.summary.title")}
       </h2>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Brand</TableHead>
-            <TableHead>Mentioned</TableHead>
-            <TableHead>Cited</TableHead>
+            <TableHead>{t("aiVisibility.summary.columns.brand")}</TableHead>
+            <TableHead>{t("aiVisibility.summary.columns.mentioned")}</TableHead>
+            <TableHead>{t("aiVisibility.summary.columns.cited")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -51,30 +53,42 @@ export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
                   {aiBrandLabel(brand)}
                   {brand.own && (
                     <Badge variant="secondary" size="sm">
-                      You
+                      {t("aiVisibility.youBadge")}
                     </Badge>
                   )}
                 </span>
               </TableCell>
               <TableCell
                 className="tabular-nums"
-                title={`${brand.mentions} of ${brand.answers} answers`}
+                title={t("aiVisibility.summary.answersTooltip", {
+                  count: formatNumber(brand.mentions),
+                  total: formatNumber(brand.answers),
+                })}
               >
-                {aiRate(brand.mentions, brand.answers)}
+                {aiRate(brand.mentions, brand.answers, locale)}
                 {brand.answers > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    {brand.mentions} of {brand.answers}
+                    {t("aiVisibility.cells.fractionCount", {
+                      count: formatNumber(brand.mentions),
+                      total: formatNumber(brand.answers),
+                    })}
                   </p>
                 )}
               </TableCell>
               <TableCell
                 className="tabular-nums"
-                title={`${brand.citations} of ${brand.answers} answers`}
+                title={t("aiVisibility.summary.answersTooltip", {
+                  count: formatNumber(brand.citations),
+                  total: formatNumber(brand.answers),
+                })}
               >
-                {aiRate(brand.citations, brand.answers)}
+                {aiRate(brand.citations, brand.answers, locale)}
                 {brand.answers > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    {brand.citations} of {brand.answers}
+                    {t("aiVisibility.cells.fractionCount", {
+                      count: formatNumber(brand.citations),
+                      total: formatNumber(brand.answers),
+                    })}
                   </p>
                 )}
               </TableCell>
@@ -83,7 +97,7 @@ export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
           {!summaries.length && (
             <TableRow>
               <TableCell colSpan={3} className="py-4 text-muted-foreground">
-                No brand evidence is available for this period yet.
+                {t("aiVisibility.summary.empty")}
               </TableCell>
             </TableRow>
           )}
@@ -97,7 +111,9 @@ export function PromptSummary({ summaries }: { summaries: AiBrandSummary[] }) {
             className="h-auto px-0 text-muted-foreground hover:text-foreground"
             onClick={() => setExpanded(true)}
           >
-            Show {hiddenCount} more
+            {t("aiVisibility.summary.showMore", {
+              count: formatNumber(hiddenCount),
+            })}
           </Button>
         </div>
       )}

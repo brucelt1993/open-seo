@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 
 /**
  * Two-step delete for a list row: the trash icon swaps to an explicit
@@ -10,7 +11,7 @@ import { Button } from "@/client/components/ui/button";
 export function InlineConfirm({
   label,
   triggerLabel,
-  confirmLabel = "Remove",
+  confirmLabel,
   pending,
   disabled = false,
   onConfirm,
@@ -24,8 +25,10 @@ export function InlineConfirm({
   disabled?: boolean;
   onConfirm: () => void;
 }) {
+  const { t } = useI18n();
   const [confirming, setConfirming] = useState(false);
   const size = triggerLabel ? "sm" : "xs";
+  const resolvedConfirmLabel = confirmLabel ?? t("common.actions.remove");
 
   if (confirming) {
     return (
@@ -39,14 +42,14 @@ export function InlineConfirm({
             onConfirm();
           }}
         >
-          {confirmLabel}
+          {resolvedConfirmLabel}
         </Button>
         <Button
           variant="ghost"
           size={size}
           onClick={() => setConfirming(false)}
         >
-          Cancel
+          {t("common.actions.cancel")}
         </Button>
       </>
     );

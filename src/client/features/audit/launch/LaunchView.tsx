@@ -4,11 +4,9 @@ import { AuditHistorySection } from "@/client/features/audit/launch/AuditHistory
 import { LaunchFormCard } from "@/client/features/audit/launch/LaunchFormCard";
 import { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
+import { useI18n } from "@/client/i18n";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
-import {
-  RENDERING_COST_NOTE,
-  renderingCostText,
-} from "@/shared/audit-rendering";
+import { renderingHoldUsd } from "@/shared/audit-rendering";
 
 type LaunchViewProps = {
   projectId: string;
@@ -21,6 +19,7 @@ export function LaunchView({
   initialUrl,
   onAuditStarted,
 }: LaunchViewProps) {
+  const { t } = useI18n();
   // The plan only sets the page limit, so the form stays usable while the
   // plan loads. The server enforces the limit regardless.
   const isFreePlan = useHostedPlanGate() === "free";
@@ -34,7 +33,7 @@ export function LaunchView({
   return (
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
-        <PageHeader title="Site Audit" />
+        <PageHeader title={t("nav.siteAudit")} />
 
         <LaunchFormCard
           launchForm={controller.launchForm}
@@ -74,28 +73,36 @@ function LargeCrawlDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const pageCount = pages.toLocaleString();
+  const { t, formatNumber } = useI18n();
+  const pageCount = formatNumber(pages);
   // Only hosted plans pay for rendering, so only they see a price.
   const priced = renderJavaScript && isHostedClientAuthMode();
   return (
     <ConfirmDialog
       title={
-        priced ? `Render up to ${pageCount} pages?` : "Start a large audit?"
+        priced
+          ? t("audit.launch.largeCrawl.renderTitle", { count: pageCount })
+          : t("audit.launch.largeCrawl.crawlTitle")
       }
-      confirmLabel={priced ? "Start audit" : "Continue"}
+      confirmLabel={
+        priced
+          ? t("audit.launch.largeCrawl.startConfirm")
+          : t("audit.launch.largeCrawl.continueConfirm")
+      }
       onConfirm={onConfirm}
       onClose={onClose}
     >
       {priced ? (
         <>
-          {RENDERING_COST_NOTE} Rendered audits can take longer than regular
-          audits.
+          {t("audit.launch.largeCrawl.renderDescription")}
           <span className="mt-3 block font-semibold text-foreground">
-            {renderingCostText(pages)}
+            {t("audit.launch.renderingCostAmount", {
+              amount: renderingHoldUsd(pages),
+            })}
           </span>
         </>
       ) : (
-        `You are about to crawl ${pageCount} pages. This is okay, but it may take a while. Continue?`
+        t("audit.launch.largeCrawl.crawlDescription", { count: pageCount })
       )}
     </ConfirmDialog>
   );

@@ -21,6 +21,7 @@ import {
 } from "@/client/features/domain/types";
 import { pagesToTable } from "@/client/features/domain/utils";
 import type { DomainOverviewRouteState } from "@/client/features/domain/domainRouteState";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { exportRows, type ExportFormat } from "@/client/lib/exportRows";
 import {
   DOMAIN_KEYWORDS_PAGE_SIZES,
@@ -35,22 +36,6 @@ import {
 type SearchUpdate = Partial<DomainSearchParams>;
 
 const EMPTY_PAGES_ROWS: PageRow[] = [];
-const PAGE_TEXT_FILTERS = [
-  {
-    key: "include",
-    label: "Include Page Terms",
-    placeholder: "pricing, tools, guides",
-  },
-  {
-    key: "exclude",
-    label: "Exclude Page Terms",
-    placeholder: "blog, tag, archive",
-  },
-] as const;
-const PAGE_RANGE_FILTERS = [
-  { title: "Traffic", minKey: "minTraffic", maxKey: "maxTraffic" },
-  { title: "Keywords", minKey: "minVol", maxKey: "maxVol" },
-] as const;
 
 type Props = {
   projectId: string;
@@ -80,6 +65,7 @@ export function PagesTab({
   onPageChange,
   onPageSizeChange,
 }: Props) {
+  const { t, formatNumber } = useI18n();
   const [showFilters, setShowFilters] = useState(false);
   // Scope filters consume part of DataForSEO's fixed filter budget.
   const maxConditions =
@@ -150,8 +136,46 @@ export function PagesTab({
     [restoredFilters],
   );
 
-  const exportTable = useMemo(() => pagesToTable(rows), [rows]);
+  const pageTextFilters = useMemo(
+    () =>
+      [
+        {
+          key: "include",
+          label: t("domain.pages.filters.includeTerms"),
+          placeholder: t("domain.pages.filters.includePlaceholder"),
+        },
+        {
+          key: "exclude",
+          label: t("domain.pages.filters.excludeTerms"),
+          placeholder: t("domain.pages.filters.excludePlaceholder"),
+        },
+      ] as const,
+    [t],
+  );
+  const pageRangeFilters = useMemo(
+    () =>
+      [
+        {
+          title: t("domain.keywords.filters.traffic"),
+          minKey: "minTraffic",
+          maxKey: "maxTraffic",
+        },
+        {
+          title: t("domain.pages.columns.keywords"),
+          minKey: "minVol",
+          maxKey: "maxVol",
+        },
+      ] as const,
+    [t],
+  );
+
+  const exportTable = useMemo(() => pagesToTable(rows, t), [rows, t]);
   const fileNamePrefix = target.replaceAll("/", "-");
+  const displayCount = totalCount ?? rows.length;
+  const countSummary = t(
+    pluralKey(displayCount, "domain.pages.countOne", "domain.pages.countOther"),
+    { count: formatNumber(displayCount) },
+  );
 
   const exportAll = (format: ExportFormat) =>
     void exportRows({
@@ -176,7 +200,7 @@ export function PagesTab({
         query.isError ? (
           <QueryError
             error={query.error}
-            fallback="Failed to load pages."
+            fallback={t("domain.pages.loadError")}
             onRetry={() => void query.refetch()}
             isRetrying={isFetching}
           />
@@ -190,17 +214,15 @@ export function PagesTab({
             showFilters={showFilters}
             onToggleFilters={() => setShowFilters((prev) => !prev)}
             activeFilterCount={activeFilterCount}
-            countLabel="pages"
-            totalCount={totalCount}
-            fallbackCount={rows.length}
+            countSummary={countSummary}
             onExport={exportAll}
             filterPanel={
               <DomainFilterPanel
                 activeFilterCount={activeFilterCount}
                 appliedFilters={restoredFilters}
                 fields={PAGE_FILTER_FIELDS}
-                textFields={PAGE_TEXT_FILTERS}
-                rangeFields={PAGE_RANGE_FILTERS}
+                textFields={pageTextFilters}
+                rangeFields={pageRangeFilters}
                 countConditions={countPageFilterConditions}
                 maxConditions={maxConditions}
                 onApply={applyFilters}

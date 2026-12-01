@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
@@ -7,7 +8,9 @@ import {
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
-import { passwordSchema } from "@/client/features/auth/passwordSchema";
+import { createPasswordSchema } from "@/client/features/auth/passwordSchema";
+import { useI18n } from "@/client/i18n";
+import { getAuthErrorMessage } from "@/client/lib/error-messages";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
@@ -15,37 +18,28 @@ import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
 
-const resetPasswordSchema = z
-  .object({
-    password: passwordSchema,
-    confirmPassword: z.string(),
-  })
-  .refine((value) => value.password === value.confirmPassword, {
-    message: "Passwords do not match.",
-    path: ["confirmPassword"],
-  });
-
 const resetPasswordSearchSchema = authRedirectSearchSchema.extend({
   error: z.string().optional(),
   token: z.string().optional(),
 });
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => pageHead("Reset password"),
+  head: () => pageHead("auth.resetPassword.pageTitle"),
   validateSearch: resetPasswordSearchSchema,
   component: ResetPasswordPage,
 });
 
-function getResetPasswordErrorMessage(error: string | undefined) {
+function getResetPasswordErrorMessage(
+  error: string | undefined,
+  t: ReturnType<typeof useI18n>["t"],
+) {
   switch ((error ?? "").toLowerCase()) {
     case "invalid_token":
-      return "This reset link is no longer valid. Request a new one to keep going.";
+      return t("auth.resetPassword.errors.invalidToken");
     case "token_expired":
-      return "This reset link has expired. Request a new one to keep going.";
+      return t("auth.resetPassword.errors.tokenExpired");
     default:
-      return error
-        ? "This reset link can't be used anymore. Request a new one and try again."
-        : null;
+      return error ? t("auth.resetPassword.errors.genericLink") : null;
   }
 }
 
@@ -54,48 +48,61 @@ function getResetPasswordPageCopy({
   isComplete,
   routeError,
   hasToken,
+  t,
 }: {
   isHostedMode: boolean;
   isComplete: boolean;
   routeError: string | null;
   hasToken: boolean;
+  t: ReturnType<typeof useI18n>["t"];
 }) {
   if (!isHostedMode) {
     return {
-      title: "Reset password",
-      helperText: "Password reset isn't available right now.",
+      title: t("auth.resetPassword.title"),
+      helperText: t("auth.resetPassword.unavailableHelper"),
     };
   }
 
   if (isComplete) {
     return {
-      title: "Password updated",
-      helperText:
-        "Your password has been updated. Sign in with your new password.",
+      title: t("auth.resetPassword.completeTitle"),
+      helperText: t("auth.resetPassword.completeHelper"),
     };
   }
 
   if (routeError || !hasToken) {
     return {
-      title: "Reset link expired",
-      helperText:
-        routeError ||
-        "This reset link is no longer valid. Request a new one to keep going.",
+      title: t("auth.resetPassword.expiredTitle"),
+      helperText: routeError || t("auth.resetPassword.errors.invalidToken"),
     };
   }
 
   return {
-    title: "Reset password",
-    helperText: "Choose a new password for your account.",
+    title: t("auth.resetPassword.title"),
+    helperText: t("auth.resetPassword.helper"),
   };
 }
 
 function ResetPasswordPage() {
+  const { t } = useI18n();
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
   const isHostedMode = isHostedClientAuthMode();
-  const routeError = getResetPasswordErrorMessage(search.error);
+  const routeError = getResetPasswordErrorMessage(search.error, t);
   const token = search.token;
+  const resetPasswordSchema = useMemo(
+    () =>
+      z
+        .object({
+          password: createPasswordSchema(t),
+          confirmPassword: z.string(),
+        })
+        .refine((value) => value.password === value.confirmPassword, {
+          message: t("auth.validation.passwordsMismatch"),
+          path: ["confirmPassword"],
+        }),
+    [t],
+  );
   const form = useAppForm({
     defaultValues: {
       password: "",
@@ -113,12 +120,15 @@ function ResetPasswordPage() {
         });
 
         if (result.error) {
+          const invalidTokenCopy = t(
+            "auth.resetPassword.errors.invalidTokenSubmit",
+          );
           formApi.setErrorMap({
             onSubmit: {
               form:
-                result.error.code === "INVALID_TOKEN" || !result.error.message
-                  ? "This reset link is no longer valid. Request a new one and try again."
-                  : result.error.message,
+                result.error.code === "INVALID_TOKEN"
+                  ? invalidTokenCopy
+                  : getAuthErrorMessage(result.error, invalidTokenCopy),
               fields: {},
             },
           });
@@ -127,7 +137,7 @@ function ResetPasswordPage() {
       } catch {
         formApi.setErrorMap({
           onSubmit: {
-            form: "We couldn't update your password right now. Please try again.",
+            form: t("auth.resetPassword.errors.unavailable"),
             fields: {},
           },
         });
@@ -151,6 +161,7 @@ function ResetPasswordPage() {
             isComplete,
             routeError,
             hasToken: !!token,
+            t,
           });
 
           return (
@@ -165,7 +176,7 @@ function ResetPasswordPage() {
                       search={getSignInSearch(redirectTo)}
                       className="text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      Sign in
+                      {t("nav.signIn")}
                     </Link>
                   </p>
                 )
@@ -180,7 +191,7 @@ function ResetPasswordPage() {
                     <Link to="/sign-in" search={getSignInSearch(redirectTo)} />
                   }
                 >
-                  Continue to sign in
+                  {t("auth.resetPassword.continueToSignIn")}
                 </Button>
               ) : routeError || !token ? (
                 <Button
@@ -194,7 +205,7 @@ function ResetPasswordPage() {
                     />
                   }
                 >
-                  Request a new reset link
+                  {t("auth.resetPassword.requestNewLink")}
                 </Button>
               ) : (
                 <form.AppForm>
@@ -202,9 +213,9 @@ function ResetPasswordPage() {
                     <form.AppField name="password">
                       {(field) => (
                         <field.TextField
-                          label="New password"
+                          label={t("auth.fields.newPasswordLabel")}
                           type="password"
-                          placeholder="New password..."
+                          placeholder={t("auth.fields.newPasswordPlaceholder")}
                           autoComplete="new-password"
                           required
                         />
@@ -213,9 +224,11 @@ function ResetPasswordPage() {
                     <form.AppField name="confirmPassword">
                       {(field) => (
                         <field.TextField
-                          label="Confirm new password"
+                          label={t("auth.fields.confirmNewPasswordLabel")}
                           type="password"
-                          placeholder="Confirm new password..."
+                          placeholder={t(
+                            "auth.fields.confirmNewPasswordPlaceholder",
+                          )}
                           autoComplete="new-password"
                           required
                         />
@@ -234,8 +247,8 @@ function ResetPasswordPage() {
                       pending={isSubmitting}
                     >
                       {isSubmitting
-                        ? "Updating password..."
-                        : "Update password"}
+                        ? t("auth.resetPassword.submitting")
+                        : t("auth.resetPassword.submit")}
                     </Button>
                   </form.Form>
                 </form.AppForm>

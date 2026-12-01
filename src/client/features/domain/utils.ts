@@ -1,3 +1,8 @@
+import {
+  formatNumber as formatLocaleNumber,
+  tSync,
+  type AppLocale,
+} from "@/client/i18n";
 import type {
   DomainSortMode,
   KeywordRow,
@@ -61,30 +66,48 @@ export function getResearchInputPath(input: string): string {
   return parsed.ok ? parsed.target.path : "";
 }
 
-export function formatNumber(value: number | null | undefined) {
+export function formatNumber(
+  value: number | null | undefined,
+  locale?: AppLocale,
+) {
   if (value == null) return "-";
-  return new Intl.NumberFormat().format(value);
+  return formatLocaleNumber(value, undefined, locale);
 }
 
-export function formatRounded(value: number | null | undefined) {
+export function formatRounded(
+  value: number | null | undefined,
+  locale?: AppLocale,
+) {
   if (value == null) return "-";
-  return new Intl.NumberFormat().format(Math.round(value));
+  return formatLocaleNumber(Math.round(value), undefined, locale);
 }
 
 export function formatMetric(
   value: number | null | undefined,
   hasData: boolean | undefined,
+  locale?: AppLocale,
 ) {
   // The page's "Not enough data" banner explains the empty values.
   if (!hasData) return "-";
-  return formatRounded(value);
+  return formatRounded(value, locale);
 }
 
 type ExportTable = { headers: string[]; rows: (string | number | null)[][] };
 
-export function keywordsToTable(rows: KeywordRow[]): ExportTable {
+export function keywordsToTable(
+  rows: KeywordRow[],
+  t: typeof tSync = tSync,
+): ExportTable {
   return {
-    headers: ["Keyword", "Rank", "Volume", "Traffic", "CPC", "URL", "Score"],
+    headers: [
+      t("domain.export.keywords.keyword"),
+      t("domain.export.keywords.rank"),
+      t("domain.export.keywords.volume"),
+      t("domain.export.keywords.traffic"),
+      t("domain.export.keywords.cpc"),
+      t("domain.export.keywords.url"),
+      t("domain.export.keywords.score"),
+    ],
     rows: rows.map((row) => [
       row.keyword,
       row.position,
@@ -97,9 +120,16 @@ export function keywordsToTable(rows: KeywordRow[]): ExportTable {
   };
 }
 
-export function pagesToTable(rows: PageRow[]): ExportTable {
+export function pagesToTable(
+  rows: PageRow[],
+  t: typeof tSync = tSync,
+): ExportTable {
   return {
-    headers: ["Page", "Organic Traffic", "Keywords"],
+    headers: [
+      t("domain.export.pages.page"),
+      t("domain.export.pages.organicTraffic"),
+      t("domain.export.pages.keywords"),
+    ],
     rows: rows.map((row) => [row.page, row.organicTraffic, row.keywords]),
   };
 }

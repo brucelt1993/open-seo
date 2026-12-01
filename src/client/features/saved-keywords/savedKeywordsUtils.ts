@@ -1,14 +1,18 @@
 import type { CsvValue } from "@/client/lib/csv";
-import { KEYWORD_RESEARCH_HEADERS } from "@/client/features/keywords/state/keywordControllerActions";
+import { getKeywordResearchHeaders } from "@/client/features/keywords/state/keywordControllerActions";
+import { formatDate, formatNumber, tSync, type AppLocale } from "@/client/i18n";
 import type { SavedKeywordRow } from "@/types/keywords";
 import type { GetSavedKeywordsInput } from "@/types/schemas/keywords";
 
 export const SAVED_KEYWORD_PAGE_SIZES = [50, 100, 250] as const;
-export const SAVED_KEYWORD_EXPORT_HEADERS = [
-  ...KEYWORD_RESEARCH_HEADERS,
-  "Tags",
-  "Fetched At",
-];
+
+export function getSavedKeywordExportHeaders(): string[] {
+  return [
+    ...getKeywordResearchHeaders(),
+    tSync("savedKeywords.export.tags"),
+    tSync("savedKeywords.export.fetchedAt"),
+  ];
+}
 
 export function savedKeywordExportRow(row: SavedKeywordRow): CsvValue[] {
   return [
@@ -39,12 +43,18 @@ export function toSavedKeywordSort(
   return "createdAt";
 }
 
-export function formatSavedKeywordNumber(value: number | null | undefined) {
+export function formatSavedKeywordNumber(
+  value: number | null | undefined,
+  locale?: AppLocale,
+) {
   if (value == null) return "-";
-  return new Intl.NumberFormat().format(value);
+  return formatNumber(value, undefined, locale);
 }
 
-export function formatSavedKeywordDate(value: string | null | undefined) {
+export function formatSavedKeywordDate(
+  value: string | null | undefined,
+  locale?: AppLocale,
+) {
   if (!value) return "-";
-  return new Date(value).toLocaleDateString();
+  return formatDate(value, undefined, locale);
 }

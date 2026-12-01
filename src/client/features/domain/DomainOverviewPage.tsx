@@ -43,8 +43,10 @@ import {
   toSortOrderSearchParam,
   toSortSearchParam,
 } from "@/client/features/domain/utils";
+import { getResearchScopeLabel } from "@/client/features/domain/researchScopeMessages";
+import { useI18n } from "@/client/i18n";
+import { getIsoCountryCode } from "@/shared/keyword-locations";
 import {
-  RESEARCH_SCOPE_LABELS,
   defaultScopeForPath,
   parseResearchTarget,
   toScopeSearchParam,
@@ -444,6 +446,7 @@ export function DomainOverviewPage({
   navigate,
   onShowRecentSearches,
 }: Props) {
+  const { locale, t, formatCountryName } = useI18n();
   const state = useDomainOverviewState({
     navigate,
     routeState,
@@ -495,14 +498,21 @@ export function DomainOverviewPage({
     getLabel: useCallback(
       (input) => {
         if (input.type !== "domain") return "";
-        const locationSuffix =
-          input.locationCode == null ||
-          input.locationCode === routeState.defaultLocationCode
-            ? ""
-            : ` ${LOCATIONS[input.locationCode] ?? input.locationCode}`;
+        let locationSuffix = "";
+        if (
+          input.locationCode != null &&
+          input.locationCode !== routeState.defaultLocationCode
+        ) {
+          const locationName = LOCATIONS[input.locationCode]
+            ? locale === "en"
+              ? LOCATIONS[input.locationCode]
+              : formatCountryName(getIsoCountryCode(input.locationCode))
+            : String(input.locationCode);
+          locationSuffix = ` ${locationName}`;
+        }
         return `${input.domain}${locationSuffix}`;
       },
-      [routeState.defaultLocationCode],
+      [formatCountryName, locale, routeState.defaultLocationCode],
     ),
     navigateToInput: navigateToSearchTab,
   });
@@ -511,7 +521,7 @@ export function DomainOverviewPage({
   // hostname plus subdomains, so anything narrower needs a label.
   const overviewMetricsHint =
     state.overview && state.overview.scope !== "subdomains"
-      ? "Whole domain incl. subdomains"
+      ? t("domain.overview.wholeDomainHint")
       : undefined;
 
   const tabs = (
@@ -521,8 +531,8 @@ export function DomainOverviewPage({
         state.handleTabChange(value === "pages" ? "pages" : "keywords")
       }
     >
-      <TabsTrigger value="keywords">Top Keywords</TabsTrigger>
-      <TabsTrigger value="pages">Top Pages</TabsTrigger>
+      <TabsTrigger value="keywords">{t("domain.tabs.topKeywords")}</TabsTrigger>
+      <TabsTrigger value="pages">{t("domain.tabs.topPages")}</TabsTrigger>
     </DataTableTabs>
   );
 
@@ -531,7 +541,7 @@ export function DomainOverviewPage({
   const overviewError = state.overviewQuery.isError ? (
     <QueryError
       error={state.overviewQuery.error}
-      fallback="Lookup failed."
+      fallback={t("domain.errors.lookupFailed")}
       onRetry={() => void state.overviewQuery.refetch()}
       isRetrying={state.overviewQuery.isFetching}
     />
@@ -552,8 +562,8 @@ export function DomainOverviewPage({
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
       <div className="mx-auto max-w-7xl space-y-4">
         <PageHeader
-          title="Domain Overview"
-          description="See what brings a site its search traffic."
+          title={t("nav.domainOverview")}
+          description={t("domain.page.description")}
           backLink={
             routeState.domain ? (
               <BackButton
@@ -562,7 +572,7 @@ export function DomainOverviewPage({
                   onShowRecentSearches();
                 }}
               >
-                Recent searches
+                {t("common.recentSearches.title")}
               </BackButton>
             ) : undefined
           }
@@ -599,8 +609,8 @@ export function DomainOverviewPage({
               loaded={state.historyLoaded}
               onRemove={state.removeHistoryItem}
               emptyIllustration={<DomainProfileIllustration />}
-              emptyTitle="Look up your site or a competitor's"
-              emptyDescription="See how much search traffic they get, the keywords they rank for and their top pages."
+              emptyTitle={t("domain.empty.title")}
+              emptyDescription={t("domain.empty.description")}
               emptyAction={
                 <SuggestedSites
                   projectId={projectId}
@@ -619,7 +629,7 @@ export function DomainOverviewPage({
                 />
               }
               getTitle={(item) => item.domain}
-              getSubtitle={(item) => RESEARCH_SCOPE_LABELS[item.scope]}
+              getSubtitle={(item) => getResearchScopeLabel(item.scope, t)}
               renderLink={(item, props) => (
                 <button
                   type="button"
@@ -637,8 +647,7 @@ export function DomainOverviewPage({
               <Alert variant="info">
                 <Info />
                 <AlertDescription className="text-foreground">
-                  Not enough data for this scope yet. Try another domain or a
-                  broader scope.
+                  {t("domain.overview.notEnoughData")}
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -649,7 +658,7 @@ export function DomainOverviewPage({
                   {state.overview.displayTarget}
                 </h2>
                 <Badge variant="outline">
-                  {RESEARCH_SCOPE_LABELS[state.overview.scope]}
+                  {getResearchScopeLabel(state.overview.scope, t)}
                 </Badge>
               </div>
               <div className="px-4 pb-4">
@@ -659,29 +668,31 @@ export function DomainOverviewPage({
                       {
                         label: overviewMetricsHint ? (
                           <HelpLabel
-                            label="Estimated organic traffic"
+                            label={t("domain.overview.estimatedOrganicTraffic")}
                             helpText={overviewMetricsHint}
                           />
                         ) : (
-                          "Estimated organic traffic"
+                          t("domain.overview.estimatedOrganicTraffic")
                         ),
                         value: formatMetric(
                           state.overview.organicTraffic,
                           state.overview.hasData,
+                          locale,
                         ),
                       },
                       {
                         label: overviewMetricsHint ? (
                           <HelpLabel
-                            label="Organic keywords"
+                            label={t("domain.overview.organicKeywords")}
                             helpText={overviewMetricsHint}
                           />
                         ) : (
-                          "Organic keywords"
+                          t("domain.overview.organicKeywords")
                         ),
                         value: formatMetric(
                           state.overview.organicKeywords,
                           state.overview.hasData,
+                          locale,
                         ),
                       },
                     ]}

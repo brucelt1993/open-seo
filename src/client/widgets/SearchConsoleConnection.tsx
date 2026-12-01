@@ -1,5 +1,6 @@
 import { ExternalLink, MessageSquare, RefreshCw } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n/core";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SearchConsoleData } from "@/shared/mcp-contracts";
 import type { WidgetHost } from "./host";
@@ -11,6 +12,7 @@ export function SearchConsoleConnection({
   host: WidgetHost;
   data: SearchConsoleData;
 }) {
+  const { t } = useI18n();
   const input = host.snapshot!.context.arguments;
   const busy = host.busy;
   const conversation = host.conversation;
@@ -22,16 +24,16 @@ export function SearchConsoleConnection({
       <div>
         <h1 className="text-xl font-semibold">
           {setupUrl
-            ? "Set up Google Search Console"
+            ? t("widgets.searchConsoleConnection.setupTitle")
             : connection
-              ? "Connect Google Search Console"
-              : "Couldn’t load Search Console data"}
+              ? t("widgets.searchConsoleConnection.connectTitle")
+              : t("widgets.searchConsoleConnection.errorTitle")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {setupUrl
-            ? "This self-hosted OpenSEO instance needs Google OAuth configuration before you can connect a property."
+            ? t("widgets.searchConsoleConnection.setupDescription")
             : connection
-              ? "Connect Google and choose a Search Console property in OpenSEO. Then return here and check the connection. Your Google sign-in stays in OpenSEO."
+              ? t("widgets.searchConsoleConnection.connectDescription")
               : host.snapshot?.text}
         </p>
       </div>
@@ -42,10 +44,10 @@ export function SearchConsoleConnection({
             onClick={() => host.open((setupUrl ?? connectUrl)!)}
           >
             {setupUrl
-              ? "Setup instructions"
+              ? t("widgets.searchConsoleConnection.setupInstructions")
               : connection
-                ? "Connect in OpenSEO"
-                : "Check connection in OpenSEO"}
+                ? t("widgets.searchConsoleConnection.connectInOpenSeo")
+                : t("widgets.searchConsoleConnection.checkInOpenSeo")}
             <ExternalLink />
           </Button>
         )}
@@ -55,7 +57,9 @@ export function SearchConsoleConnection({
           onClick={() => host.call(host.snapshot!.context)}
         >
           <RefreshCw />
-          {connection ? "Check connection" : "Try again"}
+          {connection
+            ? t("widgets.searchConsoleConnection.checkConnection")
+            : t("widgets.searchConsoleConnection.tryAgain")}
         </Button>
       </div>
       {conversation && (
@@ -65,13 +69,13 @@ export function SearchConsoleConnection({
             disabled={busy}
             onClick={() =>
               conversation.ask(
-                "Help me research Google search results for this OpenSEO project. Ask me which keyword and market to use first.",
+                t("widgets.searchConsoleConnection.researchPrompt"),
                 { projectId: input.projectId },
               )
             }
           >
             <MessageSquare />
-            Research a keyword instead
+            {t("widgets.searchConsoleConnection.researchInstead")}
           </Button>
         </div>
       )}

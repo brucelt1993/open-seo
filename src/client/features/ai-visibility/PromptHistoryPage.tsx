@@ -5,6 +5,7 @@ import { BackLink, PageHeader } from "@/client/components/PageHeader";
 import { SkeletonCard } from "@/client/components/SkeletonPresets";
 import { Button } from "@/client/components/ui/button";
 import { type AiRun } from "@/shared/ai-visibility";
+import { useI18n } from "@/client/i18n";
 import { PromptAnalysis } from "./PromptAnalysis";
 import { prefetchRunNowCost, TrackingCostReview } from "./TrackingCostReview";
 import {
@@ -23,6 +24,7 @@ export function PromptHistoryPage({
   projectId: string;
   promptId: string;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const trackerQuery = useAiVisibilityTracker(projectId);
   const [checking, setChecking] = useState(false);
@@ -50,16 +52,22 @@ export function PromptHistoryPage({
       <PageHeader
         backLink={
           <BackLink to="/p/$projectId/ai-visibility" params={{ projectId }}>
-            All tracked prompts
+            {t("aiVisibility.history.backLink")}
           </BackLink>
         }
         title={
           <span className="whitespace-pre-wrap" data-ph-mask>
-            {prompt?.text ?? retainedPrompt ?? "Prompt analysis"}
+            {prompt?.text ??
+              retainedPrompt ??
+              t("aiVisibility.history.titleFallback")}
           </span>
         }
         description={
-          prompt ? `${prompt.topic} · Prompt analysis` : "Prompt analysis"
+          prompt
+            ? t("aiVisibility.history.descriptionWithTopic", {
+                topic: prompt.topic,
+              })
+            : t("aiVisibility.history.description")
         }
         actions={
           state?.tracker &&
@@ -71,7 +79,7 @@ export function PromptHistoryPage({
               onClick={() => setChecking(true)}
             >
               <Play />
-              Run now
+              {t("aiVisibility.tracking.runNow")}
             </Button>
           )
         }

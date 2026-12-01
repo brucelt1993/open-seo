@@ -10,12 +10,9 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/client/components/ui/chart";
+import { useI18n } from "@/client/i18n";
 import type { MonthlySearch } from "@/types/keywords";
-import {
-  formatCompactNumber,
-  lastTwelveMonths,
-  MONTH_SHORT_LABELS,
-} from "../utils";
+import { formatCompactNumber, lastTwelveMonths } from "../utils";
 
 export type SortField =
   | "keyword"
@@ -27,7 +24,7 @@ export type SortDir = "asc" | "desc";
 
 export function AreaTrendChart({
   trend,
-  label = "Search volume",
+  label,
   className = "h-[210px]",
 }: {
   trend: MonthlySearch[];
@@ -35,11 +32,16 @@ export function AreaTrendChart({
   /** Height utility for the chart. */
   className?: string;
 }) {
+  const { t, formatDate, formatNumber } = useI18n();
   const last12 = lastTwelveMonths(trend);
   if (last12.length === 0) return null;
 
+  const resolvedLabel = label ?? t("keywords.overview.searchVolumeLabel");
   const data = last12.map((m) => ({
-    month: MONTH_SHORT_LABELS[m.month - 1],
+    month: formatDate(new Date(Date.UTC(m.year, m.month - 1, 1)), {
+      month: "short",
+      timeZone: "UTC",
+    }),
     searchVolume: m.searchVolume,
   }));
 
@@ -47,11 +49,16 @@ export function AreaTrendChart({
     <ChartContainer
       config={
         {
-          searchVolume: { label, color: "var(--color-primary)" },
+          searchVolume: {
+            label: resolvedLabel,
+            color: "var(--color-primary)",
+          },
         } satisfies ChartConfig
       }
       className={className}
-      aria-label={`${label} trend chart`}
+      aria-label={t("keywords.overview.trendChartAriaLabel", {
+        label: resolvedLabel,
+      })}
     >
       <AreaChart
         data={data}
@@ -79,7 +86,13 @@ export function AreaTrendChart({
             formatCompactNumber(Number(value))
           }
         />
-        <ChartTooltip content={<ChartTooltipContent />} />
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              valueFormatter={(value) => formatNumber(Number(value))}
+            />
+          }
+        />
         <Area
           type="monotone"
           dataKey="searchVolume"

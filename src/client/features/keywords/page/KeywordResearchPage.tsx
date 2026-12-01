@@ -4,6 +4,7 @@ import { FormDialog } from "@/client/components/FormDialog";
 import { BackButton, PageHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
+import { pluralKey, useI18n } from "@/client/i18n";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { useKeywordResearchController } from "@/client/features/keywords/state/useKeywordResearchController";
@@ -46,6 +47,7 @@ function isKeywordSearchTab(tab: SearchTab): tab is KeywordSearchTab {
 }
 
 export function KeywordResearchPage(input: Props) {
+  const { t } = useI18n();
   const setSearchParams = useKeywordSearchParams();
   const projectId = input.projectId;
   const { locationCode, displayedLocationCode, setPreferredLocationCode } =
@@ -202,11 +204,9 @@ export function KeywordResearchPage(input: Props) {
     <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-4">
         <PageHeader
-          title="Keyword Research"
+          title={t("nav.keywordResearch")}
           description={
-            controller.hasSearched
-              ? undefined
-              : "Discover keyword ideas, search demand, and ranking opportunities."
+            controller.hasSearched ? undefined : t("keywords.page.description")
           }
           backLink={
             controller.hasSearched ? (
@@ -214,7 +214,7 @@ export function KeywordResearchPage(input: Props) {
                 data-testid="keyword-research-recent-searches"
                 onClick={showRecentSearches}
               >
-                Recent searches
+                {t("common.recentSearches.title")}
               </BackButton>
             ) : undefined
           }
@@ -309,11 +309,21 @@ function KeywordSaveDialog({
 }: {
   controller: KeywordResearchControllerState;
 }) {
+  const { t, formatNumber } = useI18n();
   if (!controller.showSaveDialog) return null;
+
+  const count = controller.selectedKeywordRows.length;
 
   return (
     <FormDialog
-      title={`Save ${controller.selectedKeywordRows.length} Keywords`}
+      title={t(
+        pluralKey(
+          count,
+          "keywords.saveDialog.titleOne",
+          "keywords.saveDialog.titleOther",
+        ),
+        { count: formatNumber(count) },
+      )}
       onClose={() => controller.setShowSaveDialog(false)}
       actions={
         <>
@@ -321,23 +331,24 @@ function KeywordSaveDialog({
             variant="outline"
             onClick={() => controller.setShowSaveDialog(false)}
           >
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             pending={controller.savePending}
             onClick={controller.confirmSave}
           >
-            Save
+            {t("common.actions.save")}
           </Button>
         </>
       }
     >
       <div className="space-y-2 text-sm text-muted-foreground">
-        <p>These keywords will be saved to your current project.</p>
+        <p>{t("keywords.saveDialog.description")}</p>
         {controller.locationName ? (
           <p>
-            Saved keywords show national metrics. The local volume for{" "}
-            {formatLocationLabel(controller.locationName)} is not saved.
+            {t("keywords.saveDialog.localWarning", {
+              location: formatLocationLabel(controller.locationName),
+            })}
           </p>
         ) : null}
       </div>

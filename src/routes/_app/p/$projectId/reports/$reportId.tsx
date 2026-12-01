@@ -31,7 +31,7 @@ import {
   ShareReportModal,
   useDeleteReport,
 } from "@/client/features/reports/shared";
-import { formatRelativeTime } from "@/client/lib/relative-time";
+import { useI18n } from "@/client/i18n";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -43,12 +43,13 @@ import { pageHead } from "@/client/lib/pageHead";
 const reportDetailSearchSchema = z.object({ full: z.boolean().optional() });
 
 export const Route = createFileRoute("/_app/p/$projectId/reports/$reportId")({
-  head: () => pageHead("Reports"),
+  head: () => pageHead("nav.reports"),
   validateSearch: reportDetailSearchSchema,
   component: ReportDetailPage,
 });
 
 function ReportDetailPage() {
+  const { t, formatDateTime, formatRelativeTime } = useI18n();
   const { projectId, reportId } = Route.useParams();
   const canShare = usesBetterAuthClient();
   const { full } = Route.useSearch();
@@ -100,7 +101,7 @@ function ReportDetailPage() {
 
   const loadError = {
     error: reportQuery.error,
-    fallback: "Failed to load the report",
+    fallback: t("reports.detail.loadErrorFallback"),
     onRetry: () => void reportQuery.refetch(),
     isRetrying: reportQuery.isFetching,
   };
@@ -114,7 +115,7 @@ function ReportDetailPage() {
       <div className="px-4 py-4 md:px-6 md:py-6">
         <div className="mx-auto max-w-7xl space-y-4">
           <BackLink to="/p/$projectId/reports" params={{ projectId }}>
-            Reports
+            {t("nav.reports")}
           </BackLink>
           {/* A deleted report and another project's report are the same
               answer on purpose, so ids cannot be probed. Retrying either
@@ -122,13 +123,13 @@ function ReportDetailPage() {
           {notFound ? (
             <QueryError
               variant="page"
-              title="Report not found"
-              fallback="This report does not exist or you do not have access to it."
+              title={t("reports.detail.notFoundTitle")}
+              fallback={t("reports.detail.notFoundDescription")}
             />
           ) : (
             <QueryError
               variant="page"
-              title="Couldn't load the report"
+              title={t("reports.detail.loadErrorTitle")}
               {...loadError}
             />
           )}
@@ -166,25 +167,31 @@ function ReportDetailPage() {
       <PageHeader
         backLink={
           <BackLink to="/p/$projectId/reports" params={{ projectId }}>
-            Reports
+            {t("nav.reports")}
           </BackLink>
         }
         title={report.title}
         description={
           <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-foreground">
             <div className="flex items-baseline gap-1.5">
-              <dt className="text-muted-foreground">Created by</dt>
+              <dt className="text-muted-foreground">
+                {t("reports.detail.meta.createdBy")}
+              </dt>
               <dd>{formatCreatedBy(report)}</dd>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <dt className="text-muted-foreground">Type</dt>
+              <dt className="text-muted-foreground">
+                {t("reports.detail.meta.type")}
+              </dt>
               {/* As in the list's Type column: the template name when the
                     report followed one, else the skill, else an em dash. */}
               <dd>{report.templateName ?? report.skill ?? "—"}</dd>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <dt className="text-muted-foreground">Updated</dt>
-              <dd title={new Date(report.updatedAt).toLocaleString()}>
+              <dt className="text-muted-foreground">
+                {t("reports.detail.meta.updated")}
+              </dt>
+              <dd title={formatDateTime(report.updatedAt)}>
                 {formatRelativeTime(report.updatedAt)}
               </dd>
             </div>
@@ -204,12 +211,12 @@ function ReportDetailPage() {
                 ) : (
                   <Lock data-icon="inline-start" />
                 )}
-                Share
+                {t("reports.detail.actions.share")}
               </Button>
             ) : (
               <Button onClick={exportPdf}>
                 <FileDown data-icon="inline-start" />
-                Export
+                {t("common.actions.export")}
               </Button>
             )}
             <DropdownMenu>
@@ -218,7 +225,7 @@ function ReportDetailPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label="Report actions"
+                    aria-label={t("reports.detail.actions.menuAriaLabel")}
                   />
                 }
               >
@@ -229,7 +236,7 @@ function ReportDetailPage() {
                   <>
                     <DropdownMenuItem onClick={exportPdf}>
                       <FileDown />
-                      Export
+                      {t("common.actions.export")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
@@ -239,7 +246,7 @@ function ReportDetailPage() {
                   onClick={() => setShowDelete(true)}
                 >
                   <Trash2 />
-                  Delete
+                  {t("common.actions.delete")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -259,8 +266,8 @@ function ReportDetailPage() {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Full screen"
-            title="Full screen"
+            aria-label={t("reports.detail.viewer.fullScreen")}
+            title={t("reports.detail.viewer.fullScreen")}
             onClick={() =>
               void navigate({ search: () => ({ full: true }), replace: true })
             }
@@ -271,8 +278,8 @@ function ReportDetailPage() {
             variant="ghost"
             size="icon-sm"
             nativeButton={false}
-            aria-label="Open in new tab"
-            title="Open in new tab"
+            aria-label={t("reports.detail.viewer.openInNewTab")}
+            title={t("reports.detail.viewer.openInNewTab")}
             render={
               <a href={`/r/${report.id}`} target="_blank" rel="noreferrer" />
             }
@@ -314,6 +321,7 @@ function FullScreenReport({
   title: string;
   onExit: () => void;
 }) {
+  const { t } = useI18n();
   const exitRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -333,7 +341,7 @@ function FullScreenReport({
         <span className="truncate text-sm font-medium">{title}</span>
         <Button ref={exitRef} variant="ghost" onClick={onExit}>
           <Minimize2 data-icon="inline-start" />
-          Exit
+          {t("reports.detail.viewer.exitFullScreen")}
         </Button>
       </div>
       <div className="min-h-0 flex-1 p-2">

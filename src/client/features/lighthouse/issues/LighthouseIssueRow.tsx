@@ -1,10 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { TableCell, TableRow } from "@/client/components/ui/table";
-import { SeverityBadge } from "@/client/features/audit/shared";
+import {
+  SEVERITY_LABEL_KEYS,
+  SeverityBadge,
+} from "@/client/features/audit/shared";
+import { type tSync, useI18n } from "@/client/i18n";
 import type { LighthouseIssue } from "./types";
+import { categoryLabel } from "./utils";
 
 export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
+  const { t, formatNumber } = useI18n();
   const [open, setOpen] = useState(false);
   const hasDetails = !!(issue.description || issue.items.length > 0);
 
@@ -23,7 +29,7 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
         </TableCell>
         <TableCell className="py-3">
           <SeverityBadge severity={issue.severity}>
-            {issue.severity}
+            {t(SEVERITY_LABEL_KEYS[issue.severity])}
           </SeverityBadge>
         </TableCell>
         <TableCell className="py-3">
@@ -38,22 +44,26 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
         </TableCell>
         <TableCell className="py-3 hidden sm:table-cell">
           <span className="text-xs text-muted-foreground">
-            {issue.category}
+            {categoryLabel(issue.category, t)}
           </span>
         </TableCell>
         <TableCell className="py-3 hidden md:table-cell text-right">
           {issue.impactMs != null || issue.impactBytes != null ? (
             <span className="text-xs tabular-nums text-muted-foreground">
-              {issue.impactMs ? formatMs(issue.impactMs) : null}
+              {issue.impactMs
+                ? formatMs(issue.impactMs, t, formatNumber)
+                : null}
               {issue.impactMs && issue.impactBytes ? " / " : null}
-              {issue.impactBytes ? formatBytes(issue.impactBytes) : null}
+              {issue.impactBytes
+                ? formatBytes(issue.impactBytes, t, formatNumber)
+                : null}
             </span>
           ) : null}
         </TableCell>
         <TableCell className="py-3 text-right">
           {issue.score != null ? (
             <span className="text-xs tabular-nums text-muted-foreground">
-              {issue.score}
+              {formatNumber(issue.score)}
             </span>
           ) : null}
         </TableCell>
@@ -73,7 +83,9 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
               {issue.items.length > 0 ? (
                 <details className="text-sm">
                   <summary className="cursor-pointer font-medium text-muted-foreground text-xs">
-                    Affected items ({issue.items.length})
+                    {t("audit.lighthouse.affectedItemsCount", {
+                      count: formatNumber(issue.items.length),
+                    })}
                   </summary>
                   <div className="mt-2 space-y-1.5">
                     {issue.items.map((item, itemIndex) => (
@@ -95,16 +107,42 @@ export function LighthouseIssueRow({ issue }: { issue: LighthouseIssue }) {
   );
 }
 
-function formatMs(ms: number) {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${ms}ms`;
+function formatMs(
+  ms: number,
+  t: typeof tSync,
+  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string,
+) {
+  if (ms >= 1000) {
+    return t("audit.units.seconds", {
+      value: formatNumber(ms / 1000, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    });
+  }
+  return t("audit.units.ms", { value: formatNumber(ms) });
 }
 
-function formatBytes(bytes: number) {
-  if (bytes === 0) return "0 B";
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${bytes} B`;
+function formatBytes(
+  bytes: number,
+  t: typeof tSync,
+  formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string,
+) {
+  if (bytes === 0) return t("audit.units.bytes", { value: formatNumber(0) });
+  if (bytes >= 1024 * 1024) {
+    return t("audit.units.megabytes", {
+      value: formatNumber(bytes / (1024 * 1024), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    });
+  }
+  if (bytes >= 1024) {
+    return t("audit.units.kilobytes", {
+      value: formatNumber(Math.round(bytes / 1024)),
+    });
+  }
+  return t("audit.units.bytes", { value: formatNumber(bytes) });
 }
 
 function renderInlineMarkdown(markdown: string): ReactNode {

@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { tSync } from "@/client/i18n";
 import { buildCsv, type CsvValue } from "@/client/lib/csv";
 import { downloadFile } from "@/client/lib/download";
 import { exportTableToSheets } from "@/client/lib/exportToSheets";
@@ -25,7 +26,7 @@ export async function exportRows(args: {
 }): Promise<void> {
   const { format, feature, headers, rows, filename, scope } = args;
   if (rows.length === 0) {
-    toast.error("No data to export");
+    toast.error(tSync("common.errors.noDataToExport"));
     return;
   }
 
@@ -44,9 +45,9 @@ export async function exportRows(args: {
   if (format === "copy-json") {
     try {
       await navigator.clipboard.writeText(JSON.stringify(records, null, 2));
-      toast.success("Copied data");
+      toast.success(tSync("common.errors.copiedData"));
     } catch {
-      toast.error("Could not copy to clipboard");
+      toast.error(tSync("common.errors.copyFailed"));
       return;
     }
   } else if (format === "json") {

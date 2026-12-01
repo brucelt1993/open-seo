@@ -3,6 +3,7 @@ import { ShieldAlert, Wrench } from "lucide-react";
 import { GateCard } from "@/client/components/GateCard";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
+import { RichText, useI18n } from "@/client/i18n";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 
 export function SamSetupGate({
@@ -14,45 +15,47 @@ export function SamSetupGate({
   isRefetching: boolean;
   onRetry: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <GateCard
       icon={Wrench}
       tone="warning"
-      title="Enable AI Features"
+      title={t("sam.setupGate.title")}
       description={
         <>
-          {isEveryAppClientAuthMode() ? (
-            <p>
-              SAM, OpenSEO&apos;s in-app AI agent, uses OpenRouter through your
-              Every App gateway. An admin creates a key on OpenRouter and sets
-              it on the gateway with{" "}
-              <code>pnpm everyapp secret set OPENROUTER_API_KEY</code>, then
-              confirm here.
-            </p>
-          ) : (
-            <p>
-              SAM, OpenSEO&apos;s in-app AI agent, needs an OpenRouter API key.
-              Create a key on OpenRouter, set it as the{" "}
-              <code>OPENROUTER_API_KEY</code> environment variable, restart
-              OpenSEO, then confirm here.
-            </p>
-          )}
+          <p>
+            <RichText
+              id={
+                isEveryAppClientAuthMode()
+                  ? "sam.setupGate.everyAppDescription"
+                  : "sam.setupGate.selfHostDescription"
+              }
+              components={{
+                code: (text) => <code>{text}</code>,
+              }}
+            />
+          </p>
           <p className="text-xs">
-            Step-by-step instructions for every deployment are in the{" "}
-            <Link
-              className="underline underline-offset-2 hover:text-foreground"
-              to="/help/openrouter-api-key"
-            >
-              OpenRouter API key setup guide
-            </Link>
-            .
+            <RichText
+              id="sam.setupGate.guideHint"
+              components={{
+                link: (text) => (
+                  <Link
+                    className="underline underline-offset-2 hover:text-foreground"
+                    to="/help/openrouter-api-key"
+                  >
+                    {text}
+                  </Link>
+                ),
+              }}
+            />
           </p>
         </>
       }
       actions={
         <>
           <Button size="lg" pending={isRefetching} onClick={onRetry}>
-            Confirm API Key
+            {t("sam.setupGate.confirmButton")}
           </Button>
           <Button
             size="lg"
@@ -66,7 +69,7 @@ export function SamSetupGate({
               />
             }
           >
-            Open OpenRouter Keys
+            {t("sam.setupGate.openKeysButton")}
           </Button>
         </>
       }

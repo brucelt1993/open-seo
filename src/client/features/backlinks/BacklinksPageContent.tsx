@@ -22,10 +22,9 @@ import { Card } from "@/client/components/ui/card";
 import { BacklinksIllustration } from "@/client/components/EmptyIllustrations";
 import { RecentSearches } from "@/client/components/RecentSearches";
 import { SuggestedSites } from "@/client/features/projects/SuggestedSites";
-import {
-  RESEARCH_SCOPE_LABELS,
-  toScopeSearchParam,
-} from "@/shared/researchScope";
+import { getResearchScopeLabel } from "@/client/features/domain/researchScopeMessages";
+import { useI18n } from "@/client/i18n";
+import { toScopeSearchParam } from "@/shared/researchScope";
 import type { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
 
 type BacklinksBodyProps = {
@@ -67,6 +66,7 @@ export function BacklinksBody({
   onViewChange,
   onHideSpamChange,
 }: BacklinksBodyProps) {
+  const { t, locale } = useI18n();
   const overviewData = data.overviewQuery.data;
   const backlinksRowsPage = data.rowsQuery.data;
   const referringDomainsPage = data.referringDomainsQuery.data;
@@ -81,8 +81,8 @@ export function BacklinksBody({
   );
   const activeTabPage = data.activeTabQuery.data;
   const summaryStats = useMemo(
-    () => buildSummaryStats(overviewData),
-    [overviewData],
+    () => buildSummaryStats(overviewData, t, locale),
+    [locale, overviewData, t],
   );
   const tabControls = (
     <SearchTabStrip
@@ -102,8 +102,8 @@ export function BacklinksBody({
         loaded={historyLoaded}
         onRemove={onRemoveHistoryItem}
         emptyIllustration={<BacklinksIllustration />}
-        emptyTitle="Find sites that could link to you"
-        emptyDescription="Look up a competitor to see who links to them, or your own site to see links you gained and lost."
+        emptyTitle={t("backlinks.empty.title")}
+        emptyDescription={t("backlinks.empty.description")}
         emptyAction={
           <SuggestedSites
             projectId={projectId}
@@ -117,7 +117,7 @@ export function BacklinksBody({
           />
         }
         getTitle={(item) => item.target}
-        getSubtitle={(item) => RESEARCH_SCOPE_LABELS[item.scope]}
+        getSubtitle={(item) => getResearchScopeLabel(item.scope, t)}
         renderLink={(item, props) => (
           <Link
             from="/p/$projectId/backlinks"
@@ -156,10 +156,10 @@ export function BacklinksBody({
       <>
         {tabControls}
         <QueryError
-          title="Could not load backlinks"
+          title={t("backlinks.errors.loadTitle")}
           cause={data.overviewQuery.error}
           fallback={
-            data.overviewErrorMessage ?? "Please try again in a moment."
+            data.overviewErrorMessage ?? t("backlinks.errors.retryHint")
           }
           onRetry={() => void data.overviewQuery.refetch()}
           isRetrying={data.overviewQuery.isFetching}

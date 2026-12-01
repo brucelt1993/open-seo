@@ -1,7 +1,8 @@
 import { CalendarClock, Pause } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
+import { formatRankTrackingSchedule } from "@/client/features/rank-tracking/rankTrackingLabels";
+import { useI18n } from "@/client/i18n";
 import type { AiTracker } from "@/shared/ai-visibility";
-import { scheduleLabel } from "@/shared/rank-tracking";
 import { aiDate } from "./shared";
 
 /** The schedule section of Tracking settings. Changes go through a cost review. */
@@ -18,16 +19,20 @@ export function TrackingScheduleSummary({
   onSchedule: () => void;
   onPause: () => void;
 }) {
+  const { t, locale } = useI18n();
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold">Schedule</h3>
+      <h3 className="text-sm font-semibold">
+        {t("aiVisibilitySetup.scheduleSummary.title")}
+      </h3>
       {tracker.enabled ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
           <p className="text-sm">
-            {scheduleLabel(tracker.scheduleInterval)}
+            {formatRankTrackingSchedule(tracker.scheduleInterval, t)}
             <span className="text-muted-foreground">
-              {" "}
-              · Next run {aiDate(tracker.nextCheckAt)}
+              {t("aiVisibilitySetup.scheduleSummary.nextRun", {
+                time: aiDate(tracker.nextCheckAt, locale),
+              })}
             </span>
           </p>
           <div className="flex flex-wrap gap-2">
@@ -39,7 +44,7 @@ export function TrackingScheduleSummary({
               onClick={onPause}
             >
               <Pause />
-              Pause
+              {t("aiVisibilitySetup.scheduleSummary.pause")}
             </Button>
             <Button
               type="button"
@@ -49,7 +54,7 @@ export function TrackingScheduleSummary({
               onClick={onSchedule}
             >
               <CalendarClock />
-              Change schedule
+              {t("aiVisibilitySetup.scheduleSummary.changeSchedule")}
             </Button>
           </div>
         </div>
@@ -61,7 +66,7 @@ export function TrackingScheduleSummary({
           onClick={onSchedule}
         >
           <CalendarClock />
-          Schedule tracking
+          {t("aiVisibilitySetup.scheduleSummary.scheduleTracking")}
         </Button>
       )}
     </section>

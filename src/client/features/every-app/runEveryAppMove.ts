@@ -1,3 +1,4 @@
+import { tSync } from "@/client/i18n";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   finishEveryAppMove,
@@ -37,17 +38,17 @@ class MoveStoppedError extends Error {
 function problemMessage({ problem }: MoveFailure) {
   switch (problem) {
     case TransferProblem.InvalidCode:
-      return "That isn't a transfer code. Copy it again from OpenSEO on your Gateway.";
+      return tSync("settings.everyApp.move.errors.invalidCode");
     case TransferProblem.CodeRejected:
-      return "This code expired, was used or was replaced. Make a new one and try again.";
+      return tSync("settings.everyApp.move.errors.codeRejected");
     case TransferProblem.VersionMismatch:
-      return "This install and your Gateway run different OpenSEO versions. Update both to the latest release, then try again.";
+      return tSync("settings.everyApp.move.errors.versionMismatch");
     case TransferProblem.RunningWork:
-      return "An audit or check is still running here. Try again once it finishes.";
+      return tSync("settings.everyApp.move.errors.runningWork");
     case TransferProblem.MultipleOrganizations:
-      return "This install has more than one organization, and a move can only take one.";
+      return tSync("settings.everyApp.move.errors.multipleOrgs");
     case TransferProblem.Unreachable:
-      return "Couldn't reach OpenSEO on your Gateway. Check it's installed and up to date, then try again.";
+      return tSync("settings.everyApp.move.errors.unreachable");
   }
 }
 

@@ -1,6 +1,7 @@
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
+import { pluralKey, RichText, useI18n } from "@/client/i18n";
 import type { RankTrackingConfig } from "@/types/schemas/rank-tracking";
-import { devicesCount, RANK_CHECK_DURATION_COPY } from "@/shared/rank-tracking";
+import { devicesCount } from "@/shared/rank-tracking";
 
 export function CheckConfirmModal({
   keywordCount,
@@ -21,32 +22,69 @@ export function CheckConfirmModal({
   onRunNow: () => void;
   onCancel: () => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const dc = devicesCount(devices);
+  const formattedKeywordCount = formatNumber(keywordCount);
+  const formattedDeviceCount = formatNumber(dc);
+  const keywordsPart = t(
+    pluralKey(
+      keywordCount,
+      "common.count.keywordsOne",
+      "common.count.keywordsOther",
+    ),
+    { count: formattedKeywordCount },
+  );
+  const devicesPart = t(
+    pluralKey(
+      dc,
+      "rankTracking.checkConfirm.deviceCountOne",
+      "rankTracking.checkConfirm.deviceCountOther",
+    ),
+    { count: formattedDeviceCount },
+  );
 
   return (
     <ConfirmDialog
-      title={`Check ${keywordCount} keyword${keywordCount !== 1 ? "s" : ""}?`}
-      confirmLabel="Start check"
+      title={t(
+        pluralKey(
+          keywordCount,
+          "rankTracking.checkConfirm.titleOne",
+          "rankTracking.checkConfirm.titleOther",
+        ),
+        { count: formattedKeywordCount },
+      )}
+      confirmLabel={t("rankTracking.checkConfirm.confirm")}
       pending={isPending}
       onConfirm={onRunNow}
       onClose={onCancel}
     >
       <span className="flex flex-col gap-1">
         <span>
-          {keywordCount} keyword{keywordCount !== 1 ? "s" : ""} &times; {dc}{" "}
-          device{dc !== 1 ? "s" : ""}
+          {t("rankTracking.checkConfirm.breakdown", {
+            keywords: keywordsPart,
+            devices: devicesPart,
+          })}
         </span>
         {costUsd != null ? (
           <span>
-            Costs up to{" "}
-            <span className="font-mono font-semibold text-foreground">
-              ${costUsd.toFixed(2)}
-            </span>
+            <RichText
+              id="rankTracking.checkConfirm.costUpTo"
+              values={{ cost: costUsd.toFixed(2) }}
+              components={{
+                price: (children) => (
+                  <span className="font-mono font-semibold text-foreground">
+                    {children}
+                  </span>
+                ),
+              }}
+            />
           </span>
         ) : null}
         <span>
-          {RANK_CHECK_DURATION_COPY}
-          {isScheduled ? " Your scheduled tracking won't change." : null}
+          {t("rankTracking.checkDuration")}
+          {isScheduled
+            ? ` ${t("rankTracking.checkConfirm.scheduleUnchanged")}`
+            : null}
         </span>
       </span>
     </ConfirmDialog>

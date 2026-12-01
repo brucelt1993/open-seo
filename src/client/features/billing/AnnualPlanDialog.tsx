@@ -7,6 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import { getLocalizedPlanName } from "@/client/features/billing/billingPlanDisplay";
+import { useI18n } from "@/client/i18n";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
 
 // Checkout sells the yearly plans to organizations without a plan. A monthly
@@ -15,25 +17,29 @@ import { SUPPORT_EMAIL } from "@/client/lib/support";
 export function AnnualPlanDialog({
   open,
   onOpenChange,
+  planId,
   planName,
   annualPriceUsd,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  planId?: string;
   planName: string;
   annualPriceUsd: number;
 }) {
+  const { t, formatNumber } = useI18n();
+  const displayPlanName = getLocalizedPlanName(planId, planName, t);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            Switching to yearly is set up by email for now
-          </DialogTitle>
+          <DialogTitle>{t("billing.annualDialog.title")}</DialogTitle>
           <DialogDescription>
-            Email {SUPPORT_EMAIL} and we&rsquo;ll move you to the {planName} at
-            ${annualPriceUsd.toLocaleString()}/year. We&rsquo;ll credit the rest
-            of your month toward it.
+            {t("billing.annualDialog.description", {
+              email: SUPPORT_EMAIL,
+              plan: displayPlanName,
+              price: formatNumber(annualPriceUsd),
+            })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -47,7 +53,7 @@ export function AnnualPlanDialog({
               />
             }
           >
-            Email us
+            {t("billing.annualDialog.cta")}
           </Button>
         </DialogFooter>
       </DialogContent>

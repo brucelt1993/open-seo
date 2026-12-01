@@ -1,75 +1,95 @@
+import {
+  formatDate,
+  formatDateTime,
+  formatNumber as formatLocaleNumber,
+  tSync,
+  type AppLocale,
+  type TranslationKey,
+} from "@/client/i18n";
 import type { BacklinksTab } from "@/types/schemas/backlinks";
 import type { BacklinksOverviewData } from "./backlinksPageTypes";
 
-export const TAB_DESCRIPTIONS: Record<BacklinksTab, string> = {
-  backlinks:
-    "See the individual links pointing to your target, including source page, anchor text, and link quality signals.",
-  domains:
-    "View the unique domains linking to your target, grouped at the site level instead of by individual link.",
-  pages:
-    "See which pages on the target site attract the most backlinks and referring domains.",
-};
+export const TAB_DESCRIPTION_KEYS = {
+  backlinks: "backlinks.tabs.descriptions.backlinks",
+  domains: "backlinks.tabs.descriptions.domains",
+  pages: "backlinks.tabs.descriptions.pages",
+} as const satisfies Record<BacklinksTab, TranslationKey>;
 
-export function buildSummaryStats(data: BacklinksOverviewData | undefined) {
+export function buildSummaryStats(
+  data: BacklinksOverviewData | undefined,
+  t: typeof tSync = tSync,
+  locale?: AppLocale,
+) {
   if (!data) return [];
 
   return [
     {
-      label: "Backlinks",
-      value: formatNumber(data.summary.backlinks),
-      description: "Total links pointing to this site or page.",
+      label: t("backlinks.summary.backlinks.label"),
+      value: formatNumber(data.summary.backlinks, locale),
+      description: t("backlinks.summary.backlinks.description"),
     },
     {
-      label: "Referring Domains",
-      value: formatNumber(data.summary.referringDomains),
-      description: "Unique domains linking to this site or page.",
+      label: t("backlinks.summary.referringDomains.label"),
+      value: formatNumber(data.summary.referringDomains, locale),
+      description: t("backlinks.summary.referringDomains.description"),
     },
     {
-      label: "Referring Pages",
-      value: formatNumber(data.summary.referringPages),
-      description: "Unique pages linking to this site or page.",
+      label: t("backlinks.summary.referringPages.label"),
+      value: formatNumber(data.summary.referringPages, locale),
+      description: t("backlinks.summary.referringPages.description"),
     },
     {
-      label: "Rank",
-      value: formatNumber(data.summary.rank),
-      description: "DataForSEO's 0-100 authority score.",
+      label: t("backlinks.summary.rank.label"),
+      value: formatNumber(data.summary.rank, locale),
+      description: t("backlinks.summary.rank.description"),
     },
     {
-      label: "Backlink Spam Score",
-      value: formatDecimal(data.summary.backlinksSpamScore),
-      description: "Estimated spam risk of links pointing here.",
+      label: t("backlinks.summary.backlinksSpamScore.label"),
+      value: formatDecimal(data.summary.backlinksSpamScore, locale),
+      description: t("backlinks.summary.backlinksSpamScore.description"),
     },
     {
-      label: "Broken Backlinks",
-      value: formatNumber(data.summary.brokenBacklinks),
-      description: "Links pointing to broken pages here.",
+      label: t("backlinks.summary.brokenBacklinks.label"),
+      value: formatNumber(data.summary.brokenBacklinks, locale),
+      description: t("backlinks.summary.brokenBacklinks.description"),
     },
     {
-      label: "Broken Pages",
-      value: formatNumber(data.summary.brokenPages),
-      description: "Broken pages here that still have backlinks.",
+      label: t("backlinks.summary.brokenPages.label"),
+      value: formatNumber(data.summary.brokenPages, locale),
+      description: t("backlinks.summary.brokenPages.description"),
     },
     {
-      label: "Target Spam Score",
-      value: formatDecimal(data.summary.targetSpamScore),
-      description: "Estimated spam risk of this site or page.",
+      label: t("backlinks.summary.targetSpamScore.label"),
+      value: formatDecimal(data.summary.targetSpamScore, locale),
+      description: t("backlinks.summary.targetSpamScore.description"),
     },
   ];
 }
 
-export function formatNumber(value: number | null | undefined) {
+export function formatNumber(
+  value: number | null | undefined,
+  locale?: AppLocale,
+) {
   if (value == null) return "-";
-  return new Intl.NumberFormat().format(Math.round(value));
+  return formatLocaleNumber(Math.round(value), undefined, locale);
 }
 
-export function formatDecimal(value: number | null | undefined) {
+export function formatDecimal(
+  value: number | null | undefined,
+  locale?: AppLocale,
+) {
   if (value == null) return "-";
-  return value.toFixed(value >= 100 ? 0 : 1);
+  const digits = value >= 100 ? 0 : 1;
+  return formatLocaleNumber(
+    value,
+    { minimumFractionDigits: digits, maximumFractionDigits: digits },
+    locale,
+  );
 }
 
-export function formatTooltipValue(value: unknown) {
+export function formatTooltipValue(value: unknown, locale?: AppLocale) {
   if (Array.isArray(value)) return value.join(", ");
-  if (typeof value === "number") return formatNumber(value);
+  if (typeof value === "number") return formatNumber(value, locale);
   if (typeof value === "string") return value;
   return "-";
 }
@@ -93,35 +113,54 @@ function parseDisplayDate(value: string) {
   return new Date(Number(year), Number(month) - 1, Number(day ?? "1"));
 }
 
-export function formatCompactDate(value: string | null | undefined) {
+export function formatCompactDate(
+  value: string | null | undefined,
+  locale?: AppLocale,
+) {
   if (!value) return "-";
   const parsed = parseDisplayDate(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatDate(
+    parsed,
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    },
+    locale,
+  );
 }
 
-export function formatMonthLabel(value: string) {
+export function formatMonthLabel(value: string, locale?: AppLocale) {
   const parsed = parseDisplayDate(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString(undefined, {
-    month: "short",
-    year: "2-digit",
-  });
+  return formatDate(
+    parsed,
+    {
+      month: "short",
+      year: "2-digit",
+    },
+    locale,
+  );
 }
 
-export function formatRelativeTimestamp(value: string) {
+export function formatRelativeTimestamp(
+  value: string,
+  locale?: AppLocale,
+  recentlyLabel = tSync("backlinks.overview.recently"),
+) {
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "recently";
-  return parsed.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  if (Number.isNaN(parsed.getTime())) return recentlyLabel;
+  return formatDateTime(
+    parsed,
+    {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    },
+    locale,
+  );
 }
 
 export function extractUrlPath(url: string) {

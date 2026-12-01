@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/client/components/ui/button";
+import { useI18n } from "@/client/i18n";
 
 const LIMIT = 3;
 
@@ -16,6 +17,7 @@ export function ExpandableList<TItem>({
   renderItem: (item: TItem, index: number) => ReactNode;
   className?: string;
 }) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? items : items.slice(0, LIMIT);
 
@@ -30,7 +32,11 @@ export function ExpandableList<TItem>({
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
         >
-          {expanded ? "Show less" : `+${items.length - LIMIT} more`}
+          {expanded
+            ? t("common.actions.showLess")
+            : t("common.actions.showMoreCount", {
+                count: items.length - LIMIT,
+              })}
         </Button>
       ) : null}
     </div>

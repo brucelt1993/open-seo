@@ -13,6 +13,7 @@ import {
   getLanguageOptions,
 } from "@/client/features/keywords/locations";
 import type { ProjectMarket } from "@/client/features/projects/types";
+import { useI18n } from "@/client/i18n";
 import type { LOCATION_OPTIONS } from "@/shared/keyword-locations";
 
 /**
@@ -33,10 +34,17 @@ export function ProjectMarketFields({
   /** Defaults to the full country list. */
   countryOptions?: typeof LOCATION_OPTIONS;
 }) {
+  const { locale, t, formatLanguageName } = useI18n();
   const countryId = useId();
   const languageId = useId();
   const languageItems = getLanguageOptions(value.locationCode).map(
-    (option) => ({ value: option.code, label: option.label }),
+    (option) => ({
+      value: option.code,
+      label:
+        locale === "en"
+          ? option.label
+          : formatLanguageName(option.code, option.label),
+    }),
   );
   // Most countries have exactly one language DataForSEO serves, so the
   // select is only a real choice where there's more than one.
@@ -45,7 +53,9 @@ export function ProjectMarketFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field>
-        <FieldLabel htmlFor={countryId}>Country</FieldLabel>
+        <FieldLabel htmlFor={countryId}>
+          {t("projects.market.country")}
+        </FieldLabel>
         <CountryCombobox
           id={countryId}
           value={value.locationCode}
@@ -62,7 +72,9 @@ export function ProjectMarketFields({
         className={hideLanguageOnMobile ? "hidden sm:flex" : undefined}
         data-disabled={languageDisabled}
       >
-        <FieldLabel htmlFor={languageId}>Language</FieldLabel>
+        <FieldLabel htmlFor={languageId}>
+          {t("projects.market.language")}
+        </FieldLabel>
         <Select
           items={languageItems}
           value={value.languageCode}

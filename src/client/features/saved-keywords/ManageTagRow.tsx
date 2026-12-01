@@ -9,7 +9,19 @@ import {
   tagSwatchClass,
   type TagColorKey,
 } from "@/shared/tag-colors";
+import { useI18n, type TranslationKey } from "@/client/i18n";
 import type { SavedKeywordTagSummary } from "@/types/keywords";
+
+const TAG_COLOR_LABEL_KEYS = {
+  slate: "savedKeywords.tags.colors.slate",
+  rose: "savedKeywords.tags.colors.rose",
+  amber: "savedKeywords.tags.colors.amber",
+  lime: "savedKeywords.tags.colors.lime",
+  emerald: "savedKeywords.tags.colors.emerald",
+  sky: "savedKeywords.tags.colors.sky",
+  violet: "savedKeywords.tags.colors.violet",
+  fuchsia: "savedKeywords.tags.colors.fuchsia",
+} as const satisfies Record<TagColorKey, TranslationKey>;
 
 export function ManageTagRow({
   tag,
@@ -24,6 +36,7 @@ export function ManageTagRow({
   onDelete: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
   const nameId = useId();
   const [name, setName] = useState(tag.name);
   const currentColor = resolveTagColor(tag);
@@ -35,7 +48,7 @@ export function ManageTagRow({
   return (
     <div className="space-y-3 border-y border-border bg-muted/40 px-4 py-3">
       <div className="space-y-1.5">
-        <Label htmlFor={nameId}>Name</Label>
+        <Label htmlFor={nameId}>{t("savedKeywords.tags.nameLabel")}</Label>
         <Input
           id={nameId}
           value={name}
@@ -44,13 +57,15 @@ export function ManageTagRow({
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-sm leading-none font-medium">Color</p>
+        <p className="text-sm leading-none font-medium">
+          {t("savedKeywords.tags.colorLabel")}
+        </p>
         <div className="flex flex-wrap items-center gap-1.5">
           {TAG_COLOR_KEYS.map((key) => (
             <button
               key={key}
               type="button"
-              aria-label={key}
+              aria-label={t(TAG_COLOR_LABEL_KEYS[key])}
               aria-pressed={color === key}
               className={`size-5 rounded-full transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${tagSwatchClass(key)} ${
                 color === key
@@ -72,11 +87,11 @@ export function ManageTagRow({
           disabled={isBusy}
         >
           <Trash2 data-icon="inline-start" />
-          Delete
+          {t("common.actions.delete")}
         </Button>
         <div className="flex items-center gap-1.5">
           <Button variant="ghost" size="xs" onClick={onCancel}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             size="xs"
@@ -88,7 +103,7 @@ export function ManageTagRow({
               })
             }
           >
-            Save
+            {t("common.actions.save")}
           </Button>
         </div>
       </div>

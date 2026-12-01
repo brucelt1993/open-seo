@@ -1,15 +1,30 @@
 import { Loader2 } from "lucide-react";
 import { Button } from "@/client/components/ui/button";
 import { DialogFooter } from "@/client/components/ui/dialog";
-import { aiMarketLabel, type AiCostEstimate } from "@/shared/ai-visibility";
+import type {
+  AiCostEstimate,
+  AiScheduleInterval,
+} from "@/shared/ai-visibility";
+import {
+  pluralKey,
+  RichText,
+  useI18n,
+  type TranslationKey,
+} from "@/client/i18n";
 import { EngineLabel } from "./EngineLabel";
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
-import { AiQueryError, aiMoney } from "./shared";
+import { AiQueryError, aiMoney, localizeAiMarket } from "./shared";
 
 export type TrackerSetupReviewData = {
   patch: AiTrackerPatch;
   estimate: AiCostEstimate;
 };
+
+const INTERVAL_ADVERB_KEYS = {
+  daily: "aiVisibilitySetup.setupReview.intervalAdverb.daily",
+  weekly: "aiVisibilitySetup.setupReview.intervalAdverb.weekly",
+  monthly: "aiVisibilitySetup.setupReview.intervalAdverb.monthly",
+} as const satisfies Record<AiScheduleInterval, TranslationKey>;
 
 export function TrackerSetupReview({
   review,
@@ -35,21 +50,23 @@ export function TrackerSetupReview({
   onSave: () => void;
   onSaveAndSchedule: () => void;
 }) {
+  const { t, locale, formatCountryName, formatNumber } = useI18n();
   const paused = !enabled && !creating;
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Review your changes before saving.{" "}
         {enabled
-          ? "These settings apply to your enabled schedule."
+          ? t("aiVisibilitySetup.setupReview.introEnabled")
           : creating
-            ? "Tracking runs weekly. The first check is a week from now; use Run now for results sooner."
-            : "Track weekly to collect fresh answers once a week. A tracker that has never run on a schedule also runs its first check now."}
+            ? t("aiVisibilitySetup.setupReview.introCreating")
+            : t("aiVisibilitySetup.setupReview.introPaused")}
       </p>
       <dl className="grid grid-cols-2 gap-4 rounded-lg border p-4 text-sm border-border">
         {review.patch.engines && (
           <div>
-            <dt className="text-muted-foreground">Engines</dt>
+            <dt className="text-muted-foreground">
+              {t("aiVisibilitySetup.setupReview.engines")}
+            </dt>
             <dd className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
               {review.patch.engines?.map((engine) => (
                 <EngineLabel key={engine} engine={engine} />
@@ -59,24 +76,37 @@ export function TrackerSetupReview({
         )}
         {review.patch.prompts !== undefined && (
           <div>
-            <dt className="text-muted-foreground">New prompts</dt>
-            <dd className="mt-1">{review.patch.prompts?.length ?? 0}</dd>
+            <dt className="text-muted-foreground">
+              {t("aiVisibilitySetup.setupReview.newPrompts")}
+            </dt>
+            <dd className="mt-1">
+              {formatNumber(review.patch.prompts?.length ?? 0)}
+            </dd>
           </div>
         )}
         {review.patch.prompts?.[0]?.topic && (
           <div>
-            <dt className="text-muted-foreground">Topic</dt>
+            <dt className="text-muted-foreground">
+              {t("aiVisibilitySetup.setupReview.topic")}
+            </dt>
             <dd className="mt-1">{review.patch.prompts[0].topic}</dd>
           </div>
         )}
         {review.patch.locationCode && review.patch.languageCode && (
           <div>
-            <dt className="text-muted-foreground">Market</dt>
+            <dt className="text-muted-foreground">
+              {t("aiVisibilitySetup.setupReview.market")}
+            </dt>
             <dd className="mt-1">
-              {aiMarketLabel({
-                locationCode: review.patch.locationCode,
-                languageCode: review.patch.languageCode,
-              })}
+              {localizeAiMarket(
+                {
+                  locationCode: review.patch.locationCode,
+                  languageCode: review.patch.languageCode,
+                },
+                locale,
+                formatCountryName,
+                t,
+              )}
             </dd>
           </div>
         )}
@@ -86,7 +116,9 @@ export function TrackerSetupReview({
           className="max-h-56 space-y-2 overflow-y-auto rounded-lg border p-4 border-border"
           data-ph-mask
         >
-          <h3 className="text-sm font-semibold">Prompts to add</h3>
+          <h3 className="text-sm font-semibold">
+            {t("aiVisibilitySetup.setupReview.promptsToAdd")}
+          </h3>
           {review.patch.prompts.map((prompt) => (
             <p
               key={prompt.text}
@@ -99,13 +131,35 @@ export function TrackerSetupReview({
       )}
       <div className="space-y-1 rounded-lg bg-muted/60 p-4 text-sm">
         <p>
-          Each run collects <strong>{review.estimate.observations}</strong>{" "}
-          {review.estimate.observations === 1 ? "answer" : "answers"} for{" "}
-          <strong>{aiMoney(review.estimate.costUsd)}</strong>
+          <RichText
+            id={pluralKey(
+              review.estimate.observations,
+              "aiVisibilitySetup.setupReview.runEstimateOne",
+              "aiVisibilitySetup.setupReview.runEstimateOther",
+            )}
+            values={{
+              count: formatNumber(review.estimate.observations),
+              cost: aiMoney(review.estimate.costUsd, locale),
+            }}
+            components={{
+              count: (children) => <strong>{children}</strong>,
+              cost: (children) => <strong>{children}</strong>,
+            }}
+          />
         </p>
         <p>
-          <strong>{aiMoney(review.estimate.monthlyCostUsd)}</strong> estimated
-          per month if it runs {review.estimate.scheduleInterval}.
+          <RichText
+            id="aiVisibilitySetup.setupReview.monthlyEstimate"
+            values={{
+              cost: aiMoney(review.estimate.monthlyCostUsd, locale),
+              interval: t(
+                INTERVAL_ADVERB_KEYS[review.estimate.scheduleInterval],
+              ),
+            }}
+            components={{
+              cost: (children) => <strong>{children}</strong>,
+            }}
+          />
         </p>
       </div>
       {!!error && <AiQueryError error={error} />}
@@ -116,7 +170,7 @@ export function TrackerSetupReview({
           disabled={pending}
           onClick={onBack}
         >
-          Back to editing
+          {t("aiVisibilitySetup.setupReview.backToEditing")}
         </Button>
         <Button
           type="button"
@@ -128,10 +182,10 @@ export function TrackerSetupReview({
             <Loader2 className="size-4 animate-spin" />
           )}
           {enabled
-            ? "Save reviewed changes"
+            ? t("aiVisibilitySetup.setupReview.saveReviewed")
             : creating
-              ? "Save and track weekly"
-              : "Save as paused"}
+              ? t("aiVisibilitySetup.setupReview.saveAndTrackWeekly")
+              : t("aiVisibilitySetup.setupReview.saveAsPaused")}
         </Button>
         {paused && (
           <Button
@@ -144,7 +198,7 @@ export function TrackerSetupReview({
             {pending && scheduling && (
               <Loader2 className="size-4 animate-spin" />
             )}
-            Save and track weekly
+            {t("aiVisibilitySetup.setupReview.saveAndTrackWeekly")}
           </Button>
         )}
       </DialogFooter>

@@ -15,6 +15,7 @@ import {
 import { Input } from "@/client/components/ui/input";
 import { Label } from "@/client/components/ui/label";
 import { Textarea } from "@/client/components/ui/textarea";
+import { pluralKey, useI18n } from "@/client/i18n";
 import {
   refreshSavedKeywordMetrics,
   saveKeywords,
@@ -25,6 +26,7 @@ const SAVE_CHUNK_SIZE = 500;
 
 /** "Import keywords" button and dialog for the Saved Keywords page. */
 export function ImportKeywordsButton({ projectId }: { projectId: string }) {
+  const { t, formatNumber } = useI18n();
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
 
@@ -54,7 +56,16 @@ export function ImportKeywordsButton({ projectId }: { projectId: string }) {
     },
     onSuccess: (count) => {
       setOpen(false);
-      toast.success(`Imported ${count} keyword${count === 1 ? "" : "s"}`);
+      toast.success(
+        t(
+          pluralKey(
+            count,
+            "savedKeywords.import.successOne",
+            "savedKeywords.import.successOther",
+          ),
+          { count: formatNumber(count) },
+        ),
+      );
     },
     // Saved chunks stay saved when a later step fails, so refresh either way.
     onSettled: () =>
@@ -65,7 +76,7 @@ export function ImportKeywordsButton({ projectId }: { projectId: string }) {
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Upload data-icon="inline-start" />
-        Import keywords
+        {t("savedKeywords.import.button")}
       </Button>
       {open ? (
         <ImportKeywordsDialog
@@ -115,6 +126,7 @@ function ImportKeywordsDialog({
     fetchStats: boolean;
   }) => void;
 }) {
+  const { t, formatNumber } = useI18n();
   const [text, setText] = useState("");
   const [tag, setTag] = useState("");
   const [fetchStats, setFetchStats] = useState(true);
@@ -135,22 +147,23 @@ function ImportKeywordsDialog({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Import keywords</DialogTitle>
+          <DialogTitle>{t("savedKeywords.import.dialogTitle")}</DialogTitle>
           <DialogDescription>
-            Paste one keyword per line, or a CSV with keywords in the first
-            column. They are saved for this project&apos;s country and language.
+            {t("savedKeywords.import.dialogDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor={listId}>Keywords</Label>
+            <Label htmlFor={listId}>
+              {t("savedKeywords.import.keywordsLabel")}
+            </Label>
             <Textarea
               id={listId}
               rows={8}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              placeholder={"best running shoes\nrunning shoes for flat feet"}
+              placeholder={t("savedKeywords.import.keywordsPlaceholder")}
             />
             <p
               className={
@@ -160,19 +173,29 @@ function ImportKeywordsDialog({
               }
             >
               {tooMany
-                ? `${keywords.length.toLocaleString()} keywords. Import up to ${MAX_IMPORT_KEYWORDS.toLocaleString()} at a time.`
-                : `${keywords.length.toLocaleString()} keyword${keywords.length === 1 ? "" : "s"} to import`}
+                ? t("savedKeywords.import.tooMany", {
+                    count: formatNumber(keywords.length),
+                    max: formatNumber(MAX_IMPORT_KEYWORDS),
+                  })
+                : t(
+                    pluralKey(
+                      keywords.length,
+                      "savedKeywords.import.readyOne",
+                      "savedKeywords.import.readyOther",
+                    ),
+                    { count: formatNumber(keywords.length) },
+                  )}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor={tagId}>Tag (optional)</Label>
+            <Label htmlFor={tagId}>{t("savedKeywords.import.tagLabel")}</Label>
             <Input
               id={tagId}
               value={tag}
               maxLength={64}
               onChange={(event) => setTag(event.target.value)}
-              placeholder="e.g. Client list"
+              placeholder={t("savedKeywords.import.tagPlaceholder")}
             />
           </div>
 
@@ -183,14 +206,14 @@ function ImportKeywordsDialog({
               onCheckedChange={(checked) => setFetchStats(checked)}
             />
             <Label htmlFor={statsId} className="font-normal leading-snug">
-              Fetch volume, difficulty, and CPC now. Each keyword uses credits.
+              {t("savedKeywords.import.fetchStatsLabel")}
             </Label>
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             disabled={!canImport}
@@ -198,7 +221,9 @@ function ImportKeywordsDialog({
               onImport({ keywords, tag: tag.trim() || null, fetchStats })
             }
           >
-            {isPending ? "Importing..." : "Import"}
+            {isPending
+              ? t("savedKeywords.import.importing")
+              : t("savedKeywords.import.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,6 @@
 import type { CsvValue } from "@/client/lib/csv";
 import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
+import { tSync } from "@/client/i18n";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
 type CitationTab = "queries" | "pages";
@@ -11,16 +12,17 @@ export function buildBrandLookupExport(
   tab: CitationTab,
   sortedPages: PageRow[],
   sortedQueries: QueryRow[],
+  t: typeof tSync = tSync,
 ): { headers: string[]; rows: CsvValue[][] } {
   if (tab === "pages") {
     return {
       headers: [
-        "URL",
-        "Domain",
-        "Platform",
-        "Source mentions",
-        "Source AI search volume",
-        "Fetched-sample prompt examples",
+        t("aiSearch.brandLookup.export.pages.url"),
+        t("aiSearch.brandLookup.export.pages.domain"),
+        t("aiSearch.brandLookup.export.pages.platform"),
+        t("aiSearch.brandLookup.export.pages.sourceMentions"),
+        t("aiSearch.brandLookup.export.pages.sourceVolume"),
+        t("aiSearch.brandLookup.export.pages.promptExamples"),
       ],
       rows: sortedPages.map((row) => [
         row.url,
@@ -34,11 +36,11 @@ export function buildBrandLookupExport(
   }
   return {
     headers: [
-      "Query",
-      "Platform",
-      "AI search volume",
-      "First seen",
-      "Last seen",
+      t("aiSearch.brandLookup.export.queries.query"),
+      t("aiSearch.brandLookup.export.queries.platform"),
+      t("aiSearch.brandLookup.export.queries.aiSearchVolume"),
+      t("aiSearch.brandLookup.export.queries.firstSeen"),
+      t("aiSearch.brandLookup.export.queries.lastSeen"),
     ],
     rows: sortedQueries.map((row) => [
       row.question,

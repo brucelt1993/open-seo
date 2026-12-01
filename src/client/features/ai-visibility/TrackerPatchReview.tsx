@@ -15,8 +15,12 @@ import {
   estimateAiVisibilityCost,
   saveAiVisibilityTracker,
 } from "@/serverFunctions/ai-visibility";
-import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
+import {
+  AI_PROMPT_MAX_LENGTH,
+  type AiTrackerPatch,
+} from "@/types/schemas/ai-visibility";
 import type { AiPrompt, AiTrackerState } from "@/shared/ai-visibility";
+import { useI18n } from "@/client/i18n";
 import { TopicField } from "./TopicField";
 import { AiLoading, AiQueryError, aiVisibilityKey } from "./shared";
 
@@ -39,6 +43,7 @@ export function TrackerPatchReview({
   onClose: () => void;
   onSaved: (state: AiTrackerState) => void;
 }) {
+  const { t } = useI18n();
   const estimate = useQuery({
     queryKey: [...aiVisibilityKey(projectId), "changeEstimate", patch],
     queryFn: () => estimateAiVisibilityCost({ data: { projectId, patch } }),
@@ -67,13 +72,15 @@ export function TrackerPatchReview({
     >
       <DialogContent className="sm:max-w-lg" showCloseButton={false}>
         <DialogHeader className="flex-row items-center justify-between gap-3">
-          <DialogTitle className="text-lg">Review tracking change</DialogTitle>
+          <DialogTitle className="text-lg">
+            {t("aiVisibilitySetup.patchReview.title")}
+          </DialogTitle>
           <Button
             variant="ghost"
             size="icon-sm"
             disabled={save.isPending}
             onClick={onClose}
-            aria-label="Close review"
+            aria-label={t("aiVisibilitySetup.patchReview.closeAriaLabel")}
           >
             <X />
           </Button>
@@ -106,7 +113,7 @@ export function TrackerPatchReview({
                 disabled={save.isPending}
                 onClick={onClose}
               >
-                Cancel
+                {t("common.actions.cancel")}
               </Button>
               <Button
                 disabled={
@@ -115,7 +122,7 @@ export function TrackerPatchReview({
                 onClick={() => save.mutate()}
               >
                 {save.isPending && <Loader2 className="size-4 animate-spin" />}
-                Save change
+                {t("aiVisibilitySetup.patchReview.saveChange")}
               </Button>
             </DialogFooter>
           </>
@@ -143,6 +150,7 @@ export function PromptEditor({
   /** A topic change keeps the prompt and its answers, so it saves directly. */
   onMove: (patch: AiTrackerPatch) => void;
 }) {
+  const { t } = useI18n();
   const [text, setText] = useState(prompt.text);
   const [topic, setTopic] = useState(prompt.topic);
   const textId = useId();
@@ -157,31 +165,35 @@ export function PromptEditor({
     >
       <DialogContent className="sm:max-w-xl" showCloseButton={false}>
         <DialogHeader className="flex-row items-center justify-between gap-3">
-          <DialogTitle className="text-lg">Edit prompt</DialogTitle>
+          <DialogTitle className="text-lg">
+            {t("aiVisibilitySetup.promptEditor.title")}
+          </DialogTitle>
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={onClose}
-            aria-label="Close prompt editor"
+            aria-label={t("aiVisibilitySetup.promptEditor.closeAriaLabel")}
           >
             <X />
           </Button>
         </DialogHeader>
         <Field>
-          <FieldLabel htmlFor={textId}>Exact prompt</FieldLabel>
+          <FieldLabel htmlFor={textId}>
+            {t("aiVisibilitySetup.promptEditor.exactPromptLabel")}
+          </FieldLabel>
           <Textarea
             id={textId}
             className="min-h-28"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            maxLength={2000}
+            maxLength={AI_PROMPT_MAX_LENGTH}
             data-ph-mask
           />
         </Field>
         <TopicField topics={state.topics} value={topic} onChange={setTopic} />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button
             disabled={
@@ -197,7 +209,9 @@ export function PromptEditor({
             }}
           >
             {pending && <Loader2 className="size-4 animate-spin" />}
-            {reworded ? "Review change" : "Save"}
+            {reworded
+              ? t("aiVisibilitySetup.promptEditor.reviewChange")
+              : t("common.actions.save")}
           </Button>
         </DialogFooter>
       </DialogContent>
